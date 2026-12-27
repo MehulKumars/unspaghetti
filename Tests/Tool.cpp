@@ -1,7 +1,9 @@
-// unspaghetti_tool <file> [wires=leave|curves|straight|points] [all] [boxes=off] [columns=<n>] [quiet] [again] [svg=<folder>]    measures every graph of a file before and after a tidy.
+// unspaghetti_tool <file> [wires=leave|curves|straight|points] [all] [boxes=off] [columns=<n>] [quiet] [again] [event=<node>] [svg=<folder>] [save=<file>]    measures every graph of a file before and after a tidy.
+// event: only the event of that node is tidied. save: writes the tidy graphs into a file of the same format.
 #include "GraphFile.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -40,26 +42,28 @@ static void svg(const std::string& path, const Graph& g, const std::vector<Route
 
 int main(int c, char** v)
 {
-	if (c < 2) { std::printf("unspaghetti_tool <file> [wires=leave|curves|straight|points] [all] [boxes=off] [columns=<n>] [quiet] [again] [svg=<folder>]\n"); return 2; }
-	Options o; bool quiet = false, again = false; int unstable = 0, moved = 0; std::string folder;
-	for (int i = 2; i < c; ++i) { const std::string a = v[i]; if (a == "wires=leave") o.wires = Wires::Leave; else if (a == "wires=curves") o.wires = Wires::Curves; else if (a == "wires=points") o.wires = Wires::Points; else if (a == "all") o.allWiresStraight = true; else if (a == "quiet") quiet = true; else if (a == "again") again = true; else if (a.rfind("svg=", 0) == 0) folder = a.substr(4); else if (a == "boxes=off") o.eventBoxes = o.sectionBoxes = o.neverRunsBox = false; else if (a.rfind("columns=", 0) == 0) o.columns = std::atoi(a.c_str() + 8); }
-	std::ifstream in(v[1]); Graph g; Metrics A, B; double ms = 0, worst = 0; int graphs = 0, kept = 0, partly = 0, own = 0, lanes = 0, points = 0, shared = 0; size_t big = 0;
+	if (c < 2) { std::printf("unspaghetti_tool <file> [wires=leave|curves|straight|points] [all] [boxes=off] [columns=<n>] [quiet] [again] [event=<node>] [svg=<folder>] [save=<file>]\n"); return 2; }
+	Options o; bool quiet = false, again = false; int unstable = 0, moved = 0, event = -1, boxes = 0, otherBoxes = 0; std::string folder, save;
+	for (int i = 2; i < c; ++i) { const std::string a = v[i]; if (a == "wires=leave") o.wires = Wires::Leave; else if (a == "wires=curves") o.wires = Wires::Curves; else if (a == "wires=points") o.wires = Wires::Points; else if (a == "all") o.allWiresStraight = true; else if (a == "quiet") quiet = true; else if (a == "again") again = true; else if (a.rfind("svg=", 0) == 0) folder = a.substr(4); else if (a.rfind("save=", 0) == 0) save = a.substr(5); else if (a.rfind("event=", 0) == 0) event = std::atoi(a.c_str() + 6); else if (a == "boxes=off") o.eventBoxes = o.sectionBoxes = o.neverRunsBox = false; else if (a.rfind("columns=", 0) == 0) o.columns = std::atoi(a.c_str() + 8); }
+	std::ofstream file; if (!save.empty()) file.open(save, std::ios::binary); std::ifstream in(v[1]); Graph g; Metrics A, B; double ms = 0, worst = 0; int graphs = 0, kept = 0, partly = 0, own = 0, lanes = 0, points = 0, shared = 0; size_t big = 0;
 	auto sum = [](Metrics& t, const Metrics& m) { t.nodes += m.nodes; t.wires += m.wires; t.overlaps += m.overlaps; t.hidden += m.hidden; t.crossings += m.crossings; t.backwards += m.backwards; t.boxCuts += m.boxCuts; t.wireLength += m.wireLength; t.score += m.score; };
 	auto show = [](const char* t, const Metrics& m) { std::printf("  %-7s overlap %5d hidden %5d cross %6d back %5d cuts %4d length %8.0f size %6.0fx%-6.0f score %d\n", t, m.overlaps, m.hidden, m.crossings, m.backwards, m.boxCuts, m.wireLength / (m.wires ? m.wires : 1), m.bounds.w(), m.bounds.h(), m.score); };
 	while (readGraph(in, g))
 	{
-		const auto t0 = std::chrono::steady_clock::now(); const Result r = tidy(g, o); const double t = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+		const auto t0 = std::chrono::steady_clock::now(); const Result r = event < 0 ? tidy(g, o) : tidyEvents(g, {event}, o); const double t = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 		const Graph h = applied(g, r); const Metrics a = measure(g), b = measure(h, r.routes, o.wires); sum(A, a); sum(B, b); ms += t; if (t > worst) { worst = t; big = g.nodes.size(); } ++graphs; kept += r.commentsKept; partly += r.commentsPartly;
 		for (const Node& n : g.nodes) own += n.comment; lanes += int(r.routes.size()); for (const Route& q : r.routes) points += int(q.points.size()); shared += int(knots(h, r.routes).points.size());
 		if (!quiet) { std::printf("%d nodes %d wires %.1f ms\n", a.nodes, a.wires, t); show("before", a); show("after", b); }
 		if (again)      // a second tidy must not move anything
 		{
-			const Result q = tidy(h, o); int k = 0; for (size_t i = 0; i < g.nodes.size(); ++i) if (!g.nodes[i].comment) k += q.pos[i].x != r.pos[i].x || q.pos[i].y != r.pos[i].y;
+			const Result q = event < 0 ? tidy(h, o) : tidyEvents(h, {event}, o); int k = 0; for (size_t i = 0; i < g.nodes.size(); ++i) if (!g.nodes[i].comment) k += q.pos[i].x != r.pos[i].x || q.pos[i].y != r.pos[i].y;
+			int other = 0; for (const Box& a : r.boxes) { bool same = false; for (const Box& b : q.boxes) same = same || (a.title == b.title && std::floor(a.r.x0) == std::floor(b.r.x0) && std::floor(a.r.y0) == std::floor(b.r.y0) && std::ceil(a.r.w()) == std::ceil(b.r.w()) && std::ceil(a.r.h()) == std::ceil(b.r.h())); other += !same; } boxes += int(r.boxes.size()); otherBoxes += other;
 			if (k) { ++unstable; moved += k; std::printf("graph %d: a second tidy moves %d of %d nodes\n", graphs, k, a.nodes); }
 		}
+		if (file.is_open()) writeGraph(file, h);
 		if (!folder.empty()) { svg(folder + "/" + std::to_string(graphs) + "_before.svg", g, {}, Wires::Leave); svg(folder + "/" + std::to_string(graphs) + "_after.svg", h, r.routes, o.wires); }
 	}
-	if (again) std::printf("second tidy: %d graphs change, %d nodes\n", unstable, moved);
+	if (again) std::printf("second tidy: %d graphs change, %d nodes, %d of %d boxes\n", unstable, moved, otherBoxes, boxes);
 	A.score /= graphs ? graphs : 1; B.score /= graphs ? graphs : 1;
 	std::printf("%d graphs, %d nodes, %d wires, %.0f ms in all, slowest %.0f ms (%d nodes), own boxes kept %d of %d (%d partly), lanes %d with %d points (%d when shared)\n", graphs, A.nodes, A.wires, ms, worst, int(big), kept, own, partly, lanes, points, shared); show("before", A); show("after", B);
 	return 0;

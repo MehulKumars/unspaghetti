@@ -49,6 +49,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FUnspaghettiReport TidyGraph(UEdGraph* Graph);
 	/** Tidies only these nodes and leaves the others where they are. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FUnspaghettiReport TidyNodes(UEdGraph* Graph, const TArray<UEdGraphNode*>& Nodes);
+	/** Tidies the events that these nodes belong to. They keep their place, and what would be in their way makes room. */
+	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FUnspaghettiReport TidyEvents(UEdGraph* Graph, const TArray<UEdGraphNode*>& Nodes);
 	/** Tidies every event graph, function and macro of a Blueprint. One undo step. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static TArray<FUnspaghettiReport> TidyBlueprint(UBlueprint* Blueprint);
 	/** What a tidy would do, without doing it. */

@@ -26,6 +26,9 @@ struct Layout
 
 Layout layoutBlocks(const Graph& g, const Options& o, const std::vector<char>& held);
 
+/** Headlines: the title of every event, and who calls it. */
+std::vector<std::string> eventTitles(const Graph& g, const Layout& L);
+
 /** tidy() for graphs without an execution line. */
 Result tidyFlow(const Graph& g, const Options& o);
 

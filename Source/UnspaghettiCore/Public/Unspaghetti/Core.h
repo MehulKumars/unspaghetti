@@ -90,6 +90,7 @@ struct Options
 	Wires wires = Wires::Straight;
 	bool allWiresStraight = false;     // Straight: also wires that hide behind nothing
 	double laneGap = 14;
+	bool part = false;                 // the graph is a part of a bigger one: a single event gets its box too
 };
 
 struct Box
@@ -127,10 +128,18 @@ struct Result
 	std::vector<Route> routes;
 	int commentsKept = 0, commentsPartly = 0;
 	std::vector<char> neverRuns;  // one per node
+	int again = 0;                // tidyEvents(): nodes that were laid out again, 0 = none of the nodes belongs to an event
 };
 
 /** New positions, boxes and lanes. The graph itself is not changed. */
 UNSPAGHETTICORE_API Result tidy(const Graph& g, const Options& o = Options());
+
+/** Tidies only the events that these nodes belong to (without an execution line: everything connected with them). Each event keeps its
+ *  place, and what would be in its way makes room. Nodes that no event reaches stay where they are. */
+UNSPAGHETTICORE_API Result tidyEvents(const Graph& g, const std::vector<int>& nodes, const Options& o = Options());
+
+/** The nodes that tidyEvents() would lay out again for this node. */
+UNSPAGHETTICORE_API std::vector<int> eventOf(const Graph& g, int node, const Options& o = Options());
 
 /** Lanes only, for the positions the graph has now. Works on any graph, tidied or not. */
 UNSPAGHETTICORE_API std::vector<Route> route(const Graph& g, const Options& o = Options());

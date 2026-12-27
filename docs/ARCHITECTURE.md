@@ -114,6 +114,23 @@ In a material or an animation graph the plugin first asks the engine for the obj
 
 While new lanes are being worked out the old ones stay on screen. A wire whose node has moved away from its lane is drawn as the editor's normal curve until the new lane is ready.
 
+## Tidying while you work
+
+Off by default. `KeepTidy` looks at the connections of the graph that was clicked last, five times a second, and reacts to one thing only: a wire that was not there before.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Watching
+    Watching --> Resting : a new wire
+    Resting --> Resting : another new wire, a mouse button,<br/>an open menu, typing, Play
+    Resting --> Tidying : 0.8 s of rest
+    Resting --> Watching : undo
+    Tidying --> Watching : only this event, one undo step,<br/>logic checked
+```
+
+It uses the same `Tidier` and the same check as the button. No score is worked out and only the boxes that changed are drawn anew, because this has to be over before you notice it.
+
 ## Command line
 
 ```mermaid
@@ -139,11 +156,12 @@ flowchart LR
 | `Public/Unspaghetti/Core.h` | the whole interface of the engine |
 | `Private/Layout.cpp` | reading order, rows, branches, value nodes |
 | `Private/Boxes.cpp` | `tidy()`: columns, titled boxes, your own comment boxes |
+| `Private/Event.cpp` | `tidyEvents()`: one event again, the others make room |
 | `Private/Flow.cpp` | `tidy()` for graphs without an execution line: materials, animation, Niagara, sound |
 | `Private/Lanes.cpp` | `route()`: ways for wires |
 | `Private/Points.cpp` | `knots()`: a lane as reroute points, shared between the wires of one pin |
 | `Private/Measure.cpp` | `measure()`: the editor's curve, overlaps, hidden wires, crossings, score |
-| `Private/Internal.h` | small helpers shared by those six |
+| `Private/Internal.h` | small helpers shared by those seven |
 | **UnspaghettiEditor** | |
 | `Public/UnspaghettiLibrary.h` | functions for Python and Blueprints |
 | `Public/UnspaghettiSettings.h` | every option with its default |
@@ -151,6 +169,7 @@ flowchart LR
 | `Private/GraphReader.cpp` | Unreal graph to plain copy, node sizes, titles |
 | `Private/GraphKinds.cpp` | what differs between Blueprints, materials, Niagara and the rest |
 | `Private/Tidier.cpp` | applies a result, undo, old layouts |
+| `Private/KeepTidy.cpp` | notices new wires and has their event tidied, if that is switched on |
 | `Private/ReroutePoints.cpp` | puts reroute nodes in and takes them out; everything else looks straight through them |
 | `Private/LogicCheck.cpp` | fingerprint of the logic, bytecode as text |
 | `Private/WireLanes.cpp` | lanes in the background, drawing, hovering |
@@ -169,3 +188,4 @@ flowchart LR
 3. Painting never waits for the engine.
 4. No node of the logic is added or removed, and every wire keeps its two ends. Reroute points only come when a person asked for them.
 5. Nothing is saved or compiled unless a person or a command line asked for it.
+6. Nothing moves by itself unless "Tidy while I work" is on.

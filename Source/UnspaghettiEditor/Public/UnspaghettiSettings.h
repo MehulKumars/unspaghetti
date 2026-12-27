@@ -109,6 +109,18 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Wires", meta = (ClampMin = 0.05, ClampMax = 1.0, EditCondition = "bFollowSelection"))
 	float FadedWires = 0.22f;
 
+	/** After every new wire, the event it belongs to is tidied, and what would be in its way makes room. An undo step of its own. Blueprints only. */
+	UPROPERTY(config, EditAnywhere, Category = "While you work")
+	bool bTidyWhileIWork = false;
+
+	/** Seconds without a new wire before the event is tidied. Never while a mouse button is down, a menu is open or you are typing. */
+	UPROPERTY(config, EditAnywhere, Category = "While you work", meta = (ClampMin = 0.2, ClampMax = 30.0, EditCondition = "bTidyWhileIWork"))
+	float RestBeforeTidy = 0.8f;
+
+	/** Events with more nodes than this are left alone while you work. */
+	UPROPERTY(config, EditAnywhere, Category = "While you work", meta = (ClampMin = 2, ClampMax = 5000, EditCondition = "bTidyWhileIWork"))
+	int32 LargestEventWhileIWork = 300;
+
 	/** Compare every node, pin, value and connection before and after a tidy, and take the tidy back if anything differs. */
 	UPROPERTY(config, EditAnywhere, Category = "Safety")
 	bool bCheckLogic = true;

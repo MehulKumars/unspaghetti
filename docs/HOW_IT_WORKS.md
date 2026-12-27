@@ -85,6 +85,20 @@ If anything differs, the tidy is undone and the message names the node. With `-D
 
 **Why positions do not matter to a Blueprint:** the compiler follows wires. In a few other graph types, such as Behavior Trees, children run in the order of their position. Those graphs are refused.
 
+## One event at a time
+
+"Tidy this event" and "Tidy while I work" touch as little as possible. Here six nodes were just added to a tidy graph, two of them landed on the box below:
+
+![Six new nodes, dropped where there was room](steps/edit-before.svg)
+![The same graph after its first event was tidied](steps/edit-after.svg)
+
+1. The event is laid out by itself, with the same rules as above. Its first node does not move.
+2. Whatever is now in its way makes room **as a whole**: an event together with its boxes, a box together with its content. It goes down alone, or to the right with everything that stands there, whichever is shorter.
+3. What had to move may push others, but never back, so it always comes to an end.
+4. What is in nobody's way keeps its place, also nodes that no event reaches.
+
+A hand-made box round nodes of several events follows its nodes and keeps its margins. In a graph that has never been tidied, tidy the whole graph once first: events that are mixed up with each other have a long way to go.
+
 ## Graphs without an execution line
 
 Materials, animation graphs, Niagara scripts and Sound Cues have no white line that says what comes first. They are read from the other end: from the result.

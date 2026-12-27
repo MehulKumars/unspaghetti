@@ -56,6 +56,18 @@ std::vector<std::vector<int>> packColumns(const std::vector<Point>& u, int wante
 	return best;
 }
 
+std::vector<std::string> eventTitles(const Graph& g, const Layout& L)
+{
+	const size_t n = g.nodes.size(); std::vector<std::vector<std::string>> callers(n); std::vector<std::string> title(n);
+	for (size_t k = 0; k < n; ++k)
+	{
+		const int e = g.nodes[k].calls; if (e < 0 || size_t(e) >= n || !L.placed[k] || L.blocks[size_t(L.blockOf[k])].root < 0) continue;
+		const std::string& s = g.nodes[size_t(L.blocks[size_t(L.blockOf[k])].root)].gist; auto& c = callers[size_t(e)]; if (!s.empty() && std::find(c.begin(), c.end(), s) == c.end()) c.push_back(s);
+	}
+	for (const Block& b : L.blocks) if (b.root >= 0) { const size_t r = size_t(b.root); title[r] = g.nodes[r].title; if (!callers[r].empty()) title[r] = (title[r].empty() ? "Event" : title[r]) + "  (called by " + join(callers[r], 3) + ")"; }
+	return title;
+}
+
 Result tidy(const Graph& g, const Options& o)
 {
 	if (g.flow) return tidyFlow(g, o);
@@ -81,7 +93,7 @@ Result tidy(const Graph& g, const Options& o)
 	for (size_t b = 0; b < L.blocks.size(); ++b) if (!L.blocks[b].live) for (int k : member[b]) out.neverRuns[size_t(k)] = 1;
 
 	// ---- what stays together
-	const bool several = L.blocks.size() > 1 || !locked.empty(); std::vector<Unit> units; std::vector<int> group(L.blocks.size(), -1); std::vector<char> used(n, 0);
+	const bool several = L.blocks.size() > 1 || !locked.empty() || o.part; std::vector<Unit> units; std::vector<int> group(L.blocks.size(), -1); std::vector<char> used(n, 0);
 	if (several) for (int c : open)
 	{
 		std::vector<int> q; for (size_t i = 0; i < L.blocks.size(); ++i) if (L.blocks[i].live && group[i] < 0 && has(c, L.blocks[i].root)) q.push_back(int(i));
@@ -144,12 +156,7 @@ Result tidy(const Graph& g, const Options& o)
 		B.push_back(b);
 	};
 	auto frameOf = [&](size_t b) { const Rect& r = L.blocks[b].r; const Point d = shift[b]; return Rect{d.x - Pad, d.y + r.y0 - Head + 8, d.x + r.w() + Pad, d.y + r.y1 + Pad}; };
-	std::vector<std::vector<std::string>> callers(n);
-	for (size_t k = 0; k < n; ++k)
-	{
-		const int e = g.nodes[k].calls; if (e < 0 || size_t(e) >= n || !L.placed[k] || L.blocks[size_t(L.blockOf[k])].root < 0) continue;
-		const std::string& s = N(L.blocks[size_t(L.blockOf[k])].root).gist; auto& c = callers[size_t(e)]; if (!s.empty() && std::find(c.begin(), c.end(), s) == c.end()) c.push_back(s);
-	}
+	const std::vector<std::string> titles = eventTitles(g, L);
 	auto text = [&](int c) { return N(c).title.empty() ? std::string("Comment") : N(c).title; };
 	if (several) for (size_t i = 0; i < units.size(); ++i)
 	{
@@ -173,7 +180,7 @@ Result tidy(const Graph& g, const Options& o)
 			}
 			if (own >= 0) { used[size_t(own)] = 1; ++out.commentsKept; add(frameOf(size_t(b)), text(own), 7, root, 1, std::max(40.0, N(own).font), own); continue; }
 			if (!boxed || (s.size() < 3 && u.comment < 0)) continue;
-			const Node& e = N(root); std::string t = e.title.empty() ? "Event" : e.title; if (!callers[size_t(root)].empty()) t += "  (called by " + join(callers[size_t(root)], 3) + ")";
+			const Node& e = N(root); const std::string t = titles[size_t(root)].empty() ? "Event" : titles[size_t(root)];
 			static const int kind[] = {0, 1, 3, 3, 2, 3, 4, 4}; add(frameOf(size_t(b)), t, kind[size_t(e.rank)], root, 1, 40);
 		}
 	}

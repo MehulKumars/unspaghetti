@@ -26,14 +26,15 @@ RunUAT BuildPlugin -Plugin=C:\path\Unspaghetti.uplugin -Package=C:\out\Unspaghet
 ```
 build/Release/unspaghetti_tool Tests/Examples/player.txt
 build/Release/unspaghetti_tool Tests/Examples/player.txt again svg=C:/pictures
+build/Release/unspaghetti_tool Tests/Examples/door_edit.txt event=0 again
 ```
 
-The first line prints overlaps, hidden wires, crossings and score before and after. The second also checks that a second tidy moves nothing and draws both states.
+The first line prints overlaps, hidden wires, crossings and score before and after. The second also checks that a second tidy moves nothing and draws both states. The third tidies only the event of node 0.
 
 ## Pull requests
 
 - One change per pull request. Every change goes through one, `main` is never pushed to directly.
 - Layout changes: say what the numbers were before and after on the examples.
-- Keep the five rules at the end of [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Keep the six rules at the end of [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Do not add graphs from a private project. Export without names, or invent one like `Tests/Examples/make_example.py`.
 - Say which Unreal version you compiled and tried it in. "Not tried in the editor" is a fine answer, silence is not.

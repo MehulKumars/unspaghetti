@@ -1,0 +1,151 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='132 28 2582 1690' style='background:#1b1c1e'>
+<rect x='192' y='552' width='2462' height='804' rx='4' fill='#4c86c6' fill-opacity='.12' stroke='#4c86c6' stroke-width='2'/>
+<rect x='192' y='1400' width='232' height='258' rx='4' fill='#c0483c' fill-opacity='.12' stroke='#c0483c' stroke-width='2'/>
+<rect x='192' y='88' width='1824' height='418' rx='4' fill='#4c86c6' fill-opacity='.12' stroke='#4c86c6' stroke-width='2'/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='400,254 688,254 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='440,718 688,718 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='863,718 1056,718 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='1182,718 1472,718 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='863,742 887,742 887,910 1296,910 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='1424,910 1504,910 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='1630,910 1712,910 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='1901,910 2144,910 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='1901,934 1925,934 1925,1230 1984,1230 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='2208,1230 2480,1230 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='644,312 653,310 659,305 664,298 667,291 672,284 678,279 688,278 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='640,776 649,774 656,769 661,762 666,755 671,748 678,743 688,742 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1008,776 1017,774 1024,769 1029,762 1034,755 1039,748 1046,743 1056,742 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1072,968 1120,968 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1239,968 1250,966 1258,961 1264,954 1270,947 1276,940 1284,935 1296,934 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1428,776 1443,778 1454,786 1461,797 1465,812 1467,829 1466,847 1466,867 1465,886 1464,904 1466,921 1470,936 1477,947 1488,955 1504,958 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1428,776 1439,774 1450,771 1460,767 1472,766 '/>
+<polyline fill='none' stroke='#fb5' stroke-width='2.5' points='2096,968 2116,968 2116,960 2124,960 2124,934 2144,934 '/>
+<polyline fill='none' stroke='#fb5' stroke-width='2.5' points='2096,968 2120,968 2120,1150 1964,1150 1964,1254 1984,1254 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1880,1048 1936,1048 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1888,1128 1898,1125 1905,1119 1909,1110 1912,1100 1914,1089 1918,1080 1925,1074 1936,1072 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1901,958 1911,960 1918,966 1922,976 1923,989 1921,1003 1919,1019 1917,1034 1915,1050 1913,1064 1914,1077 1918,1087 1925,1093 1936,1096 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='2097,1048 2108,1045 2115,1038 2118,1028 2120,1016 2120,1003 2120,989 2122,977 2125,967 2132,960 2144,958 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='2424,1288 2434,1286 2442,1281 2449,1274 2454,1267 2461,1260 2469,1255 2480,1254 '/>
+<polyline fill='none' stroke='#fb5' stroke-width='2.5' points='1424,934 1448,934 1448,1318 2460,1318 2460,1278 2480,1278 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='872,254 1136,254 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1080,312 1090,310 1098,305 1105,298 1110,291 1117,284 1125,279 1136,278 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='1311,254 1392,254 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='1520,254 1760,254 '/>
+<polyline fill='none' stroke='#6af' stroke-width='2.5' points='1712,312 1721,310 1728,305 1733,298 1738,291 1743,284 1750,279 1760,278 '/>
+<polyline fill='none' stroke='#fff' stroke-width='4' points='1311,278 1325,280 1335,286 1342,296 1347,308 1349,322 1350,338 1352,353 1353,369 1355,383 1360,395 1367,405 1377,411 1392,414 '/>
+<rect x='240' y='208' width='160' height='66' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M241 232v-16a7 7 0 0 1 7-7h144a7 7 0 0 1 7 7v16z' fill='#8c2320'/><text x='250' y='225' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Event BeginPlay</text>
+<path d='M385 249h5l5 5l-5 5h-5z' fill='#fff'/>
+<rect x='240' y='672' width='200' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M241 696v-16a7 7 0 0 1 7-7h184a7 7 0 0 1 7 7v16z' fill='#8c2320'/><text x='250' y='689' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>InputAction Interact</text>
+<path d='M425 713h5l5 5l-5 5h-5z' fill='#fff'/><text x='419' y='722' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Pressed</text>
+<path d='M425 737h5l5 5l-5 5h-5z' fill='#fff'/><text x='419' y='746' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Released</text>
+<circle cx='430' cy='766' r='4.5' fill='#6af'/><text x='419' y='770' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Key</text>
+<rect x='448' y='272' width='196' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M449 296v-16a7 7 0 0 1 7-7h180a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='458' y='289' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Actor Rotation</text>
+<circle cx='458' cy='312' r='4.5' fill='#6af'/><text x='469' y='316' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Target</text>
+<circle cx='634' cy='312' r='4.5' fill='#6af'/><text x='623' y='316' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Return Value</text>
+<rect x='688' y='208' width='184' height='90' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M689 232v-16a7 7 0 0 1 7-7h168a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='698' y='225' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Set Start Rotation</text>
+<path d='M693 249h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='698' cy='278' r='4.5' fill='#6af'/><text x='709' y='282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Value</text>
+<path d='M857 249h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='862' cy='278' r='4.5' fill='#6af'/><text x='851' y='282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Out</text>
+<rect x='496' y='736' width='144' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M497 760v-16a7 7 0 0 1 7-7h128a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='506' y='753' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Is Locked</text>
+<circle cx='630' cy='776' r='4.5' fill='#6af'/><text x='619' y='780' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Is Locked</text>
+<rect x='688' y='672' width='175' height='90' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M689 696v-16a7 7 0 0 1 7-7h159a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='698' y='689' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Branch</text>
+<path d='M693 713h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='698' cy='742' r='4.5' fill='#6af'/><text x='709' y='746' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Condition</text>
+<path d='M848 713h5l5 5l-5 5h-5z' fill='#fff'/><text x='842' y='722' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>True</text>
+<path d='M848 737h5l5 5l-5 5h-5z' fill='#fff'/><text x='842' y='746' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>False</text>
+<rect x='912' y='736' width='96' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M913 760v-16a7 7 0 0 1 7-7h80a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='922' y='753' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get HUD</text>
+<circle cx='998' cy='776' r='4.5' fill='#6af'/><text x='987' y='780' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>HUD</text>
+<rect x='1056' y='672' width='126' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1057 696v-16a7 7 0 0 1 7-7h110a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1066' y='689' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Show Hint</text>
+<path d='M1061 713h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1066' cy='742' r='4.5' fill='#6af'/><text x='1077' y='746' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Target</text>
+<circle cx='1066' cy='766' r='4.5' fill='#6af'/><text x='1077' y='770' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Text</text>
+<path d='M1167 713h5l5 5l-5 5h-5z' fill='#fff'/>
+<rect x='1472' y='672' width='126' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1473 696v-16a7 7 0 0 1 7-7h110a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1482' y='689' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Play Sound</text>
+<path d='M1477 713h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1482' cy='742' r='4.5' fill='#6af'/><text x='1493' y='746' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Sound</text>
+<circle cx='1482' cy='766' r='4.5' fill='#6af'/><text x='1493' y='770' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Location</text>
+<path d='M1583 713h5l5 5l-5 5h-5z' fill='#fff'/>
+<rect x='944' y='928' width='128' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M945 952v-16a7 7 0 0 1 7-7h112a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='954' y='945' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Is Open</text>
+<circle cx='1062' cy='968' r='4.5' fill='#6af'/><text x='1051' y='972' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Is Open</text>
+<rect x='1120' y='928' width='119' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1121 952v-16a7 7 0 0 1 7-7h103a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='1130' y='945' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>NOT</text>
+<circle cx='1130' cy='968' r='4.5' fill='#6af'/><text x='1141' y='972' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>A</text>
+<circle cx='1229' cy='968' r='4.5' fill='#6af'/><text x='1218' y='972' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Result</text>
+<rect x='1296' y='864' width='128' height='90' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1297 888v-16a7 7 0 0 1 7-7h112a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1306' y='881' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Set Is Open</text>
+<path d='M1301 905h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1306' cy='934' r='4.5' fill='#6af'/><text x='1317' y='938' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Value</text>
+<path d='M1409 905h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1414' cy='934' r='4.5' fill='#6af'/><text x='1403' y='938' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Out</text>
+<rect x='1504' y='864' width='126' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1505 888v-16a7 7 0 0 1 7-7h110a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1514' y='881' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Play Sound</text>
+<path d='M1509 905h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1514' cy='934' r='4.5' fill='#6af'/><text x='1525' y='938' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Sound</text>
+<circle cx='1514' cy='958' r='4.5' fill='#6af'/><text x='1525' y='962' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Location</text>
+<path d='M1615 905h5l5 5l-5 5h-5z' fill='#fff'/>
+<rect x='1232' y='736' width='196' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1233 760v-16a7 7 0 0 1 7-7h180a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='1242' y='753' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Actor Location</text>
+<circle cx='1242' cy='776' r='4.5' fill='#6af'/><text x='1253' y='780' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Target</text>
+<circle cx='1418' cy='776' r='4.5' fill='#6af'/><text x='1407' y='780' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Return Value</text>
+<rect x='1712' y='864' width='189' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1713 888v-16a7 7 0 0 1 7-7h173a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1722' y='881' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Door Timeline</text>
+<path d='M1717 905h5l5 5l-5 5h-5z' fill='#fff'/><text x='1733' y='914' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Play</text>
+<path d='M1717 929h5l5 5l-5 5h-5z' fill='#fff'/><text x='1733' y='938' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Reverse</text>
+<path d='M1886 905h5l5 5l-5 5h-5z' fill='#fff'/><text x='1880' y='914' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Update</text>
+<path d='M1886 929h5l5 5l-5 5h-5z' fill='#fff'/><text x='1880' y='938' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Finished</text>
+<circle cx='1891' cy='958' r='4.5' fill='#6af'/><text x='1880' y='962' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Alpha</text>
+<rect x='2144' y='864' width='208' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M2145 888v-16a7 7 0 0 1 7-7h192a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='2154' y='881' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Set Relative Rotation</text>
+<path d='M2149 905h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='2154' cy='934' r='4.5' fill='#6af'/><text x='2165' y='938' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Target</text>
+<circle cx='2154' cy='958' r='4.5' fill='#6af'/><text x='2165' y='962' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>New Rotation</text>
+<path d='M2337 905h5l5 5l-5 5h-5z' fill='#fff'/>
+<rect x='1952' y='928' width='144' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1953 952v-16a7 7 0 0 1 7-7h128a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='1962' y='945' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Door Mesh</text>
+<circle cx='2086' cy='968' r='4.5' fill='#6af'/><text x='2075' y='972' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Door Mesh</text>
+<rect x='1936' y='1008' width='161' height='108' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1937 1032v-16a7 7 0 0 1 7-7h145a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='1946' y='1025' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Lerp (Rotator)</text>
+<circle cx='1946' cy='1048' r='4.5' fill='#6af'/><text x='1957' y='1052' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>A</text>
+<circle cx='1946' cy='1072' r='4.5' fill='#6af'/><text x='1957' y='1076' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>B</text>
+<circle cx='1946' cy='1096' r='4.5' fill='#6af'/><text x='1957' y='1100' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Alpha</text>
+<circle cx='2087' cy='1048' r='4.5' fill='#6af'/><text x='2076' y='1052' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Return Value</text>
+<rect x='1696' y='1008' width='184' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1697 1032v-16a7 7 0 0 1 7-7h168a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='1706' y='1025' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Start Rotation</text>
+<circle cx='1870' cy='1048' r='4.5' fill='#6af'/><text x='1859' y='1052' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Start Rotation</text>
+<rect x='1712' y='1088' width='176' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1713 1112v-16a7 7 0 0 1 7-7h160a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='1722' y='1105' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Open Rotation</text>
+<circle cx='1878' cy='1128' r='4.5' fill='#6af'/><text x='1867' y='1132' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Open Rotation</text>
+<rect x='2480' y='1184' width='126' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M2481 1208v-16a7 7 0 0 1 7-7h110a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='2490' y='1201' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Save Door</text>
+<path d='M2485 1225h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='2490' cy='1254' r='4.5' fill='#6af'/><text x='2501' y='1258' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Target</text>
+<circle cx='2490' cy='1278' r='4.5' fill='#6af'/><text x='2501' y='1282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Is Open</text>
+<path d='M2591 1225h5l5 5l-5 5h-5z' fill='#fff'/>
+<rect x='2256' y='1248' width='168' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M2257 1272v-16a7 7 0 0 1 7-7h152a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='2266' y='1265' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Save Manager</text>
+<circle cx='2414' cy='1288' r='4.5' fill='#6af'/><text x='2403' y='1292' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Save Manager</text>
+<rect x='240' y='1520' width='136' height='90' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M241 1544v-16a7 7 0 0 1 7-7h120a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='250' y='1537' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Print String</text>
+<path d='M245 1561h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='250' cy='1590' r='4.5' fill='#6af'/><text x='261' y='1594' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>In String</text>
+<path d='M361 1561h5l5 5l-5 5h-5z' fill='#fff'/>
+<rect x='1984' y='1184' width='224' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1985 1208v-16a7 7 0 0 1 7-7h208a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1994' y='1201' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Set Render Custom Depth</text>
+<path d='M1989 1225h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1994' cy='1254' r='4.5' fill='#6af'/><text x='2005' y='1258' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Target</text>
+<circle cx='1994' cy='1278' r='4.5' fill='#6af'/><text x='2005' y='1282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Value</text>
+<path d='M2193 1225h5l5 5l-5 5h-5z' fill='#fff'/>
+<text x='202' y='609.2' font-size='53.2' font-family='Roboto,Arial' font-weight='700' fill='#dfe6ea'>InputAction Interact</text>
+<text x='202' y='1441.24' font-size='37.24' font-family='Roboto,Arial' font-weight='700' fill='#dfe6ea'>Never runs</text>
+<rect x='1136' y='208' width='175' height='90' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1137 232v-16a7 7 0 0 1 7-7h159a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1146' y='225' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Branch</text>
+<path d='M1141 249h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1146' cy='278' r='4.5' fill='#6af'/><text x='1157' y='282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Condition</text>
+<path d='M1296 249h5l5 5l-5 5h-5z' fill='#fff'/><text x='1290' y='258' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>True</text>
+<path d='M1296 273h5l5 5l-5 5h-5z' fill='#fff'/><text x='1290' y='282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>False</text>
+<rect x='928' y='272' width='152' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M929 296v-16a7 7 0 0 1 7-7h136a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='938' y='289' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Starts Open</text>
+<circle cx='1070' cy='312' r='4.5' fill='#6af'/><text x='1059' y='316' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Starts Open</text>
+<rect x='1392' y='208' width='128' height='90' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1393 232v-16a7 7 0 0 1 7-7h112a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1402' y='225' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Set Is Open</text>
+<path d='M1397 249h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1402' cy='278' r='4.5' fill='#6af'/><text x='1413' y='282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Value</text>
+<path d='M1505 249h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1510' cy='278' r='4.5' fill='#6af'/><text x='1499' y='282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Out</text>
+<rect x='1760' y='208' width='208' height='114' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1761 232v-16a7 7 0 0 1 7-7h192a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1770' y='225' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Set Relative Rotation</text>
+<path d='M1765 249h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1770' cy='278' r='4.5' fill='#6af'/><text x='1781' y='282' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>Target</text>
+<circle cx='1770' cy='302' r='4.5' fill='#6af'/><text x='1781' y='306' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>New Rotation</text>
+<path d='M1953 249h5l5 5l-5 5h-5z' fill='#fff'/>
+<rect x='1568' y='272' width='144' height='60' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1569 296v-16a7 7 0 0 1 7-7h128a7 7 0 0 1 7 7v16z' fill='#3d6b45'/><text x='1578' y='289' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Get Door Mesh</text>
+<circle cx='1702' cy='312' r='4.5' fill='#6af'/><text x='1691' y='316' font-size='11' font-family='Roboto,Arial' fill='#cfd6da' text-anchor='end'>Door Mesh</text>
+<rect x='1392' y='368' width='136' height='90' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M1393 392v-16a7 7 0 0 1 7-7h120a7 7 0 0 1 7 7v16z' fill='#2c5578'/><text x='1402' y='385' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>Print String</text>
+<path d='M1397 409h5l5 5l-5 5h-5z' fill='#fff'/>
+<circle cx='1402' cy='438' r='4.5' fill='#6af'/><text x='1413' y='442' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'>In String</text>
+<path d='M1513 409h5l5 5l-5 5h-5z' fill='#fff'/>
+<text x='202' y='145.2' font-size='53.2' font-family='Roboto,Arial' font-weight='700' fill='#dfe6ea'>Event BeginPlay</text>
+</svg>
