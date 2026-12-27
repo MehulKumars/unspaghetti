@@ -119,7 +119,7 @@ def door():
     hud, hint, no = get("HUD"), call("Show Hint", "Target,Text"), call("Play Sound", "Sound,Location")
     is_open, flip, s_open = get("Is Open"), node("NOT", "A", "Result"), setv("Is Open")
     creak, here = call("Play Sound", "Sound,Location"), node("Get Actor Location", "Target", "Return Value")
-    line = node("Door Timeline", ">Play,>Reverse", ">Update,>Finished,Alpha")
+    line = node("Door Timeline", ">Play,>Reverse", ">Update,>Finished,Alpha", "s")
     turn, mesh = call("Set Relative Rotation", "Target,New Rotation"), get("Door Mesh")
     lerp, start, end = node("Lerp (Rotator)", "A,B,Alpha", "Return Value"), get("Start Rotation"), get("Open Rotation")
     done = call("Save Door", "Target,Is Open")

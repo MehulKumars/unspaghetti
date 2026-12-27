@@ -4,6 +4,7 @@
 #include "EdGraphNode_Comment.h"
 #include "EdGraphSchema_K2.h"
 #include "Framework/Application/SlateApplication.h"
+#include "K2Node_BaseAsyncTask.h"
 #include "K2Node_CallFunction.h"
 #include "K2Node_CustomEvent.h"
 #include "K2Node_Event.h"
@@ -12,6 +13,7 @@
 #include "K2Node_Knot.h"
 #include "K2Node_MacroInstance.h"
 #include "K2Node_Switch.h"
+#include "K2Node_Timeline.h"
 #include "K2Node_Tunnel.h"
 #include "K2Node_VariableSet.h"
 #include "Layout/ArrangedWidget.h"
@@ -34,6 +36,24 @@ bool HasClass(const UObject* Object, const TCHAR* Name)
 }
 
 bool IsExec(const UEdGraphPin* Pin) { return Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_Exec; }
+
+/** Nodes whose outputs are things of their own, not one line that goes on: they are stacked like a list, each with a titled box. */
+bool HasList(const UEdGraphNode* Node, unspaghetti::Rank Rank)
+{
+	if (Node->IsA<UK2Node_ExecutionSequence>() || Node->IsA<UK2Node_Switch>() || Rank == unspaghetti::Rank::Input) return true;
+	// Timelines, montages and other nodes that report back later. With one output in use there is nothing to tell apart.
+	if (!Node->IsA<UK2Node_Timeline>() && !Node->IsA<UK2Node_BaseAsyncTask>()) return false;
+	int32 Used = 0; for (const UEdGraphPin* Pin : Node->Pins) Used += Pin->Direction == EGPD_Output && IsExec(Pin) && Pin->LinkedTo.Num() > 0; return Used > 1;
+}
+
+/** What the box of an output is called. */
+FString OutputTitle(const UEdGraphPin* Pin)
+{
+	FString Label = Pin->GetDisplayName().ToString(); int32 Number = 0;
+	if (Label.StartsWith(TEXT("Then ")) && LexTryParseString(Number, *Label.Mid(5))) return FString::Printf(TEXT("Step %d"), Number + 1);
+	// The nameless output of a node that reports back later runs at once.
+	return Label.IsEmpty() && IsExec(Pin) && Pin->GetOwningNode()->IsA<UK2Node_BaseAsyncTask>() ? TEXT("Right away") : Label;
+}
 
 /** Everything that changes how big a node is drawn. */
 uint32 SizeKey(const UEdGraphNode* Node)
@@ -169,7 +189,7 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bTitles)
 		const FNodeSize& Size = FNodeSizes::Get().Find(Node); Above = Size.Above; N.y -= Above; N.w = Size.Width; N.h = Size.Height + Above; N.reroute = IsReroute(Node);
 		const UK2Node_Tunnel* Tunnel = ExactCast<UK2Node_Tunnel>(Node); N.entry = Node->IsA<UK2Node_FunctionEntry>() || (Tunnel && Tunnel->bCanHaveOutputs); N.rank = RankOf(Node);
 		N.event = !N.entry && (Node->IsA<UK2Node_Event>() || N.rank == unspaghetti::Rank::Input || N.rank == unspaghetti::Rank::Bound); if (Tunnel && !N.entry) N.rank = unspaghetti::Rank::Other;
-		N.splitter = Node->IsA<UK2Node_ExecutionSequence>() || Node->IsA<UK2Node_Switch>() || N.rank == unspaghetti::Rank::Input;
+		N.splitter = HasList(Node, N.rank);
 		if (bTitles) { if (N.event) { N.title = Text(EventTitle(Node, N.rank)); FString S = ShortTitle(Node); S.RemoveFromStart(TEXT("Event ")); N.gist = Text(S); } else N.gist = Text(Gist(Node)); }
 		if (const UK2Node_CustomEvent* Custom = Cast<UK2Node_CustomEvent>(Node)) EventAt.Add(Custom->CustomFunctionName, C.Nodes.Num());
 		const int32 At = C.Core.addNode(N); C.Nodes.Add(Node); C.Above.Add(Above);
@@ -179,7 +199,7 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bTitles)
 		Order.StableSort([](const TPair<float, UEdGraphPin*>& A, const TPair<float, UEdGraphPin*>& B) { return A.Key < B.Key; });
 		for (const TPair<float, UEdGraphPin*>& P : Order)
 		{
-			const bool bShown = P.Key >= 0; FString Label; if (bTitles && N.splitter && P.Value->Direction == EGPD_Output) { Label = P.Value->GetDisplayName().ToString(); int32 Number = 0; if (Label.StartsWith(TEXT("Then ")) && LexTryParseString(Number, *Label.Mid(5))) Label = FString::Printf(TEXT("Step %d"), Number + 1); }
+			const bool bShown = P.Key >= 0; const FString Label = bTitles && N.splitter && P.Value->Direction == EGPD_Output ? OutputTitle(P.Value) : FString();
 			const int32 I = C.Core.addPin(At, P.Value->Direction == EGPD_Output, IsExec(P.Value), Above + (bShown ? P.Key : FMath::Min(14.0f, Size.Height / 2)), Text(Label));
 			C.Core.pins[I].hidden = !bShown || P.Value->PinName == TEXT("OutputDelegate"); C.Pins.Add(P.Value); PinAt.Add(P.Value, I);
 		}

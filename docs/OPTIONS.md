@@ -17,7 +17,7 @@ Editor Preferences > Plugins > Unspaghetti. They are stored for you, not in the 
 | Option | Default | What it does |
 |---|---|---|
 | Event Boxes | on | a titled box round every event |
-| Step Boxes | on | a box round every output of a Sequence, a Switch or an input event |
+| Step Boxes | on | a box round every output of a Sequence, a Switch, a Timeline, an input event, or a node that reports back later such as Play Montage |
 | Step Box Depth | 2 | how deep step boxes may be nested |
 | Smallest Step Box | 4 | outputs with fewer nodes get no box |
 | Never Runs Box | on | one red box for everything no event reaches |

@@ -431,7 +431,9 @@ private:
 					if (first) { s = dY[u(k)] + Y(w.out) - Y(w.in); if (boxed) s = std::max(s, dY[u(k)] - 14 - t); }
 					else s = below + o.gapY - t;
 					// An entry never slides under something that already stands there.
-					for (const Rect& a : out.rects) for (const Rect& b : q.rects) if (a.x0 < b.x1 + 8 && b.x0 < a.x1 + 8 && a.y1 > b.y0 + s && a.y0 < b.y1 + s && a.x0 >= X[u(k)] + N(k).w) s = std::max(s, a.y1 + o.gapY - b.y0);
+					// What stands left of the list's right edge only counts when the entry really reaches back over it.
+					const double edge = X[u(k)] + N(k).w;
+					for (const Rect& a : out.rects) for (const Rect& b : q.rects) { const double m = a.x0 >= edge ? 8 : 0; if (a.x0 < b.x1 + m && b.x0 < a.x1 + m && a.y1 > b.y0 + s && a.y0 < b.y1 + s) s = std::max(s, a.y1 + o.gapY - b.y0); }
 					below = s + low(q.rects); first = false;
 				}
 				else

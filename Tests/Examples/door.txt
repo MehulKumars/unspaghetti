@@ -13,7 +13,7 @@ node 1240 460 119 60 - 7 -1 18	NOT
 node 490 200 128 90 - 7 -1 18	Set Is Open	set Is Open
 node 1240 330 126 114 - 7 -1 18	Play Sound	
 node 490 590 196 60 - 7 -1 18	Get Actor Location	
-node 1240 200 189 114 - 7 -1 18	Door Timeline	
+node 1240 200 189 114 s 7 -1 18	Door Timeline	
 node 490 460 208 114 - 7 -1 18	Set Relative Rotation	
 node 990 590 144 60 - 7 -1 18	Get Door Mesh	
 node 240 330 161 108 - 7 -1 18	Lerp (Rotator)	
