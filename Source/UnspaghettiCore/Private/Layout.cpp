@@ -261,6 +261,7 @@ private:
 		std::unordered_map<int, Point> p; p[c] = Point(); std::vector<Rect> R{Rect{0, 0, N(c).w, N(c).h}};
 		std::set<int> left(members.begin(), members.end()); const std::set<int> all = left;
 		std::vector<std::pair<int, Point>> out{{c, Point()}};
+		double under = 48; for (int q : N(c).pins) if (P(q).exec && !P(q).out) { under = std::max(under, Y(q) + 14); break; }      // clear of the execution line that passes above
 		std::vector<int> st;                              // output pins to place
 		auto feed = [&](int k) { for (size_t i = dataIn[u(k)].size(); i-- > 0;) if (left.count(P(dataIn[u(k)][i]).node)) st.push_back(dataIn[u(k)][i]); };
 		auto put = [&](int q)
@@ -272,7 +273,7 @@ private:
 				x = std::min(x, r->second.x); const double y = r->second.y + Y(l.in); if (y < best) best = y; known = true;
 			}
 			if (!known) { x = R[0].x0; best = R[0].y1 + 40; }
-			x = gridDown(x - o.helperGapX - N(k).w, o.grid); double y = snapTo(best - Y(q), o.grid); if (step[u(c)]) y = std::max(y, gridUp(48, o.grid));
+			x = gridDown(x - o.helperGapX - N(k).w, o.grid); double y = snapTo(best - Y(q), o.grid); if (step[u(c)]) y = std::max(y, gridUp(under, o.grid));
 			for (bool moved = true; moved;)
 			{
 				moved = false;

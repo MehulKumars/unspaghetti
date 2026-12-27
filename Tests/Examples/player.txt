@@ -1,0 +1,485 @@
+graph
+node 240 200 160 66 e 0 -1 18	Event BeginPlay	
+node 2340 500 161 90 e 1 -1 18	Event Tick	
+node 540 950 184 114 e 2 -1 18	InputAction Sprint	
+node 2940 200 200 114 e 2 -1 18	InputAction Interact	
+node 1140 650 160 114 e 3 -1 18	Event AnyDamage	
+node 3240 950 105 66 e 4 1 18	Die	
+node 1440 350 120 60 - 7 -1 18	Get Health	
+node 3540 650 128 60 - 7 -1 18	Get Stamina	
+node 1740 1100 160 60 - 7 -1 18	Get Max Stamina	
+node 3840 350 152 60 - 7 -1 18	Get Walk Speed	
+node 2040 800 168 60 - 7 -1 18	Get Sprint Speed	
+node 540 200 136 60 - 7 -1 18	Get Is Tired	
+node 2640 500 152 60 - 7 -1 18	Get Flashlight	
+node 840 950 96 60 - 7 -1 18	Get HUD	
+node 3240 200 216 60 - 7 -1 18	Get Character Movement	
+node 1440 650 120 60 - 7 -1 18	Get Camera	
+node 3540 950 144 60 - 7 -1 18	Get Looked At	
+node 1740 350 128 60 - 7 -1 18	Get Battery	
+node 3840 650 126 90 - 7 -1 18	Set Health	set Health
+node 2040 1100 189 114 - 7 -1 18	Create Widget	
+node 240 500 126 90 - 7 -1 18	Set HUD	set HUD
+node 2340 800 160 90 - 7 -1 18	Add to Viewport	
+node 840 200 128 90 - 7 -1 18	Set Stamina	set Stamina
+node 2940 500 176 162 - 7 -1 18	Start Camera Fade	
+node 1140 950 208 60 - 7 -1 18	Get Player Controller	
+node 3540 200 240 60 - 7 -1 18	Get Player Camera Manager	
+node 1740 650 140 114 s 7 -1 18	Sequence	
+node 3840 950 161 60 - 7 -1 18	Vector Length	
+node 2040 350 196 60 - 7 -1 18	Get Velocity	
+node 240 800 119 84 - 7 -1 18	>	
+node 2340 1100 119 84 - 7 -1 18	AND	
+node 540 500 168 60 - 7 -1 18	Get Is Sprinting	
+node 2640 800 175 90 - 7 -1 18	Branch	
+node 1140 200 119 84 - 7 -1 18	Subtract	
+node 3240 500 119 84 - 7 -1 18	Add	
+node 1440 950 119 84 - 7 -1 18	Multiply	
+node 3840 200 189 108 - 7 -1 18	Clamp	
+node 2040 650 189 108 - 7 -1 18	Clamp	
+node 240 1100 128 90 - 7 -1 18	Set Stamina	set Stamina
+node 2340 350 128 90 - 7 -1 18	Set Stamina	set Stamina
+node 540 800 119 84 - 7 -1 18	<=	
+node 2640 1100 175 90 - 7 -1 18	Branch	
+node 840 500 136 90 - 7 -1 18	Set Is Tired	set Is Tired
+node 2940 800 184 114 - 7 -1 18	Set Max Walk Speed	
+node 1440 200 208 138 - 7 -1 18	Line Trace By Channel	
+node 3540 500 196 60 - 7 -1 18	Get World Location	
+node 1740 950 196 60 - 7 -1 18	Get Forward Vector	
+node 240 350 119 84 - 7 -1 18	Multiply	
+node 2340 650 119 84 - 7 -1 18	Add	
+node 540 1100 175 108 - 7 -1 18	Break Hit Result	
+node 2640 350 175 90 - 7 -1 18	Branch	
+node 840 800 144 90 - 7 -1 18	Set Looked At	set Looked At
+node 2940 1100 144 90 - 7 -1 18	Set Looked At	set Looked At
+node 1140 500 128 114 - 7 -1 18	Show Prompt	
+node 3240 800 128 90 - 7 -1 18	Hide Prompt	
+node 1740 200 196 60 - 7 -1 18	Is Visible	
+node 3840 500 175 90 - 7 -1 18	Branch	
+node 2040 950 119 84 - 7 -1 18	Subtract	
+node 540 350 128 90 - 7 -1 18	Set Battery	set Battery
+node 2640 650 119 84 - 7 -1 18	<=	
+node 840 1100 175 90 - 7 -1 18	Branch	
+node 2940 350 168 114 - 7 -1 18	Set Visibility	
+node 1140 800 160 114 - 7 -1 18	Set Battery Bar	
+node 3240 1100 119 84 - 7 -1 18	Multiply	
+node 1440 500 175 90 - 7 -1 18	Branch	
+node 3540 800 119 60 - 7 -1 18	NOT	
+node 2040 200 168 90 - 7 -1 18	Set Is Sprinting	set Is Sprinting
+node 240 650 168 90 - 7 -1 18	Set Is Sprinting	set Is Sprinting
+node 2340 950 184 114 - 7 -1 18	Set Max Walk Speed	
+node 840 350 184 114 - 7 -1 18	Set Max Walk Speed	
+node 2940 650 144 90 - 7 -1 18	Play Sound 2D	
+node 1140 1100 203 90 - 7 -1 18	Is Valid	
+node 3240 350 126 114 - 7 -1 18	Interact	
+node 1440 800 144 90 - 7 -1 18	Play Sound 2D	
+node 3540 1100 144 90 - 7 -1 18	Play Sound 2D	
+node 1740 500 98 60 - 7 -1 18	Self	
+node 3840 800 119 84 - 7 -1 18	Subtract	
+node 2340 200 189 108 - 7 -1 18	Clamp	
+node 540 650 126 90 - 7 -1 18	Set Health	set Health
+node 2640 950 126 114 - 7 -1 18	Show Blood	
+node 1140 350 184 138 - 7 -1 18	Start Camera Shake	
+node 3240 650 119 84 - 7 -1 18	<=	
+node 1440 1100 175 90 - 7 -1 18	Branch	
+node 3540 350 126 90 - 7 -1 18	Die	
+node 1740 800 168 90 - 7 -1 18	Disable Movement	
+node 3840 1100 176 162 - 7 -1 18	Start Camera Fade	
+node 2040 500 126 90 - 7 -1 18	Delay	
+node 240 950 140 90 - 7 -1 18	Open Level	
+node 2640 200 216 60 - 7 -1 18	Get Current Level Name	
+node 840 650 136 90 - 7 -1 18	Print String	
+node 2940 950 184 90 - 7 -1 18	Set Actor Location	
+pin 0 ox 46	
+pin 1 ox 46	
+pin 1 o 70	Delta Seconds
+pin 2 ox 46	Pressed
+pin 2 ox 70	Released
+pin 2 o 94	Key
+pin 3 ox 46	Pressed
+pin 3 ox 70	Released
+pin 3 o 94	Key
+pin 4 ox 46	
+pin 4 o 70	Damage
+pin 4 o 94	Causer
+pin 5 ox 46	
+pin 6 o 40	Health
+pin 7 o 40	Stamina
+pin 8 o 40	Max Stamina
+pin 9 o 40	Walk Speed
+pin 10 o 40	Sprint Speed
+pin 11 o 40	Is Tired
+pin 12 o 40	Flashlight
+pin 13 o 40	HUD
+pin 14 o 40	Character Movement
+pin 15 o 40	Camera
+pin 16 o 40	Looked At
+pin 17 o 40	Battery
+pin 18 x 46	
+pin 18 - 70	Value
+pin 18 ox 46	
+pin 18 o 70	Out
+pin 19 x 46	
+pin 19 - 70	Class
+pin 19 - 94	Owning Player
+pin 19 ox 46	
+pin 19 o 70	Return Value
+pin 20 x 46	
+pin 20 - 70	Value
+pin 20 ox 46	
+pin 20 o 70	Out
+pin 21 x 46	
+pin 21 - 70	Target
+pin 21 ox 46	
+pin 22 x 46	
+pin 22 - 70	Value
+pin 22 ox 46	
+pin 22 o 70	Out
+pin 23 x 46	
+pin 23 - 70	Target
+pin 23 - 94	From
+pin 23 - 118	To
+pin 23 - 142	Duration
+pin 23 ox 46	
+pin 24 - 40	Index
+pin 24 o 40	Return Value
+pin 25 - 40	Index
+pin 25 o 40	Return Value
+pin 26 x 46	
+pin 26 ox 46	Then 0
+pin 26 ox 70	Then 1
+pin 26 ox 94	Then 2
+pin 27 - 40	A
+pin 27 o 40	Return Value
+pin 28 - 40	Target
+pin 28 o 40	Return Value
+pin 29 - 40	A
+pin 29 - 64	B
+pin 29 o 40	Result
+pin 30 - 40	A
+pin 30 - 64	B
+pin 30 o 40	Result
+pin 31 o 40	Is Sprinting
+pin 32 x 46	
+pin 32 - 70	Condition
+pin 32 ox 46	True
+pin 32 ox 70	False
+pin 33 - 40	A
+pin 33 - 64	B
+pin 33 o 40	Result
+pin 34 - 40	A
+pin 34 - 64	B
+pin 34 o 40	Result
+pin 35 - 40	A
+pin 35 - 64	B
+pin 35 o 40	Result
+pin 36 - 40	Value
+pin 36 - 64	Min
+pin 36 - 88	Max
+pin 36 o 40	Return Value
+pin 37 - 40	Value
+pin 37 - 64	Min
+pin 37 - 88	Max
+pin 37 o 40	Return Value
+pin 38 x 46	
+pin 38 - 70	Value
+pin 38 ox 46	
+pin 38 o 70	Out
+pin 39 x 46	
+pin 39 - 70	Value
+pin 39 ox 46	
+pin 39 o 70	Out
+pin 40 - 40	A
+pin 40 - 64	B
+pin 40 o 40	Result
+pin 41 x 46	
+pin 41 - 70	Condition
+pin 41 ox 46	True
+pin 41 ox 70	False
+pin 42 x 46	
+pin 42 - 70	Value
+pin 42 ox 46	
+pin 42 o 70	Out
+pin 43 x 46	
+pin 43 - 70	Target
+pin 43 - 94	Value
+pin 43 ox 46	
+pin 44 x 46	
+pin 44 - 70	Start
+pin 44 - 94	End
+pin 44 - 118	Channel
+pin 44 ox 46	
+pin 44 o 70	Out Hit
+pin 44 o 94	Return Value
+pin 45 - 40	Target
+pin 45 o 40	Return Value
+pin 46 - 40	Target
+pin 46 o 40	Return Value
+pin 47 - 40	A
+pin 47 - 64	B
+pin 47 o 40	Result
+pin 48 - 40	A
+pin 48 - 64	B
+pin 48 o 40	Result
+pin 49 - 40	Hit
+pin 49 o 40	Blocking Hit
+pin 49 o 64	Location
+pin 49 o 88	Hit Actor
+pin 50 x 46	
+pin 50 - 70	Condition
+pin 50 ox 46	True
+pin 50 ox 70	False
+pin 51 x 46	
+pin 51 - 70	Value
+pin 51 ox 46	
+pin 51 o 70	Out
+pin 52 x 46	
+pin 52 - 70	Value
+pin 52 ox 46	
+pin 52 o 70	Out
+pin 53 x 46	
+pin 53 - 70	Target
+pin 53 - 94	Actor
+pin 53 ox 46	
+pin 54 x 46	
+pin 54 - 70	Target
+pin 54 ox 46	
+pin 55 - 40	Target
+pin 55 o 40	Return Value
+pin 56 x 46	
+pin 56 - 70	Condition
+pin 56 ox 46	True
+pin 56 ox 70	False
+pin 57 - 40	A
+pin 57 - 64	B
+pin 57 o 40	Result
+pin 58 x 46	
+pin 58 - 70	Value
+pin 58 ox 46	
+pin 58 o 70	Out
+pin 59 - 40	A
+pin 59 - 64	B
+pin 59 o 40	Result
+pin 60 x 46	
+pin 60 - 70	Condition
+pin 60 ox 46	True
+pin 60 ox 70	False
+pin 61 x 46	
+pin 61 - 70	Target
+pin 61 - 94	New Visibility
+pin 61 ox 46	
+pin 62 x 46	
+pin 62 - 70	Target
+pin 62 - 94	Percent
+pin 62 ox 46	
+pin 63 - 40	A
+pin 63 - 64	B
+pin 63 o 40	Result
+pin 64 x 46	
+pin 64 - 70	Condition
+pin 64 ox 46	True
+pin 64 ox 70	False
+pin 65 - 40	A
+pin 65 o 40	Result
+pin 66 x 46	
+pin 66 - 70	Value
+pin 66 ox 46	
+pin 66 o 70	Out
+pin 67 x 46	
+pin 67 - 70	Value
+pin 67 ox 46	
+pin 67 o 70	Out
+pin 68 x 46	
+pin 68 - 70	Target
+pin 68 - 94	Value
+pin 68 ox 46	
+pin 69 x 46	
+pin 69 - 70	Target
+pin 69 - 94	Value
+pin 69 ox 46	
+pin 70 x 46	
+pin 70 - 70	Sound
+pin 70 ox 46	
+pin 71 x 46	
+pin 71 - 70	Object
+pin 71 ox 46	Is Valid
+pin 71 ox 70	Is Not Valid
+pin 72 x 46	
+pin 72 - 70	Target
+pin 72 - 94	By
+pin 72 ox 46	
+pin 73 x 46	
+pin 73 - 70	Sound
+pin 73 ox 46	
+pin 74 x 46	
+pin 74 - 70	Sound
+pin 74 ox 46	
+pin 75 o 40	self
+pin 76 - 40	A
+pin 76 - 64	B
+pin 76 o 40	Result
+pin 77 - 40	Value
+pin 77 - 64	Min
+pin 77 - 88	Max
+pin 77 o 40	Return Value
+pin 78 x 46	
+pin 78 - 70	Value
+pin 78 ox 46	
+pin 78 o 70	Out
+pin 79 x 46	
+pin 79 - 70	Target
+pin 79 - 94	Amount
+pin 79 ox 46	
+pin 80 x 46	
+pin 80 - 70	Target
+pin 80 - 94	Class
+pin 80 - 118	Scale
+pin 80 ox 46	
+pin 81 - 40	A
+pin 81 - 64	B
+pin 81 o 40	Result
+pin 82 x 46	
+pin 82 - 70	Condition
+pin 82 ox 46	True
+pin 82 ox 70	False
+pin 83 x 46	
+pin 83 - 70	Target
+pin 83 ox 46	
+pin 84 x 46	
+pin 84 - 70	Target
+pin 84 ox 46	
+pin 85 x 46	
+pin 85 - 70	Target
+pin 85 - 94	From
+pin 85 - 118	To
+pin 85 - 142	Duration
+pin 85 ox 46	
+pin 86 x 46	
+pin 86 - 70	Duration
+pin 86 ox 46	
+pin 87 x 46	
+pin 87 - 70	Level Name
+pin 87 ox 46	
+pin 88 - 40	World
+pin 88 o 40	Return Value
+pin 89 x 46	
+pin 89 - 70	In String
+pin 89 ox 46	
+pin 90 x 46	
+pin 90 - 70	New Location
+pin 90 ox 46	
+wire 0 25
+wire 27 41
+wire 43 29
+wire 32 34
+wire 36 38
+wire 40 45
+wire 15 42
+wire 52 31
+wire 33 35
+wire 37 39
+wire 54 46
+wire 1 55
+wire 56 70
+wire 72 91
+wire 93 102
+wire 104 106
+wire 108 110
+wire 73 95
+wire 62 59
+wire 60 63
+wire 65 66
+wire 69 67
+wire 68 71
+wire 2 80
+wire 14 74
+wire 82 75
+wire 76 83
+wire 15 85
+wire 86 92
+wire 14 77
+wire 82 78
+wire 79 87
+wire 15 89
+wire 90 96
+wire 94 99
+wire 101 103
+wire 21 111
+wire 16 112
+wire 57 114
+wire 118 135
+wire 137 139
+wire 141 147
+wire 138 143
+wire 145 151
+wire 22 121
+wire 22 123
+wire 124 125
+wire 122 128
+wire 127 129
+wire 122 115
+wire 130 116
+wire 119 131
+wire 120 136
+wire 134 140
+wire 20 148
+wire 142 149
+wire 20 152
+wire 58 156
+wire 158 163
+wire 165 178
+wire 181 170
+wire 172 174
+wire 19 154
+wire 155 157
+wire 2 182
+wire 24 160
+wire 184 161
+wire 162 164
+wire 20 179
+wire 166 180
+wire 166 167
+wire 169 171
+wire 19 175
+wire 3 185
+wire 187 191
+wire 193 199
+wire 4 195
+wire 197 203
+wire 206 207
+wire 18 189
+wire 190 186
+wire 21 200
+wire 17 201
+wire 21 204
+wire 16 205
+wire 6 210
+wire 212 214
+wire 217 218
+wire 213 221
+wire 23 211
+wire 23 215
+wire 224 216
+wire 9 232
+wire 234 236
+wire 239 240
+wire 244 248
+wire 250 252
+wire 13 225
+wire 10 226
+wire 227 228
+wire 231 233
+wire 20 237
+wire 10 238
+wire 54 241
+wire 235 245
+wire 247 249
+wire 12 255
+wire 257 258
+wire 263 264
+wire 266 267
+wire 21 256
+wire 54 259
+wire 271 268
+wire 274 275
+end

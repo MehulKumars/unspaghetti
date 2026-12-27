@@ -52,10 +52,15 @@ bool meet(Point a, Point b, Point c, Point d) { return side(a, b, c) * side(a, b
 Rect hull(Point a, Point b) { return Rect{std::min(a.x, b.x) - .5, std::min(a.y, b.y) - .5, std::max(a.x, b.x) + .5, std::max(a.y, b.y) + .5}; }
 }
 
-bool passesBehind(const Space& s, const std::vector<Point>& line, int skipA, int skipB)
+bool passesBehind(const Space& s, const std::vector<Point>& line, int ownA, int ownB)
 {
 	for (size_t i = 0; i + 1 < line.size(); ++i)
-		if (s.any(hull(line[i], line[i + 1]), [&](int k) { return k != skipA && k != skipB && lineInRect(line[i], line[i + 1], s.all()[size_t(k)]); })) return true;
+		if (s.any(hull(line[i], line[i + 1]), [&](int k)
+		{
+			Rect r = s.all()[size_t(k)];
+			if (k == ownA || k == ownB) { r = Rect{r.x0 + 10, r.y0 + 4, r.x1 - 10, r.y1 - 4}; if (r.x0 >= r.x1 || r.y0 >= r.y1) return false; }      // a wire may touch its own two nodes, not pass behind them
+			return lineInRect(line[i], line[i + 1], r);
+		})) return true;
 	return false;
 }
 

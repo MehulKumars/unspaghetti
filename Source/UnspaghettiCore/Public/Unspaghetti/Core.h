@@ -5,6 +5,9 @@
 #include <string>
 #include <vector>
 
+#ifdef __UNREAL__
+#include "HAL/Platform.h"      // the build tool sets the export macro, this header gives it a meaning
+#endif
 #ifndef UNSPAGHETTICORE_API
 #define UNSPAGHETTICORE_API
 #endif
@@ -57,9 +60,9 @@ struct Graph
 	std::vector<Node> nodes;
 	std::vector<Pin> pins;
 	std::vector<Wire> wires;
-	int addNode(const Node& n);
-	int addPin(int node, bool out, bool exec, double y, const std::string& label = std::string());
-	int addWire(int from, int to);
+	UNSPAGHETTICORE_API int addNode(const Node& n);
+	UNSPAGHETTICORE_API int addPin(int node, bool out, bool exec, double y, const std::string& label = std::string());
+	UNSPAGHETTICORE_API int addWire(int from, int to);
 };
 
 enum class Wires : uint8_t
