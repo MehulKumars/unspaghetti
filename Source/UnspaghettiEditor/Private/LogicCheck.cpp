@@ -1,0 +1,61 @@
+#include "LogicCheck.h"
+
+#include "EdGraph/EdGraph.h"
+#include "EdGraph/EdGraphPin.h"
+#include "EdGraphNode_Comment.h"
+#include "Engine/Blueprint.h"
+#include "Engine/BlueprintGeneratedClass.h"
+#include "Kismet2/KismetEditorUtilities.h"
+#include "Misc/SecureHash.h"
+#include "ScriptDisassembler.h"
+#include "UObject/UnrealType.h"
+#if __has_include("Misc/StringOutputDevice.h")      // up to 5.5 this class lives in UnrealString.h
+#include "Misc/StringOutputDevice.h"
+#endif
+
+namespace UnspaghettiEd
+{
+FLogicPrint FLogicPrint::Take(const UEdGraph* Graph)
+{
+	static const TSet<FName> Looks = {TEXT("NodePosX"), TEXT("NodePosY"), TEXT("NodeWidth"), TEXT("NodeHeight")};
+	FLogicPrint Print;
+	for (const UEdGraphNode* Node : Graph->Nodes)
+	{
+		if (!Node || Node->IsA<UEdGraphNode_Comment>()) continue;
+		FString T = Node->GetClass()->GetPathName();
+		for (TFieldIterator<FProperty> It(Node->GetClass()); It; ++It)
+		{
+			if (Looks.Contains(It->GetFName()) || It->HasAnyPropertyFlags(CPF_Transient)) continue;
+			for (int32 I = 0; I < It->ArrayDim; ++I) { FString Value; It->ExportText_InContainer(I, Value, Node, nullptr, nullptr, PPF_None); T += TEXT("\n") + It->GetName() + TEXT("=") + Value; }
+		}
+		for (const UEdGraphPin* Pin : Node->Pins)
+		{
+			const FEdGraphPinType& Type = Pin->PinType;
+			T += FString::Printf(TEXT("\npin %s %s %d type %s %s %s %d %d%d%d value %s | %s | %s flags %d%d%d%d"), *Pin->PinId.ToString(), *Pin->PinName.ToString(), int32(Pin->Direction), *Type.PinCategory.ToString(), *Type.PinSubCategory.ToString(), *GetPathNameSafe(Type.PinSubCategoryObject.Get()), int32(Type.ContainerType),
+				Type.bIsReference, Type.bIsConst, Type.bIsWeakPointer, *Pin->DefaultValue, *GetPathNameSafe(Pin->DefaultObject), *Pin->DefaultTextValue.ToString(), Pin->bHidden, Pin->bNotConnectable, Pin->bOrphanedPin, Pin->bAdvancedView);
+			for (const UEdGraphPin* To : Pin->LinkedTo) T += TEXT("\n  to ") + (To && To->GetOwningNodeUnchecked() ? To->GetOwningNodeUnchecked()->GetName() + TEXT(" ") + To->PinId.ToString() : FString(TEXT("nothing")));
+		}
+		Print.Nodes.Add(FMD5::HashAnsiString(*FString::FromInt(T.Len())) + FMD5::HashBytes(reinterpret_cast<const uint8*>(*T), uint64(T.Len()) * sizeof(TCHAR))); Print.Names.Add(Node->GetName());
+	}
+	return Print;
+}
+
+FString FLogicPrint::Compare(const FLogicPrint& Other) const
+{
+	if (Nodes.Num() != Other.Nodes.Num()) return FString::Printf(TEXT("%d nodes became %d"), Nodes.Num(), Other.Nodes.Num());
+	for (int32 I = 0; I < Nodes.Num(); ++I) { if (Names[I] != Other.Names[I]) return FString::Printf(TEXT("%s stands where %s was"), *Other.Names[I], *Names[I]); if (Nodes[I] != Other.Nodes[I]) return FString::Printf(TEXT("%s is not the same as before"), *Names[I]); }
+	return FString();
+}
+
+FString Disassemble(UBlueprint* Blueprint)
+{
+	if (!Blueprint) return FString();
+	FKismetEditorUtilities::CompileBlueprint(Blueprint, EBlueprintCompileOptions::SkipGarbageCollection | EBlueprintCompileOptions::SkipSave);
+	const UClass* Class = Blueprint->GeneratedClass; if (!Class) return FString();
+	TArray<UFunction*> Functions; for (TFieldIterator<UFunction> It(Class, EFieldIteratorFlags::ExcludeSuper); It; ++It) Functions.Add(*It);
+	Functions.Sort([](const UFunction& A, const UFunction& B) { return A.GetName() < B.GetName(); });
+	FStringOutputDevice Out; Out.SetAutoEmitLineTerminator(true); FKismetBytecodeDisassembler Reader(Out);
+	for (UFunction* F : Functions) { Out.Logf(TEXT("== %s, %d bytes"), *F->GetName(), F->Script.Num()); if (F->Script.Num()) Reader.DisassembleStructure(F); }
+	return MoveTemp(Out);
+}
+}

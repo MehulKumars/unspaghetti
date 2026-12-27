@@ -1,0 +1,41 @@
+#include "UnspaghettiCommandlet.h"
+
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "EdGraph/EdGraph.h"
+#include "Engine/Blueprint.h"
+#include "FileHelpers.h"
+#include "LogicCheck.h"
+#include "Misc/FileHelper.h"
+#include "Tidier.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogUnspaghettiRun, Display, All);
+
+UUnspaghettiCommandlet::UUnspaghettiCommandlet() { IsClient = false; IsServer = false; IsEditor = true; LogToConsole = true; ShowErrorCount = false; }
+
+int32 UUnspaghettiCommandlet::Main(const FString& Params)
+{
+	FString Path = TEXT("/Game"), Assets, ReportFile; FParse::Value(*Params, TEXT("Path="), Path); FParse::Value(*Params, TEXT("Assets="), Assets, false); FParse::Value(*Params, TEXT("Report="), ReportFile);
+	const bool bApply = FParse::Param(*Params, TEXT("Apply")), bDeep = FParse::Param(*Params, TEXT("Deep")), bSave = FParse::Param(*Params, TEXT("Save")); TArray<FString> Names;
+	if (!Assets.IsEmpty()) Assets.ParseIntoArray(Names, TEXT(","));
+	else
+	{
+		IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get(); Registry.SearchAllAssets(true); FARFilter Filter; Filter.PackagePaths.Add(*Path); Filter.bRecursivePaths = true; Filter.bRecursiveClasses = true; Filter.ClassPaths.Add(UBlueprint::StaticClass()->GetClassPathName());
+		TArray<FAssetData> Found; Registry.GetAssets(Filter, Found); for (const FAssetData& A : Found) Names.Add(A.GetObjectPathString()); Names.Sort();
+	}
+	FString Csv = TEXT("blueprint,graph,nodes,wires,score before,score after,overlaps before,overlaps after,hidden before,hidden after,never run,seconds,logic\n"); int32 Bad = 0, Graphs = 0; TArray<UPackage*> Packages;
+	for (const FString& Name : Names)
+	{
+		UBlueprint* Blueprint = LoadObject<UBlueprint>(nullptr, *Name); if (!Blueprint) { UE_LOG(LogUnspaghettiRun, Warning, TEXT("%s could not be loaded"), *Name); continue; }
+		const FString Program = bApply && bDeep ? UnspaghettiEd::Disassemble(Blueprint) : FString(); bool bGood = true;
+		for (UEdGraph* Graph : UnspaghettiEd::GraphsOf(Blueprint))
+		{
+			const FUnspaghettiReport R = bApply ? UnspaghettiEd::Tidy(Graph) : UnspaghettiEd::Check(Graph); ++Graphs; bGood &= R.bLogicSame && (R.bTidied || !bApply); UE_LOG(LogUnspaghettiRun, Display, TEXT("%s / %s"), *Blueprint->GetName(), *R.Message);
+			Csv += FString::Printf(TEXT("%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.3f,%s\n"), *Blueprint->GetName(), *Graph->GetName(), R.Nodes, R.Wires, R.ScoreBefore, R.ScoreAfter, R.OverlapsBefore, R.OverlapsAfter, R.HiddenWiresBefore, R.HiddenWiresAfter, R.NeverRuns, R.Seconds, R.bLogicSame ? TEXT("same") : TEXT("DIFFERENT"));
+		}
+		if (bApply && bDeep) { const FString After = UnspaghettiEd::Disassemble(Blueprint); const bool bSame = After == Program; UE_LOG(LogUnspaghettiRun, Display, TEXT("%s / bytecode %s (%d characters)"), *Blueprint->GetName(), bSame ? TEXT("identical") : TEXT("DIFFERENT"), After.Len()); bGood &= bSame; }
+		if (!bGood) { ++Bad; UE_LOG(LogUnspaghettiRun, Warning, TEXT("%s is not saved"), *Name); } else if (bApply && bSave) Packages.Add(Blueprint->GetOutermost());
+	}
+	if (Packages.Num()) UEditorLoadingAndSavingUtils::SavePackages(Packages, true);
+	if (!ReportFile.IsEmpty()) FFileHelper::SaveStringToFile(Csv, *ReportFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	UE_LOG(LogUnspaghettiRun, Display, TEXT("%d Blueprints, %d graphs, %d with a problem"), Names.Num(), Graphs, Bad); return Bad ? 1 : 0;
+}
