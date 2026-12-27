@@ -21,6 +21,12 @@ The plugin, for one Unreal version:
 RunUAT BuildPlugin -Plugin=C:\path\Unspaghetti.uplugin -Package=C:\out\Unspaghetti -TargetPlatforms=Win64
 ```
 
+The downloads, one zip per Unreal version, from the last commit:
+
+```
+powershell -ExecutionPolicy Bypass -File Scripts\Package.ps1 -Engine 5.5,5.9
+```
+
 ## See what a change does
 
 ```

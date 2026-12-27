@@ -49,7 +49,7 @@ Taken from the tools' own pages on 28 December 2026. None of them was run for th
 
 | | Unspaghetti | [Blueprint Assist](https://blueprintassist.github.io/) | [Graph Tamer](https://forums.unrealengine.com/t/whitetail-studios-graph-tamer-free-graph-organiser-plugin/2860966) | [Flowsmith](https://forums.unrealengine.com/t/pieria-software-flowsmith-blueprint-formatter-auto-layout/2876087) | [Graph Tidy for Vinnie](https://github.com/professor-vincent/graph-tidy-for-vinnie) | [Graph Formatter](https://github.com/howaajin/graphformatter) |
 |---|---|---|---|---|---|---|
-| Ready to install | **no**, compile it | store page | Fab | Fab | yes, for 5.8 | yes, Win64 |
+| Ready to install | yes, for 5.5 and 5.9 | store page | Fab | Fab | yes, for 5.8 | yes, Win64 |
 | Materials | yes | yes | yes | no | yes | – |
 | Animation graphs | yes | – | yes | no | yes | – |
 | Niagara | scripts | – | yes | no | no | – |
@@ -67,6 +67,6 @@ If you need MetaSound or PCG, or want to build nodes by keyboard, one of the oth
 ## What comes next
 
 1. Run it in the editor: tidy, undo, logic check, bytecode, lanes, old layouts. On copies first, then on a whole project.
-2. Real screenshots, and a download that needs no compiler.
+2. Real screenshots.
 3. UE 5.6, 5.7 and 5.8, then the older versions.
 4. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.
