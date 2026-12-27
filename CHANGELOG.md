@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0 (not released)
+
+- Layout engine: rows, value nodes, titled boxes, columns, lanes for wires, score.
+- Editor plugin: tidy a graph, a selection, one event or a whole Blueprint; check; outline; lanes drawn without reroute nodes; follow the selection; old layouts can be put back.
+- Logic check around every tidy.
+- Python functions and a command line.
