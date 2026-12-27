@@ -45,6 +45,7 @@ foreach ($V in $Engine) {
 		if ($Text.IndexOf($env:USERPROFILE, [StringComparison]::OrdinalIgnoreCase) -ge 0) { throw "$($File.Name) contains the path of your user folder." }
 	}
 	$Zip = Join-Path $Out "Unspaghetti-$Version-UE$V-Win64.zip"
-	Compress-Archive $Plugin $Zip -Force
+	# Not Compress-Archive: in Windows PowerShell it writes backslashes into the zip, which other systems do not read as folders.
+	if (Test-Path $Zip) { Remove-Item $Zip }; & "$env:SystemRoot\System32\tar.exe" -a -c -f $Zip -C $Pack Unspaghetti; if ($LASTEXITCODE -ne 0) { throw "UE $V : packing failed." }
 	"{0}  {1:N0} KB  commit {2}  SHA256 {3}" -f (Split-Path $Zip -Leaf), ((Get-Item $Zip).Length / 1KB), $Commit, (Get-FileHash $Zip).Hash
 }
