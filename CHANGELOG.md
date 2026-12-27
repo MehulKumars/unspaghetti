@@ -13,5 +13,6 @@
 - Selecting a node also highlights its wires behind reroute nodes.
 - Save a picture of a whole graph.
 - Python functions and a command line.
+- Ready-made downloads for UE 5.5 and 5.9 on Windows.
 - Export a graph for a bug report, without the names of your project.
 - Documentation: how it works, architecture, options, limits compared with other tools, contributing.

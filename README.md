@@ -52,13 +52,19 @@ flowchart LR
 
 ## Install
 
-1. Copy this repository to `YourProject/Plugins/Unspaghetti`.
-2. **C++ project:** open it and let Unreal build the plugin.
-   **Blueprint-only project:** build it once for your engine and copy the result into `Plugins`. You need Visual Studio with the C++ workload.
+**UE 5.5 or 5.9 on Windows, no compiler needed**
 
-   ```
-   "C:\Program Files\Epic Games\UE_5.5\Engine\Build\BatchFiles\RunUAT.bat" BuildPlugin -Plugin="C:\path\to\Unspaghetti.uplugin" -Package="C:\out\Unspaghetti" -TargetPlatforms=Win64
-   ```
+1. Download the zip for your engine from [Releases](https://github.com/MehulKumars/unspaghetti/releases).
+2. Unpack it into the `Plugins` folder of your project (make one if there is none), so that you get `YourProject/Plugins/Unspaghetti/Unspaghetti.uplugin`.
+3. Start Unreal. It works in Blueprint-only and in C++ projects.
+
+**Any other version, or your own build**
+
+Copy this repository to `YourProject/Plugins/Unspaghetti`. A C++ project builds it when you open it. For a Blueprint-only project build it once, with Visual Studio and its C++ workload installed:
+
+```
+"C:\Program Files\Epic Games\UE_5.6\Engine\Build\BatchFiles\RunUAT.bat" BuildPlugin -Plugin="C:\path\to\Unspaghetti.uplugin" -Package="C:\out\Unspaghetti" -TargetPlatforms=Win64
+```
 
 It is an editor plugin. Nothing of it ends up in your packaged game.
 
@@ -120,7 +126,7 @@ About 5 seconds for all of them, about 1 second for the largest (1,322 nodes). L
 
 ## Where it falls short
 
-No ready-made download yet, no MetaSound or PCG, and some wires stay hidden in very dense graphs. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
+Not tried in a running editor yet, no MetaSound or PCG, and some wires stay hidden in very dense graphs. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
 
 ## Help
 

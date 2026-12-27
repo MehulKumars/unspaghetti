@@ -180,6 +180,8 @@ flowchart LR
 | `Tests/Tests.cpp` | random graphs, rules that must always hold |
 | `Tests/Tool.cpp` | measures and draws graphs from text files |
 | `Tests/GraphFile.h` | that text format |
+| **Scripts** | |
+| `Scripts/Package.ps1` | compiles for each engine version and packs the downloads |
 
 ## Rules that every change keeps
 
