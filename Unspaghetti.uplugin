@@ -1,0 +1,19 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "Unspaghetti",
+	"Description": "Turns spaghetti Blueprints into readable ones. Moves nodes, draws titled boxes, takes wires out from behind nodes. Never touches the logic, and checks that it did not.",
+	"Category": "Editor",
+	"CreatedBy": "MehulKumars",
+	"CreatedByURL": "https://github.com/MehulKumars",
+	"DocsURL": "https://github.com/MehulKumars/unspaghetti",
+	"SupportURL": "https://github.com/MehulKumars/unspaghetti/issues",
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"Installed": false,
+	"Modules": [
+		{ "Name": "UnspaghettiCore", "Type": "Editor", "LoadingPhase": "Default" },
+		{ "Name": "UnspaghettiEditor", "Type": "Editor", "LoadingPhase": "Default" }
+	]
+}

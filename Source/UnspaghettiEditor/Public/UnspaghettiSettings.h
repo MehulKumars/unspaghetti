@@ -1,0 +1,120 @@
+// Editor Preferences > Plugins > Unspaghetti. Stored per user, never in the project's own files.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DeveloperSettings.h"
+#include "UnspaghettiSettings.generated.h"
+
+UENUM()
+enum class EUnspaghettiLanes : uint8
+{
+	/** The editor's own curves. */
+	Off,
+	/** Curves that bend round the nodes. */
+	Curved,
+	/** Level and upright lines with round corners. */
+	Straight
+};
+
+UCLASS(config = EditorPerProjectUserSettings, meta = (DisplayName = "Unspaghetti"))
+class UNSPAGHETTIEDITOR_API UUnspaghettiSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	virtual FName GetContainerName() const override { return TEXT("Editor"); }
+	virtual FName GetCategoryName() const override { return TEXT("Plugins"); }
+
+	/** Free space between one step and the next, in graph units. */
+	UPROPERTY(config, EditAnywhere, Category = "Spacing", meta = (ClampMin = 32, ClampMax = 400))
+	int32 GapBetweenSteps = 76;
+
+	/** Free space between a branch and what stands above it. */
+	UPROPERTY(config, EditAnywhere, Category = "Spacing", meta = (ClampMin = 24, ClampMax = 400))
+	int32 GapBetweenBranches = 56;
+
+	/** A row longer than this continues on the next line. 0 = never. */
+	UPROPERTY(config, EditAnywhere, Category = "Spacing", meta = (ClampMin = 0, ClampMax = 60000))
+	int32 LongestRow = 6400;
+
+	/** Columns of events. 0 = as many as fit a screen best. */
+	UPROPERTY(config, EditAnywhere, Category = "Spacing", meta = (ClampMin = 0, ClampMax = 12))
+	int32 Columns = 0;
+
+	/** Every node lands on this grid. 1 = no grid. */
+	UPROPERTY(config, EditAnywhere, Category = "Spacing", meta = (ClampMin = 1, ClampMax = 64))
+	int32 Grid = 16;
+
+	/** A titled box round every event: "On start", "Every frame", "Player input"... */
+	UPROPERTY(config, EditAnywhere, Category = "Boxes")
+	bool bEventBoxes = true;
+
+	/** A titled box round every output of a Sequence, a Switch or an input event. */
+	UPROPERTY(config, EditAnywhere, Category = "Boxes")
+	bool bStepBoxes = true;
+
+	/** How deep step boxes may be nested. */
+	UPROPERTY(config, EditAnywhere, Category = "Boxes", meta = (ClampMin = 1, ClampMax = 6, EditCondition = "bStepBoxes"))
+	int32 StepBoxDepth = 2;
+
+	/** Outputs with fewer nodes than this get no box. */
+	UPROPERTY(config, EditAnywhere, Category = "Boxes", meta = (ClampMin = 1, ClampMax = 50, EditCondition = "bStepBoxes"))
+	int32 SmallestStepBox = 4;
+
+	/** Everything that no event reaches goes into one red box at the end. */
+	UPROPERTY(config, EditAnywhere, Category = "Boxes")
+	bool bNeverRunsBox = true;
+
+	/** Your own comment boxes are fitted round their nodes again. Their text is never changed. */
+	UPROPERTY(config, EditAnywhere, Category = "Boxes")
+	bool bKeepMyComments = true;
+
+	/** A comment box with this word in its text keeps everything inside exactly as it is. */
+	UPROPERTY(config, EditAnywhere, Category = "Boxes")
+	FString LockWord = TEXT("[Lock]");
+
+	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor StartColour = FLinearColor(0.10f, 0.31f, 0.11f);
+	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor EveryFrameColour = FLinearColor(0.55f, 0.23f, 0.03f);
+	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor InputColour = FLinearColor(0.07f, 0.22f, 0.49f);
+	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor EventColour = FLinearColor(0.23f, 0.16f, 0.44f);
+	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor CustomEventColour = FLinearColor(0.16f, 0.17f, 0.22f);
+	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor NeverRunsColour = FLinearColor(0.31f, 0.05f, 0.05f);
+	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor StepColour = FLinearColor(0.30f, 0.34f, 0.39f);
+
+	/** Wires that would run behind nodes take a free lane instead. Only drawn: nothing is added to the Blueprint. */
+	UPROPERTY(config, EditAnywhere, Category = "Wires")
+	EUnspaghettiLanes Lanes = EUnspaghettiLanes::Straight;
+
+	/** Straight lanes for every wire, not only for the ones that would be hidden. */
+	UPROPERTY(config, EditAnywhere, Category = "Wires", meta = (EditCondition = "Lanes == EUnspaghettiLanes::Straight"))
+	bool bEveryWireStraight = false;
+
+	/** Distance between two lanes side by side. */
+	UPROPERTY(config, EditAnywhere, Category = "Wires", meta = (ClampMin = 6, ClampMax = 40))
+	int32 LaneGap = 14;
+
+	UPROPERTY(config, EditAnywhere, Category = "Wires", meta = (ClampMin = 0, ClampMax = 40))
+	int32 CornerRadius = 8;
+
+	/** Select a node: its wires stand out, all others fade. */
+	UPROPERTY(config, EditAnywhere, Category = "Wires")
+	bool bFollowSelection = true;
+
+	UPROPERTY(config, EditAnywhere, Category = "Wires", meta = (ClampMin = 0.05, ClampMax = 1.0, EditCondition = "bFollowSelection"))
+	float FadedWires = 0.22f;
+
+	/** Compare every node, pin, value and connection before and after a tidy, and take the tidy back if anything differs. */
+	UPROPERTY(config, EditAnywhere, Category = "Safety")
+	bool bCheckLogic = true;
+
+	/** Keep the layout from before every tidy in Saved/Unspaghetti, so it can be put back days later. */
+	UPROPERTY(config, EditAnywhere, Category = "Safety")
+	bool bKeepOldLayouts = true;
+
+	UPROPERTY(config, EditAnywhere, Category = "Safety", meta = (ClampMin = 1, ClampMax = 200, EditCondition = "bKeepOldLayouts"))
+	int32 OldLayoutsPerGraph = 20;
+
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& Event) override;
+#endif
+};
