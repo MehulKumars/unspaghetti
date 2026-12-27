@@ -10,6 +10,7 @@
 #include "HAL/FileManager.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "LogicCheck.h"
+#include "Misc/EngineVersionComparison.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Picture.h"
@@ -62,6 +63,34 @@ bool IsWholeEvent(const TSet<UEdGraphNode*>& Nodes, const FGraphCopy& C)
 	return bEvent;
 }
 
+bool HasOthers(const UEdGraph* Graph, const TSet<UEdGraphNode*>& Nodes) { return Graph->Nodes.ContainsByPredicate([&Nodes](const UEdGraphNode* N) { return N && !N->IsA<UEdGraphNode_Comment>() && !IsOurPoint(N) && !Nodes.Contains(N); }); }
+
+/** Boxes of an earlier tidy that hold nothing but these nodes belong to them: they are drawn anew, not a second time. */
+TSet<UEdGraphNode*> WithOwnBoxes(const UEdGraph* Graph, const TSet<UEdGraphNode*>& Nodes)
+{
+	TSet<UEdGraphNode*> All(Nodes);
+	for (UEdGraphNode* Box : Graph->Nodes)
+	{
+		if (!IsOurBox(Box) || Nodes.Contains(Box)) continue;
+		int32 In = 0, Foreign = 0; for (const UEdGraphNode* N : Graph->Nodes) if (N && !N->IsA<UEdGraphNode_Comment>() && !IsOurPoint(N) && N->NodePosX >= Box->NodePosX && N->NodePosY >= Box->NodePosY && N->NodePosX < Box->NodePosX + Box->NodeWidth && N->NodePosY < Box->NodePosY + Box->NodeHeight) ++(Nodes.Contains(N) ? In : Foreign);
+		if (In && !Foreign) All.Add(Box);
+	}
+	return All;
+}
+
+/** Where these nodes are in the copy. A comment box stands for what it holds, a reroute point of ours for the nodes at its ends. */
+std::vector<int> IndicesOf(const FGraphCopy& C, const TSet<UEdGraphNode*>& Nodes)
+{
+	TSet<const UEdGraphNode*> Meant; for (const UEdGraphNode* Node : Nodes) if (Node) { if (!IsOurPoint(Node)) Meant.Add(Node); else for (const UEdGraphPin* P : Node->Pins) for (const UEdGraphPin* To : Links(P)) Meant.Add(To->GetOwningNodeUnchecked()); }
+	std::vector<int> All;
+	for (int32 I = 0; I < C.Nodes.Num(); ++I) if (Meant.Contains(C.Nodes[I]))
+	{
+		const unspaghetti::Node& B = C.Core.nodes[I]; if (!B.comment) { All.push_back(I); continue; }
+		for (int32 K = 0; K < C.Nodes.Num(); ++K) { const unspaghetti::Node& N = C.Core.nodes[K]; if (!N.comment && N.x >= B.x && N.y >= B.y && N.x + N.w <= B.x + B.w && N.y + N.h <= B.y + B.h) All.push_back(K); }
+	}
+	return All;
+}
+
 /** Selected nodes that would land on others move down, as a whole, until they stand free. */
 void StandFree(const UEdGraph* Graph, const FGraphCopy& C, unspaghetti::Result& R)
 {
@@ -93,30 +122,54 @@ void StandFree(const UEdGraph* Graph, const FGraphCopy& C, unspaghetti::Result& 
 	for (unspaghetti::Route& W : R.routes) for (unspaghetti::Point& P : W.points) P.y += Down;
 }
 
-void Apply(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, const UUnspaghettiSettings& S)
+/** One node looks different. Older engines only know how to draw the whole graph anew. */
+void Redraw(UEdGraph* Graph, const UEdGraphNode* Node)
 {
-	Graph->Modify();
+#if UE_VERSION_OLDER_THAN(5, 5, 0)
+	Graph->NotifyGraphChanged();
+#else
+	Graph->NotifyNodeChanged(Node);
+#endif
+}
+
+/** Moves the nodes and draws the boxes. What is in its place already is not touched. bPart: most of the graph stays as it is, so only what changed is drawn anew. */
+bool Apply(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, const UUnspaghettiSettings& S, bool bPart)
+{
+	bool bChanged = false; auto Touch = [Graph, &bChanged](UEdGraphNode* Node) { if (!bChanged) Graph->Modify(); bChanged = true; if (Node) Node->Modify(); };
 	for (int32 I = 0; I < C.Nodes.Num(); ++I)
 	{
 		UEdGraphNode* Node = C.Nodes[I]; if (C.Core.nodes[I].comment) continue;
 		const int32 X = FMath::RoundToInt32(R.pos[I].x), Y = FMath::RoundToInt32(R.pos[I].y + C.Above[I]); if (Node->NodePosX == X && Node->NodePosY == Y) continue;
-		Node->Modify(); Node->NodePosX = X; Node->NodePosY = Y; StorePosition(Node);
+		Touch(Node); Node->NodePosX = X; Node->NodePosY = Y; StorePosition(Node);
 	}
-	for (int32 I = 0; I < C.Nodes.Num(); ++I) if (C.Core.nodes[I].ours) { C.Nodes[I]->Modify(); Graph->RemoveNode(C.Nodes[I]); }
-	// Big boxes lie under small ones.
-	TArray<int32> Order; for (int32 I = 0; I < int32(R.boxes.size()); ++I) Order.Add(I); Order.StableSort([&R](int32 A, int32 B) { return R.boxes[A].r.w() * R.boxes[A].r.h() > R.boxes[B].r.w() * R.boxes[B].r.h(); });
-	for (int32 K = 0; K < Order.Num(); ++K)
+	struct FPlace { int32 X, Y, W, H, Font; }; TArray<FPlace> Places; TArray<UEdGraphNode_Comment*> Stands; TSet<const UEdGraphNode*> Used;
+	for (const unspaghetti::Box& B : R.boxes)
 	{
-		const unspaghetti::Box& B = R.boxes[Order[K]]; UEdGraphNode_Comment* Box = nullptr;
-		if (B.comment >= 0) { Box = CastChecked<UEdGraphNode_Comment>(C.Nodes[B.comment]); Box->Modify(); }
-		else
+		const FPlace& P = Places.Add_GetRef({FMath::FloorToInt32(B.r.x0), FMath::FloorToInt32(B.r.y0), FMath::CeilToInt32(B.r.w()), FMath::CeilToInt32(B.r.h()), FMath::Clamp(int32(B.font), 8, 200)}); UEdGraphNode_Comment* Box = B.comment >= 0 ? CastChecked<UEdGraphNode_Comment>(C.Nodes[B.comment]) : nullptr;
+		if (!Box) for (int32 I = 0; I < C.Nodes.Num() && !Box; ++I) if (C.Core.nodes[I].ours && !Used.Contains(C.Nodes[I]))      // the same box as before
 		{
-			FGraphNodeCreator<UEdGraphNode_Comment> Maker(*Graph); Box = Maker.CreateNode(false); Maker.Finalize();
+			UEdGraphNode_Comment* Old = CastChecked<UEdGraphNode_Comment>(C.Nodes[I]); if (Old->NodePosX == P.X && Old->NodePosY == P.Y && Old->NodeWidth == P.W && Old->NodeHeight == P.H && Old->FontSize == P.Font && Old->CommentColor == ColourOf(B.kind, S) && Old->NodeComment == Str(B.title)) Box = Old;
+		}
+		Stands.Add(Box); if (Box) Used.Add(Box);
+	}
+	for (int32 I = 0; I < C.Nodes.Num(); ++I) if (C.Core.nodes[I].ours && !Used.Contains(C.Nodes[I])) { Touch(C.Nodes[I]); Graph->RemoveNode(C.Nodes[I]); }
+	for (int32 I = 0; I < Places.Num(); ++I)
+	{
+		const unspaghetti::Box& B = R.boxes[I]; const FPlace& P = Places[I]; UEdGraphNode_Comment* Box = Stands[I]; const bool bNew = !Box;
+		const int32 Depth = -1 - FMath::RoundToInt32(FMath::Sqrt(double(P.W) * P.H));      // big boxes lie under small ones
+		if (bNew)
+		{
+			Touch(nullptr); FGraphNodeCreator<UEdGraphNode_Comment> Maker(*Graph); Box = Maker.CreateNode(false); Maker.Finalize();
 			Box->NodeComment = Str(B.title); Box->CommentColor = ColourOf(B.kind, S); Box->bCommentBubbleVisible = false; Box->bCommentBubblePinned = false; MarkAsOurs(Box);
 		}
-		Box->NodePosX = FMath::FloorToInt32(B.r.x0); Box->NodePosY = FMath::FloorToInt32(B.r.y0); Box->NodeWidth = FMath::CeilToInt32(B.r.w()); Box->NodeHeight = FMath::CeilToInt32(B.r.h()); Box->FontSize = FMath::Clamp(int32(B.font), 8, 200); Box->CommentDepth = K - 1 - Order.Num(); StorePosition(Box);
+		else if (Box->NodePosX == P.X && Box->NodePosY == P.Y && Box->NodeWidth == P.W && Box->NodeHeight == P.H && Box->FontSize == P.Font && (bPart || Box->CommentDepth == Depth)) continue;
+		else Touch(Box);
+		const bool bSize = !bNew && (Box->NodeWidth != P.W || Box->NodeHeight != P.H || Box->CommentDepth != Depth);
+		Box->NodePosX = P.X; Box->NodePosY = P.Y; Box->NodeWidth = P.W; Box->NodeHeight = P.H; Box->FontSize = P.Font; Box->CommentDepth = Depth; StorePosition(Box);
+		if (bPart && bSize && Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) Redraw(Graph, Box);
 	}
-	if (Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) Graph->NotifyGraphChanged();      // the other editors would compile; they read positions anew with every frame
+	if (bChanged && !bPart && Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) Graph->NotifyGraphChanged();      // the other editors would compile; they read positions anew with every frame
+	return bChanged;
 }
 
 /** Options for this graph. New boxes are only drawn in Blueprints: materials, Niagara and sounds keep their comments in objects of their own. */
@@ -160,34 +213,57 @@ FUnspaghettiReport Check(UEdGraph* Graph)
 	return Report;
 }
 
-/** bPart: one graph of several in the same undo step. Then the caller takes everything back when a check fails. */
-static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bPart)
+/** Puts a new layout into the graph: one undo step, checked, and taken back when anything but positions changed. bInAll: one graph of several
+ *  in the same undo step, then the caller takes everything back. False: see the message. */
+enum class EPart : uint8 { Whole, Selection, Events };      // Selection: the copy holds nothing else, so points for the other wires have to be worked out anew
+static bool PutIn(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, const unspaghetti::Options& O, EPart Part, bool bInAll, FUnspaghettiReport& Report)
+{
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const bool bPoints = O.wires == unspaghetti::Wires::Points; const FLogicPrint Before = S.bCheckLogic ? FLogicPrint::Take(Graph, bPoints) : FLogicPrint();
+	{
+		FScopedTransaction Transaction(Part == EPart::Whole ? LOCTEXT("Tidy", "Tidy Blueprint graph") : LOCTEXT("TidyPart", "Tidy part of a graph")); const bool bChanged = Apply(Graph, C, R, S, Part != EPart::Whole);
+		if (bPoints) { Report.ReroutePoints = Part == EPart::Selection ? RenewPoints(Graph, O) : RenewPoints(Graph, O, &C, &R); PointsChanged(Graph); } else if (!bChanged && !bInAll) Transaction.Cancel();
+	}
+	const FString Difference = S.bCheckLogic ? Before.Compare(FLogicPrint::Take(Graph, bPoints)) : FString(); if (Difference.IsEmpty()) return true;
+	Report.bLogicSame = false; Report.Message = FString::Printf(TEXT("%s: the logic check found a difference (%s)."), *Report.Graph, *Difference); if (bInAll) return false;
+	const bool bBack = GEditor && GEditor->UndoTransaction(false) && Before.Compare(FLogicPrint::Take(Graph, bPoints)).IsEmpty(); Report.Message += bBack ? TEXT(" The tidy was taken back, nothing has changed.") : TEXT(" Taking it back failed: close the Blueprint without saving."); return false;
+}
+
+static void Compare(FUnspaghettiReport& Report, const FGraphCopy& C, const unspaghetti::Result& R, const unspaghetti::Options& O)
+{
+	Fill(Report, unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
+}
+static FString Scores(const FUnspaghettiReport& R)
+{
+	return FString::Printf(TEXT("Score %d -> %d. Overlaps %d -> %d, hidden wires %d -> %d.%s"), R.ScoreBefore, R.ScoreAfter, R.OverlapsBefore, R.OverlapsAfter, R.HiddenWiresBefore, R.HiddenWiresAfter, GetDefault<UUnspaghettiSettings>()->bCheckLogic ? TEXT(" Logic unchanged.") : TEXT(""));
+}
+
+static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Selected, bool bInAll)
 {
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName();
-	const FGraphCopy C = Copy(Graph, Only); if (!C.Nodes.Num()) { Report.Message = TEXT("There is nothing to tidy."); return Report; }
-	unspaghetti::Options O = OptionsFor(Graph, S); if (Only) { O.eventBoxes &= IsWholeEvent(*Only, C); O.neverRunsBox = false; O.columns = 1; }
-	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (O.wires == unspaghetti::Wires::Points) OnlyPossible(C, R.routes); if (Only) StandFree(Graph, C, R);
-	Fill(Report, unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
-
-	const bool bPoints = O.wires == unspaghetti::Wires::Points; const FLogicPrint Before = S.bCheckLogic ? FLogicPrint::Take(Graph, bPoints) : FLogicPrint(); if (S.bKeepOldLayouts) SaveLayout(Graph);
-	{
-		const FScopedTransaction Transaction(LOCTEXT("Tidy", "Tidy Blueprint graph")); Apply(Graph, C, R, S);
-		if (bPoints) { Report.ReroutePoints = Only ? RenewPoints(Graph, O) : RenewPoints(Graph, O, &C, &R); PointsChanged(Graph); }
-	}
-	if (S.bCheckLogic)
-	{
-		const FString Difference = Before.Compare(FLogicPrint::Take(Graph, bPoints));
-		if (!Difference.IsEmpty())
-		{
-			Report.bLogicSame = false; if (bPart) { Report.Message = FString::Printf(TEXT("%s: the logic check found a difference (%s)."), *Report.Graph, *Difference); return Report; }
-			const bool bBack = GEditor && GEditor->UndoTransaction(false) && Before.Compare(FLogicPrint::Take(Graph, bPoints)).IsEmpty();
-			Report.Message = FString::Printf(TEXT("%s: the logic check found a difference (%s). %s"), *Report.Graph, *Difference, bBack ? TEXT("The tidy was taken back, nothing has changed.") : TEXT("Taking it back failed: close the Blueprint without saving."));
-			return Report;
-		}
-	}
+	const TSet<UEdGraphNode*> Only = Selected ? WithOwnBoxes(Graph, *Selected) : TSet<UEdGraphNode*>(); const FGraphCopy C = Copy(Graph, Selected ? &Only : nullptr); if (!C.Nodes.Num()) { Report.Message = TEXT("There is nothing to tidy."); return Report; }
+	unspaghetti::Options O = OptionsFor(Graph, S); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Selected) { const bool bWhole = IsWholeEvent(Only, C); O.part = bWhole && HasOthers(Graph, Only); O.eventBoxes &= bWhole; O.neverRunsBox = false; O.columns = 1; }
+	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (bPoints) OnlyPossible(C, R.routes); if (Selected) StandFree(Graph, C, R);
+	Compare(Report, C, R, O); if (S.bKeepOldLayouts) SaveLayout(Graph);
+	if (!PutIn(Graph, C, R, O, Selected ? EPart::Selection : EPart::Whole, bInAll, Report)) return Report;
 	Report.bTidied = true; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. Score %d -> %d. Overlaps %d -> %d, hidden wires %d -> %d.%s%s"), *Report.Graph, Report.Nodes, Report.Seconds, Report.ScoreBefore, Report.ScoreAfter, Report.OverlapsBefore, Report.OverlapsAfter, Report.HiddenWiresBefore, Report.HiddenWiresAfter, S.bCheckLogic ? TEXT(" Logic unchanged.") : TEXT(""), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints);
+	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints);
+	return Report;
+}
+
+FUnspaghettiReport TidyEvents(UEdGraph* Graph, const TSet<UEdGraphNode*>& Nodes, const FWhileWorking* Working)
+{
+	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName();
+	const FGraphCopy C = Copy(Graph); const std::vector<int> From = IndicesOf(C, Nodes); if (From.empty()) { Report.Message = TEXT("Select a node first."); return Report; }
+	unspaghetti::Options O = OptionsFor(Graph, S); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Working && !bPoints) O.wires = unspaghetti::Wires::Leave;      // nobody asks for the score, and lanes are worked out when they are drawn
+	unspaghetti::Result R = unspaghetti::tidyEvents(C.Core, From, O); if (bPoints) OnlyPossible(C, R.routes);
+	if (!R.again) { Report.Message = TEXT("Nothing to tidy: no event leads to these nodes, or a locked box holds them."); return Report; }
+	if (Working && R.again > Working->Largest) { Report.Message = FString::Printf(TEXT("%s: %d nodes are more than the options allow while you work."), *Report.Graph, R.again); return Report; }
+	if (!Working) Compare(Report, C, R, O); if (S.bKeepOldLayouts && (!Working || Working->bSave)) SaveLayout(Graph);
+	if (!PutIn(Graph, C, R, O, EPart::Events, false, Report)) return Report;
+	Report.bTidied = true; Report.Nodes = R.again; Report.Seconds = float(FPlatformTime::Seconds() - Start);
+	Report.Message = FString::Printf(TEXT("%s: %d nodes tidied in %.2f s, the others only made room."), *Report.Graph, R.again, Report.Seconds); if (!Working) Report.Message += TEXT(" Whole graph: ") + Scores(Report);
 	return Report;
 }
 
@@ -283,6 +359,7 @@ bool RestoreLayout(UEdGraph* Graph)
 
 FUnspaghettiReport UUnspaghettiLibrary::TidyGraph(UEdGraph* Graph) { return UnspaghettiEd::Tidy(Graph); }
 FUnspaghettiReport UUnspaghettiLibrary::TidyNodes(UEdGraph* Graph, const TArray<UEdGraphNode*>& Nodes) { const TSet<UEdGraphNode*> Set(Nodes); return UnspaghettiEd::Tidy(Graph, &Set); }
+FUnspaghettiReport UUnspaghettiLibrary::TidyEvents(UEdGraph* Graph, const TArray<UEdGraphNode*>& Nodes) { const TSet<UEdGraphNode*> Set(Nodes); return UnspaghettiEd::TidyEvents(Graph, Set); }
 TArray<FUnspaghettiReport> UUnspaghettiLibrary::TidyBlueprint(UBlueprint* Blueprint) { return UnspaghettiEd::TidyAll(Blueprint); }
 FUnspaghettiReport UUnspaghettiLibrary::CheckGraph(UEdGraph* Graph) { return UnspaghettiEd::Check(Graph); }
 FUnspaghettiReport UUnspaghettiLibrary::AddReroutePoints(UEdGraph* Graph) { return UnspaghettiEd::SetPoints(Graph, true); }

@@ -120,6 +120,40 @@ static void check(const Graph& g, const Options& o)
 	}
 }
 
+/** One event of a graph: it stays in its place, nothing lies on it afterwards, and what makes room does so as a whole. */
+static void checkEvent(const Graph& g, int node, const Options& o)
+{
+	const Result r = tidyEvents(g, {node}, o); const Graph h = applied(g, r); CHECK(r.pos.size() == g.nodes.size(), "%d", int(r.pos.size())); CHECK(h.wires.size() == g.wires.size(), "%d", int(h.wires.size()));
+	std::vector<Point> by(g.nodes.size()); int moved = 0; for (size_t i = 0; i < g.nodes.size(); ++i) { by[i] = Point{r.pos[i].x - g.nodes[i].x, r.pos[i].y - g.nodes[i].y}; CHECK(std::fabs(by[i].x) < 40000 && std::fabs(by[i].y) < 40000, "node %d went %f %f", int(i), by[i].x, by[i].y); moved += std::fabs(by[i].x) > .5 || std::fabs(by[i].y) > .5; }
+	int hand = 0, kept = 0; for (const Node& n : g.nodes) hand += n.comment && !n.ours && n.w > 0; for (const Box& b : r.boxes) if (b.comment >= 0) { kept += !g.nodes[size_t(b.comment)].ours; CHECK(b.title == g.nodes[size_t(b.comment)].title, "text changed"); }
+	if (o.keepComments) CHECK(kept == hand, "%d of %d boxes", kept, hand);
+	const std::vector<int> event = eventOf(g, node, o); CHECK(r.again == int(event.size()), "%d nodes laid out, the event has %d", r.again, int(event.size())); if (event.empty()) { CHECK(moved == 0, "%d nodes moved without an event", moved); return; }
+	std::vector<char> in(g.nodes.size(), 0); for (int k : event) in[size_t(k)] = 1; int on = 0;
+	for (int k : event) for (size_t i = 0; i < g.nodes.size(); ++i) { const Node &a = h.nodes[size_t(k)], &b = h.nodes[i]; if (b.comment || int(i) == k || (in[i] && int(i) < k) || a.reroute || b.reroute) continue; on += a.x + 3 < b.x + b.w - 3 && b.x + 3 < a.x + a.w - 3 && a.y + 3 < b.y + b.h - 3 && b.y + 3 < a.y + a.h - 3; }
+	CHECK(on == 0, "%d nodes lie on the event", on);
+	const Result twice = tidyEvents(h, {node}, o); int again = 0; for (size_t i = 0; i < g.nodes.size(); ++i) again += !g.nodes[i].comment && (std::fabs(twice.pos[i].x - r.pos[i].x) > .5 || std::fabs(twice.pos[i].y - r.pos[i].y) > .5); if (!hand) CHECK(again == 0, "%d nodes moved by the second tidy of an event", again);
+}
+
+/** Somebody works in a tidy graph: new nodes are dropped anywhere, also on the boxes of other events, and connected. After every one the graph has to be as good as before. */
+static void checkWork(const Graph& mess, const Options& o, uint32_t seed)
+{
+	Dice d{seed * 3266489917u + 5}; Graph g = applied(mess, tidy(mess, o)); const Metrics first = measure(g);
+	for (int turn = 0; turn < 6; ++turn)
+	{
+		std::vector<char> used(g.pins.size(), 0); for (const Wire& w : g.wires) used[size_t(w.from)] = 1;
+		std::vector<int> open; for (size_t p = 0; p < g.pins.size(); ++p) if (g.pins[p].out && g.pins[p].exec && !used[p] && !eventOf(g, g.pins[p].node, o).empty()) open.push_back(int(p));
+		if (open.empty()) return;
+		const int from = open[size_t(d.to(int(open.size())))]; const Node& at = g.nodes[size_t(g.pins[size_t(from)].node)]; const double x = at.x + d.to(1200) - 300, y = at.y + d.to(1200) - 600;
+		Node n; n.w = 120 + d.to(200); n.h = 90 + 24 * d.to(3); n.x = x; n.y = y; n.title = "New"; const int k = g.addNode(n), in = g.addPin(k, false, true, 44), value = g.addPin(k, false, false, 69); g.addPin(k, true, true, 44); if (d.one(3)) g.addPin(k, true, true, 69);
+		Node h; h.w = 90 + d.to(100); h.h = 34; h.x = x - d.to(400); h.y = y + d.to(200) - 100; const int e = g.addNode(h), out = g.addPin(e, true, false, 17); g.addWire(from, in); g.addWire(out, value);
+		int head = -1; for (int i : eventOf(g, k, o)) if (g.nodes[size_t(i)].event && head < 0) head = i;
+		const Result r = tidyEvents(g, {k}, o); const Graph t = applied(g, r); const Metrics m = measure(t); CHECK(m.overlaps <= first.overlaps, "turn %d: %d overlaps, %d before", turn, m.overlaps, first.overlaps);
+		CHECK(m.boxCuts <= first.boxCuts, "turn %d: %d borders run through something, %d before", turn, m.boxCuts, first.boxCuts);
+		if (head >= 0) CHECK(std::fabs(r.pos[size_t(head)].x - g.nodes[size_t(head)].x) < 1 && std::fabs(r.pos[size_t(head)].y - g.nodes[size_t(head)].y) < 1, "turn %d: the event went %f %f", turn, r.pos[size_t(head)].x - g.nodes[size_t(head)].x, r.pos[size_t(head)].y - g.nodes[size_t(head)].y);
+		g = t;
+	}
+}
+
 int main(int c, char** v)
 {
 	const int rounds = c > 1 ? std::atoi(v[1]) : 300;
@@ -130,6 +164,14 @@ int main(int c, char** v)
 		if (i % 5 == 0) { o.eventBoxes = i % 2 == 0; o.sectionBoxes = !o.eventBoxes; o.neverRunsBox = i % 4 == 0; o.grid = i % 3 ? 16 : 1; o.wrap = i % 4 ? 3000 : 0; o.columns = i % 4; o.allWiresStraight = i % 2 != 0; check(g, o); }
 	}
 	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(100001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 7 ? 16 : 1; o.neverRunsBox = i % 4 != 0; check(messFlow(seedNow, 2 + i % 80), o); }
+	for (int i = 0; i < rounds; ++i)
+	{
+		seedNow = uint32_t(200001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 5 ? 16 : 1; const Graph g = i % 3 ? mess(seedNow, 3 + i % 90) : messFlow(seedNow, 2 + i % 80); const int k = int((uint32_t(i) * 7919u) % g.nodes.size()); checkEvent(g, k, o);
+		// In a graph that is tidy already there is nothing to do.
+		bool plain = true; for (const Node& n : g.nodes) plain = plain && !(n.comment && !n.ours); if (!plain || g.flow) continue;
+		checkWork(g, o, seedNow);
+		const Graph h = applied(g, tidy(g, o)); const Result r = tidyEvents(h, {k}, o); int moved = 0; for (size_t q = 0; q < g.nodes.size(); ++q) moved += !g.nodes[q].comment && (std::fabs(r.pos[q].x - h.nodes[q].x) > .5 || std::fabs(r.pos[q].y - h.nodes[q].y) > .5); CHECK(moved == 0, "%d nodes of a tidy graph moved", moved);
+	}
 	{ const Graph m = messFlow(9, 900); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(m); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(m), b = measure(applied(m, r), r.routes, Wires::Straight); std::printf("flow: %d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score); }
 	seedNow = 0; const Graph big = mess(77, 1100); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(big); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(big), b = measure(applied(big, r), r.routes, Wires::Straight);
 	std::printf("%d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score);

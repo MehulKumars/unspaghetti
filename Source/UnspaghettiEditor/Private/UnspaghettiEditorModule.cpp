@@ -15,6 +15,7 @@
 #include "GraphKinds.h"
 #include "GraphReader.h"
 #include "ISettingsModule.h"
+#include "KeepTidy.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Modules/ModuleManager.h"
 #include "Picture.h"
@@ -38,8 +39,9 @@ void FUnspaghettiCommands::RegisterCommands()
 {
 	UI_COMMAND(TidyGraph, "Tidy graph", "Tidy the graph that is open. One Ctrl+Z takes it back.", EUserInterfaceActionType::Button, FInputChord(EModifierKey::Control | EModifierKey::Alt, EKeys::T));
 	UI_COMMAND(TidySelection, "Tidy selection", "Tidy only the selected nodes. Everything else stays where it is.", EUserInterfaceActionType::Button, FInputChord(EModifierKey::Control | EModifierKey::Alt | EModifierKey::Shift, EKeys::T));
-	UI_COMMAND(TidyEvent, "Tidy this event", "Tidy everything that is connected to the selected node, for example one event.", EUserInterfaceActionType::Button, FInputChord());
+	UI_COMMAND(TidyEvent, "Tidy this event", "Tidy the event that the selected node belongs to. It keeps its place, and what would be in its way makes room.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(TidyBlueprint, "Tidy whole Blueprint", "Tidy every event graph, function and macro of this Blueprint.", EUserInterfaceActionType::Button, FInputChord());
+	UI_COMMAND(ToggleKeep, "Tidy while I work", "After every new wire, tidy the event it belongs to. Blueprints only. Each time is an undo step of its own.", EUserInterfaceActionType::ToggleButton, FInputChord());
 	UI_COMMAND(CheckGraph, "Check graph", "Score the graph from 0 to 100 without changing it.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(RestoreLayout, "Put the old layout back", "Return to the layout from before the last tidy, even days later. Your changes to the logic stay.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(ToggleLanes, "Wires on lanes", "Lead wires round the nodes instead of behind them. Only drawn, nothing is added to the Blueprint.", EUserInterfaceActionType::ToggleButton, FInputChord(EModifierKey::Control | EModifierKey::Alt, EKeys::L));
@@ -66,40 +68,17 @@ UEdGraph* FocusedGraphOf(UBlueprint* Blueprint)
 	const TSharedPtr<IBlueprintEditor> Editor = FKismetEditorUtilities::GetIBlueprintEditorForObject(Blueprint, false); return Editor.IsValid() ? Editor->GetFocusedGraph() : nullptr;
 }
 
-void Say(const FString& Text, bool bGood, float Seconds = 6, const FString& File = FString())
-{
-	UE_LOG(LogUnspaghetti, Log, TEXT("%s"), *Text); FNotificationInfo Info(FText::FromString(Text)); Info.ExpireDuration = Seconds; Info.bUseLargeFont = false; Info.WidthOverride = 460.0f;
-	if (!File.IsEmpty()) { Info.Hyperlink = FSimpleDelegate::CreateLambda([File] { FPlatformProcess::ExploreFolder(*File); }); Info.HyperlinkText = LOCTEXT("ShowFile", "Show the file"); }
-	if (const TSharedPtr<SNotificationItem> Item = FSlateNotificationManager::Get().AddNotification(Info)) Item->SetCompletionState(bGood ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
-}
-
 TSet<UEdGraphNode*> SelectedIn(const UEdGraph* Graph)
 {
 	TSet<UEdGraphNode*> Set; if (const TSharedPtr<SGraphEditor> Editor = Graph ? SGraphEditor::FindGraphEditorForGraph(Graph) : nullptr) for (UObject* O : Editor->GetSelectedNodes()) if (UEdGraphNode* Node = Cast<UEdGraphNode>(O)) Set.Add(Node);
 	return Set;
 }
 
-/** Everything that hangs together with the selected nodes, and the comment boxes that hold nothing else. */
-TSet<UEdGraphNode*> Connected(const TSet<UEdGraphNode*>& From)
+void TidySome(UEdGraph* Graph, bool bEvents)
 {
-	TSet<UEdGraphNode*> Set; TArray<UEdGraphNode*> Next = From.Array();
-	while (Next.Num()) { UEdGraphNode* Node = Next.Pop(); if (Set.Contains(Node)) continue; Set.Add(Node); for (const UEdGraphPin* P : Node->Pins) for (const UEdGraphPin* To : P->LinkedTo) if (To && To->GetOwningNodeUnchecked()) Next.Add(To->GetOwningNode()); }
-	const UEdGraph* Graph = Set.Num() ? (*Set.CreateConstIterator())->GetGraph() : nullptr; if (!Graph) return Set;
-	TArray<UEdGraphNode*> Boxes;
-	for (UEdGraphNode* Box : Graph->Nodes)
-	{
-		if (!Box || !Box->IsA<UEdGraphNode_Comment>()) continue;
-		int32 In = 0, Foreign = 0; for (const UEdGraphNode* N : Graph->Nodes) if (N && !N->IsA<UEdGraphNode_Comment>() && N->NodePosX >= Box->NodePosX && N->NodePosY >= Box->NodePosY && N->NodePosX < Box->NodePosX + Box->NodeWidth && N->NodePosY < Box->NodePosY + Box->NodeHeight) ++(Set.Contains(N) ? In : Foreign);
-		if (In && !Foreign) Boxes.Add(Box);
-	}
-	Set.Append(Boxes); return Set;
-}
-
-void TidySome(UEdGraph* Graph, bool bConnected)
-{
-	TSet<UEdGraphNode*> Nodes = SelectedIn(Graph); if (bConnected) Nodes = Connected(Nodes);
-	int32 Real = 0; for (const UEdGraphNode* Node : Nodes) Real += !Node->IsA<UEdGraphNode_Comment>() && !IsOurPoint(Node); if (Real < 2) { Say(TEXT("Select at least two nodes first."), false); return; }
-	const FUnspaghettiReport R = Tidy(Graph, &Nodes); Say(R.Message, R.bTidied);
+	const TSet<UEdGraphNode*> Nodes = SelectedIn(Graph);
+	if (!bEvents) { int32 Real = 0; for (const UEdGraphNode* Node : Nodes) Real += !Node->IsA<UEdGraphNode_Comment>() && !IsOurPoint(Node); if (Real < 2) { Say(TEXT("Select at least two nodes first."), false); return; } }
+	const FUnspaghettiReport R = bEvents ? TidyEvents(Graph, Nodes) : Tidy(Graph, &Nodes); Say(R.Message, R.bTidied);
 }
 
 /** Materials, Niagara and sounds have no common way to ask for the open graph: it is the one that was clicked last. */
@@ -123,6 +102,7 @@ void Bind(const TSharedRef<FUICommandList>& List, UBlueprint* Of)
 		for (const FUnspaghettiReport& R : All) { if (!R.bTidied) { Trouble += TEXT("\n") + R.Message; continue; } ++Done; Nodes += R.Nodes; Before += R.HiddenWiresBefore; After += R.HiddenWiresAfter; Seconds += R.Seconds; }
 		Say(FString::Printf(TEXT("%d of %d graphs tidied, %d nodes in %.1f s. Hidden wires %d -> %d.%s"), Done, All.Num(), Nodes, Seconds, Before, After, *Trouble), Trouble.IsEmpty(), 10);
 	}));
+	if (!bOther) List->MapAction(C.ToggleKeep, FExecuteAction::CreateLambda([] { UUnspaghettiSettings* S = GetMutableDefault<UUnspaghettiSettings>(); S->bTidyWhileIWork = !S->bTidyWhileIWork; S->SaveConfig(); }), FCanExecuteAction(), FIsActionChecked::CreateLambda([] { return GetDefault<UUnspaghettiSettings>()->bTidyWhileIWork; }));
 	List->MapAction(C.CheckGraph, FExecuteAction::CreateLambda([Graph] { Say(Check(Graph()).Message, true, 12); }), FCanExecuteAction::CreateLambda(Ready));
 	List->MapAction(C.RestoreLayout, FExecuteAction::CreateLambda([Graph] { const bool bDone = RestoreLayout(Graph()); Say(bDone ? TEXT("The old layout is back.") : TEXT("The old layout could not be put back."), bDone); }), FCanExecuteAction::CreateLambda([Graph] { return HasOldLayout(Graph()); }));
 	List->MapAction(C.ToggleLanes, FExecuteAction::CreateLambda([]
@@ -142,7 +122,7 @@ UBlueprint* BlueprintOf(const FToolMenuContext& Context) { const UBlueprintEdito
 void FillMenu(UToolMenu* Menu)
 {
 	const TSharedRef<FUICommandList> List = MakeShared<FUICommandList>(); Bind(List, BlueprintOf(Menu->Context)); const FUnspaghettiCommands& C = FUnspaghettiCommands::Get();
-	FToolMenuSection& Do = Menu->AddSection("Tidy", LOCTEXT("TidySection", "Tidy")); for (const TSharedPtr<FUICommandInfo>& I : {C.TidyGraph, C.TidySelection, C.TidyEvent, C.TidyBlueprint}) if (I != C.TidyBlueprint || BlueprintOf(Menu->Context)) Do.AddMenuEntryWithCommandList(I, List);
+	FToolMenuSection& Do = Menu->AddSection("Tidy", LOCTEXT("TidySection", "Tidy")); for (const TSharedPtr<FUICommandInfo>& I : {C.TidyGraph, C.TidySelection, C.TidyEvent, C.TidyBlueprint, C.ToggleKeep}) if ((I != C.TidyBlueprint && I != C.ToggleKeep) || BlueprintOf(Menu->Context)) Do.AddMenuEntryWithCommandList(I, List);
 	FToolMenuSection& Look = Menu->AddSection("Look", LOCTEXT("LookSection", "Look")); for (const TSharedPtr<FUICommandInfo>& I : {C.CheckGraph, C.OpenOutline, C.ToggleLanes, C.SavePicture, C.ExportGraph}) Look.AddMenuEntryWithCommandList(I, List);
 	if (BlueprintOf(Menu->Context)) { FToolMenuSection& Share = Menu->AddSection("Share", LOCTEXT("ShareSection", "For people without the plugin")); Share.AddMenuEntryWithCommandList(C.PointsIn, List); Share.AddMenuEntryWithCommandList(C.PointsOut, List); }
 	FToolMenuSection& Back = Menu->AddSection("Back", LOCTEXT("BackSection", "Undo and options")); Back.AddMenuEntryWithCommandList(C.RestoreLayout, List);
@@ -155,7 +135,7 @@ public:
 	virtual void StartupModule() override
 	{
 		if (IsRunningCommandlet() || !GIsEditor) return;
-		FUnspaghettiCommands::Register(); FLastGraph::Get().Start();
+		FUnspaghettiCommands::Register(); FLastGraph::Get().Start(); FKeepTidy::Get().Start();
 		// The first factory that answers wins. Plugins start before the engine loads its animation, material and sound editors, so this one is asked
 		// before theirs and can build the lanes on top of what they draw. That is why the module has to stay in the Default loading phase.
 		Wires = MakeShared<FWireFactory>(); FEdGraphUtilities::RegisterVisualPinConnectionFactory(Wires);
@@ -171,7 +151,7 @@ public:
 	virtual void ShutdownModule() override
 	{
 		if (!Wires.IsValid()) return;
-		FLaneKeeper::Get().Stop(); FLastGraph::Get().Stop(); FEdGraphUtilities::UnregisterVisualPinConnectionFactory(Wires); Wires.Reset(); UToolMenus::UnRegisterStartupCallback(this); UToolMenus::UnregisterOwner(this);
+		FKeepTidy::Get().Stop(); FLaneKeeper::Get().Stop(); FLastGraph::Get().Stop(); FEdGraphUtilities::UnregisterVisualPinConnectionFactory(Wires); Wires.Reset(); UToolMenus::UnRegisterStartupCallback(this); UToolMenus::UnregisterOwner(this);
 		if (FSlateApplication::IsInitialized()) FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(OutlineTab);
 		if (FBlueprintEditorModule* Kismet = FModuleManager::GetModulePtr<FBlueprintEditorModule>("Kismet")) if (Kismet->GetMenuExtensibilityManager().IsValid()) Kismet->GetMenuExtensibilityManager()->GetExtenderDelegates().RemoveAll([this](const FAssetEditorExtender& E) { return E.GetHandle() == ExtenderHandle; });
 		if (const TSharedPtr<FExtensibilityManager> Shared = FAssetEditorToolkit::GetSharedMenuExtensibilityManager()) Shared->GetExtenderDelegates().RemoveAll([this](const FAssetEditorExtender& E) { return E.GetHandle() == OthersHandle; });
@@ -194,13 +174,20 @@ private:
 			const UGraphNodeContextMenuContext* C = Section.FindContext<UGraphNodeContextMenuContext>(); if (!C || !C->Node || !C->Graph || !Supports(C->Graph) || C->Graph->GetSchema()->IsA<UEdGraphSchema_K2>() != bBlueprints) return;
 			const TWeakObjectPtr<UEdGraph> Graph(const_cast<UEdGraph*>(C->Graph.Get()));
 			Section.AddMenuEntry("TidySelection", LOCTEXT("TidySel", "Tidy selection"), LOCTEXT("TidySelTip", "Tidy only the selected nodes."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([Graph] { TidySome(Graph.Get(), false); })));
-			Section.AddMenuEntry("TidyEvent", bBlueprints ? LOCTEXT("TidyEv", "Tidy this event") : LOCTEXT("TidyAllOf", "Tidy everything connected"), LOCTEXT("TidyEvTip", "Tidy everything connected to this node."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([Graph] { TidySome(Graph.Get(), true); })));
+			Section.AddMenuEntry("TidyEvent", bBlueprints ? LOCTEXT("TidyEv", "Tidy this event") : LOCTEXT("TidyAllOf", "Tidy everything connected"), bBlueprints ? LOCTEXT("TidyEvTip", "Tidy the event this node belongs to. It keeps its place, and what would be in its way makes room.") : LOCTEXT("TidyAllOfTip", "Tidy everything connected to this node."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([Graph] { TidySome(Graph.Get(), true); })));
 		}));
 	}
 
 	TSharedPtr<FWireFactory> Wires;
 	FDelegateHandle ExtenderHandle, OthersHandle;
 };
+}
+
+void Say(const FString& Text, bool bGood, float Seconds, const FString& File)
+{
+	UE_LOG(LogUnspaghetti, Log, TEXT("%s"), *Text); FNotificationInfo Info(FText::FromString(Text)); Info.ExpireDuration = Seconds; Info.bUseLargeFont = false; Info.WidthOverride = 460.0f;
+	if (!File.IsEmpty()) { Info.Hyperlink = FSimpleDelegate::CreateLambda([File] { FPlatformProcess::ExploreFolder(*File); }); Info.HyperlinkText = LOCTEXT("ShowFile", "Show the file"); }
+	if (const TSharedPtr<SNotificationItem> Item = FSlateNotificationManager::Get().AddNotification(Info)) Item->SetCompletionState(bGood ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
 }
 
 UEdGraph* FocusedGraph()

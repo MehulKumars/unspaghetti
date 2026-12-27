@@ -32,3 +32,16 @@ inline bool readGraph(std::istream& in, unspaghetti::Graph& g)
 	}
 	return false;
 }
+
+inline void writeGraph(std::ostream& out, const unspaghetti::Graph& g)
+{
+	out << (g.flow ? "graph flow\n" : "graph\n");
+	for (const unspaghetti::Node& n : g.nodes)
+	{
+		std::string f; const std::pair<bool, char> all[] = {{n.comment, 'c'}, {n.event, 'e'}, {n.entry, 'f'}, {n.splitter, 's'}, {n.reroute, 'r'}, {n.locked, 'l'}, {n.ours, 'o'}}; for (const auto& a : all) if (a.first) f += a.second;
+		out << "node " << n.x << " " << n.y << " " << n.w << " " << n.h << " " << (f.empty() ? "-" : f) << " " << int(n.rank) << " " << n.calls << " " << n.font << "\t" << n.title << "\t" << n.gist << "\n";
+	}
+	for (const unspaghetti::Pin& p : g.pins) out << "pin " << p.node << " " << (p.out || p.exec || p.hidden ? std::string(p.out ? "o" : "") + (p.exec ? "x" : "") + (p.hidden ? "h" : "") : "-") << " " << p.y << "\t" << p.label << "\n";
+	for (const unspaghetti::Wire& w : g.wires) out << "wire " << w.from << " " << w.to << "\n";
+	out << "end\n";
+}

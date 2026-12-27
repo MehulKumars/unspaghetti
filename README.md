@@ -30,6 +30,7 @@
 | **Draws titled boxes** | One per event ("On start", "Every frame", "Player input"), one per output of a Sequence or Switch, a red one for nodes that never run. |
 | **Knows more than Blueprints** | Materials, animation graphs, Niagara scripts and Sound Cues are read from their result and laid out in columns. [How](docs/HOW_IT_WORKS.md#graphs-without-an-execution-line) |
 | **Leads wires round nodes** | A wire that would run behind a node takes a free lane. Lanes are only drawn: nothing is added to your Blueprint. For colleagues without the plugin the same can be done with [real reroute nodes](docs/HOW_IT_WORKS.md#reroute-points-instead-of-lanes). |
+| **Keeps up while you work** | Switch it on, and every new wire tidies the event it belongs to. What is in the way makes room, the rest stays put. [How](docs/HOW_IT_WORKS.md#one-event-at-a-time) |
 | **Shows what belongs together** | Select a node: its wires stand out, all others fade. The outline lists every event, one click takes you there. |
 | **Respects your work** | Your comment boxes are fitted round their nodes again, text unchanged. Write `[Lock]` in one and its content stays as it is. |
 | **Tells you how bad it is** | A [score from 0 to 100](docs/SCORE.md) for one graph, or a table for a whole project. |
@@ -70,8 +71,9 @@ Open a Blueprint, a material, a Niagara script or a Sound Cue and press **Unspag
 | Tidy the open graph | **Ctrl+Alt+T** |
 | Tidy the selected nodes, leave the rest | **Ctrl+Alt+Shift+T** |
 | Wires on lanes, on or off | **Ctrl+Alt+L** |
-| Tidy one event with everything connected to it | menu, or right-click a node |
+| Tidy one event, the others only make room | menu, or right-click a node |
 | Tidy the whole Blueprint, all graphs | menu |
+| Tidy while I work, on or off | menu |
 | Check the score, change nothing | menu |
 | Outline of all events and sections | menu |
 | Put in reroute points for people without the plugin, or take them out | menu |
@@ -114,7 +116,7 @@ The engine alone, one thread, laptop with a Ryzen 7 250, 759 graphs of a private
 | Crossings | 116,585 | **31,204** |
 | Average score | 68 | **98** |
 
-About 5 seconds for all of them, about 1 second for the largest (1,322 nodes). `unspaghetti_tool` measures any graph you export from the menu.
+About 5 seconds for all of them, about 1 second for the largest (1,322 nodes). Laying out one event again, as it happens while you work, takes 0.2 ms on average and 7 ms at most. `unspaghetti_tool` measures any graph you export from the menu.
 
 ## Where it falls short
 

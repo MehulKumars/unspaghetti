@@ -39,6 +39,16 @@ Editor Preferences > Plugins > Unspaghetti. They are stored for you, not in the 
 
 **Reroute points** are the only choice that adds nodes to a Blueprint. You can also put them into a single graph from the menu and keep drawn lanes everywhere else. A graph that has them gets new ones with every tidy, until you take them out from the menu. A point that you copy or write a comment on is yours from then on and is treated like any other node.
 
+## While you work
+
+| Option | Default | What it does |
+|---|---|---|
+| Tidy While I Work | off | after every new wire, the event it belongs to is tidied and what is in the way makes room; Blueprints only |
+| Rest Before Tidy | 0.8 | seconds without a new wire before that happens |
+| Largest Event While I Work | 300 | events with more nodes are left alone |
+
+It waits as long as a mouse button is down, a menu is open or you are typing in a field. Every one of these tidies is an undo step of its own, so the first Ctrl+Z takes back the tidy and the second one your wire. Undo, moved nodes and removed wires never start a tidy. If a graph takes longer than 0.4 seconds three times, it is left alone until the option is switched off and on again, and you are told.
+
 ## Safety
 
 | Option | Default | What it does |
@@ -72,6 +82,7 @@ The exit code is 1 when a check failed.
 | `tidy_blueprint(blueprint)` | all graphs, one undo step, one report per graph |
 | `tidy_graph(graph)` | one graph of any supported kind |
 | `tidy_nodes(graph, nodes)` | only these nodes |
+| `tidy_events(graph, nodes)` | the events these nodes belong to; they keep their place and what is in the way makes room |
 | `check_graph(graph)` | what a tidy would do, without doing it |
 | `add_reroute_points(graph)` | leads hidden wires round nodes with real reroute nodes; no other node moves |
 | `remove_reroute_points(graph)` | takes out those, and no others |

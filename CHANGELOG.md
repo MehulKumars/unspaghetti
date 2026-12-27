@@ -7,6 +7,9 @@
 - Logic check around every tidy.
 - Materials, animation graphs, Niagara scripts and Sound Cues: a layout of their own, read from the result.
 - Lanes as real reroute nodes, as an option, for people who open the Blueprint without the plugin.
+- Tidy one event: it keeps its place, the others only make room.
+- Tidy while you work, as an option: every new wire tidies the event it belongs to.
+- Boxes and nodes that are in their place already are not touched, so a file changes less.
 - Selecting a node also highlights its wires behind reroute nodes.
 - Save a picture of a whole graph.
 - Python functions and a command line.
