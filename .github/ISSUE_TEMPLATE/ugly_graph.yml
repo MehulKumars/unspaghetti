@@ -1,0 +1,23 @@
+name: A graph looks bad
+description: Something overlaps, a wire is hard to follow, a box is in the wrong place
+labels: [layout]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What bothers you?
+      placeholder: The wire from ... to ... runs behind ...
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Exported graph
+      description: Unspaghetti menu > Export for a bug report. Names are left out. Drop the .txt file here.
+  - type: input
+    id: version
+    attributes:
+      label: Unreal version and plugin version
+      placeholder: 5.5.4, 0.1.0
+    validations:
+      required: true

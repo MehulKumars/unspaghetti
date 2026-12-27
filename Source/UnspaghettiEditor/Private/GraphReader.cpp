@@ -186,6 +186,24 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bTitles)
 	return C;
 }
 
+FString ToText(const FGraphCopy& Copy, bool bNames)
+{
+	FString T = TEXT("graph\n"); auto Name = [bNames](const std::string& S, const TCHAR* Instead, int32 I) { return bNames ? FString(UTF8_TO_TCHAR(S.c_str())).Replace(TEXT("\t"), TEXT(" ")).Replace(TEXT("\r"), TEXT("")).Replace(TEXT("\n"), TEXT(" ")) : S.empty() ? FString() : FString::Printf(TEXT("%s %d"), Instead, I); };
+	int32 I = 0;
+	for (const unspaghetti::Node& N : Copy.Core.nodes)
+	{
+		FString Flags; for (const TPair<bool, TCHAR>& F : {TPair<bool, TCHAR>(N.comment, 'c'), {N.event, 'e'}, {N.entry, 'f'}, {N.splitter, 's'}, {N.reroute, 'r'}, {N.locked, 'l'}, {N.ours, 'o'}}) if (F.Key) Flags += F.Value;
+		T += FString::Printf(TEXT("node %.1f %.1f %.1f %.1f %s %d %d %.0f\t%s\t%s\n"), N.x, N.y, N.w, N.h, Flags.IsEmpty() ? TEXT("-") : *Flags, int32(N.rank), N.calls, N.font, *Name(N.title, N.comment ? TEXT("Comment") : TEXT("Event"), I), *Name(N.gist, TEXT("Step"), I)); ++I;
+	}
+	for (const unspaghetti::Pin& P : Copy.Core.pins)
+	{
+		FString Flags; if (P.out) Flags += 'o'; if (P.exec) Flags += 'x'; if (P.hidden) Flags += 'h';
+		T += FString::Printf(TEXT("pin %d %s %.1f\t%s\n"), P.node, Flags.IsEmpty() ? TEXT("-") : *Flags, P.y, *Name(P.label, TEXT("Output"), P.node));
+	}
+	for (const unspaghetti::Wire& W : Copy.Core.wires) T += FString::Printf(TEXT("wire %d %d\n"), W.from, W.to);
+	return T + TEXT("end\n");
+}
+
 bool IsOurBox(const UEdGraphNode* Node) { return Node && Node->IsA<UEdGraphNode_Comment>() && Node->NodeGuid.A == MarkA && Node->NodeGuid.D == MarkD && Node->NodeGuid.B == FCrc::StrCrc32(*Node->NodeComment); }
 void MarkAsOurs(UEdGraphNode_Comment* Box) { Box->NodeGuid = FGuid(MarkA, FCrc::StrCrc32(*Box->NodeComment), FGuid::NewGuid().C, MarkD); }
 }

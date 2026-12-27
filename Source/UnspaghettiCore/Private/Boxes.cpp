@@ -162,7 +162,7 @@ Result tidy(const Graph& g, const Options& o)
 		{
 			if (!o.neverRunsBox) continue;
 			Rect r = frameOf(size_t(u.blocks[0])); for (int b : u.blocks) { Rect q = frameOf(size_t(b)); q.y0 = std::max(q.y0, r.y0); grow(r, q); }
-			add(r, "Never runs: not connected to any event", 5, -1, 0, 40); continue;
+			add(r, r.w() > 380 ? "Never runs: not connected to any event" : "Never runs", 5, -1, 0, 40); continue;
 		}
 		if (u.comment >= 0) { add(Rect{unitAt[i].x, unitAt[i].y, unitAt[i].x + u.w, unitAt[i].y + u.h}, text(u.comment), 7, -1, 0, std::max(44.0, N(u.comment).font), u.comment); ++out.commentsKept; }
 		for (int b : u.blocks)

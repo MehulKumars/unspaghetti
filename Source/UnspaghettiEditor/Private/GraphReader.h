@@ -54,6 +54,9 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only = nullptr, bool
 
 /** Comment boxes made by Unspaghetti carry a mark in their Guid. The mark holds a hash of the text: once a person edits the
  *  text the box is theirs, and so is a copy of it. */
+/** The copy as plain text, the format that Tests/GraphFile.h reads. Without names it says nothing about the project. */
+FString ToText(const FGraphCopy& Copy, bool bNames);
+
 bool IsOurBox(const UEdGraphNode* Node);
 void MarkAsOurs(UEdGraphNode_Comment* Box);
 }

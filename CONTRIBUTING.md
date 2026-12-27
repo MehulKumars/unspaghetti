@@ -1,0 +1,39 @@
+# Contributing
+
+## Report a graph that looks bad
+
+1. Open it, then **Unspaghetti menu > Export for a bug report**. The file holds sizes, positions and connections. Names are replaced by numbers.
+2. Open an issue, attach the file and say what bothers you. A picture helps (menu > Save a picture), but it shows your names.
+
+## Build
+
+The engine alone, no Unreal needed:
+
+```
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release
+```
+
+The plugin, for one Unreal version:
+
+```
+RunUAT BuildPlugin -Plugin=C:\path\Unspaghetti.uplugin -Package=C:\out\Unspaghetti -TargetPlatforms=Win64
+```
+
+## See what a change does
+
+```
+build/Release/unspaghetti_tool Tests/Examples/player.txt
+build/Release/unspaghetti_tool Tests/Examples/player.txt again svg=C:/pictures
+```
+
+The first line prints overlaps, hidden wires, crossings and score before and after. The second also checks that a second tidy moves nothing and draws both states.
+
+## Pull requests
+
+- One change per pull request. Every change goes through one, `main` is never pushed to directly.
+- Layout changes: say what the numbers were before and after on the examples.
+- Keep the five rules at the end of [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Do not add graphs from a private project. Export without names, or invent one like `Tests/Examples/make_example.py`.
+- Say which Unreal version you compiled and tried it in. "Not tried in the editor" is a fine answer, silence is not.

@@ -1,0 +1,81 @@
+# How it works
+
+The whole way from a tangle to a readable graph, on a small invented door Blueprint with 24 nodes. All pictures are drawn by `unspaghetti_tool` in this repository.
+
+```mermaid
+flowchart LR
+    a["1 Read"] --> b["2 Order"] --> c["3 Place"] --> d["4 Box"] --> e["5 Lead wires"] --> f["6 Check"]
+```
+
+## 1. Read
+
+![The door Blueprint in a plain grid](steps/0-before.svg)
+
+The graph is copied into plain data: nodes with their size, pins with their height, wires. In the editor the sizes come from the real node widgets, so a node with a long title or an open pin list gets the room it needs. On the command line there are no widgets and sizes are estimated.
+
+## 2. Order
+
+- **Where does it start?** Events, function entries and macro inputs. Each start becomes a block.
+- **What runs?** From every start the execution wires are followed. Steps that no start reaches never run and end up in the red box.
+- **Who comes first?** Start events, then Tick, overlap and damage, other events, input, bound events, custom events. Within one kind the present order is kept, so a tidy graph does not get shuffled.
+- **Who owns a value?** A node without execution pins belongs to the step that uses it first. Other readers get a wire.
+
+## 3. Place
+
+![Only placed: rows from left to right](steps/1-placed.svg)
+
+- The first output of a step continues on the **same row**, pin to pin, so the white line is straight.
+- Other outputs start a new row **below**, as close as they fit without touching anything.
+- Outputs of a Sequence, a Switch or an input event are stacked **like a list**.
+- Values stand to the left of their reader, **below the white line**.
+- Rows longer than 6,400 units continue on the next line, but only at a place where no wire would be torn.
+- Everything lands on the 16-unit grid of the editor.
+
+## 4. Box
+
+![With titled boxes](steps/2-boxes.svg)
+
+- Every event gets a box with a title in plain words. A custom event also says who calls it.
+- Large outputs of a Sequence or Switch get a smaller box inside, titled with the first few things they do.
+- The blocks are filled into columns, as many as give the best shape for a screen. The first event stays where it was, so your view does not jump.
+- **Your own comment boxes** are fitted round the same nodes again, smallest first, text unchanged. If no clean rectangle exists that holds all of them, the box takes as many neighbouring steps as it can. If there is no room at all, it moves to a row of notes above the graph.
+- A box with `[Lock]` in its text moves as one piece with everything inside.
+
+## 5. Lead wires
+
+![Wires on lanes](steps/3-lanes.svg)
+
+Most wires are fine now and keep the editor's own curve. A wire takes a lane when it would pass behind a node, when it runs backwards, or when it is long and steep.
+
+![How a wire finds its way](lane.svg)
+
+1. Lanes near both pins are collected: free level stretches between the rows.
+2. Pairs of lanes are joined by an upright corridor. Each way has a price: its length, 30 for every pair of turns, 25 for every wire it crosses.
+3. The cheapest ways are tried first. A way that touches another lane slides sideways in steps of 14 units, then 7, then 3.5.
+4. Wires of one output pin share a lane, because they carry the same value. Using a lane the pin already has costs less than half.
+5. If nothing fits and the wire would stay hidden, a wider search may use any number of corridors.
+
+Lanes keep 8 units away from nodes and do not run over box titles.
+
+## 6. Check
+
+The logic cannot change by design: only positions and comment boxes are written. The check is there in case that design has a bug.
+
+| Compared before and after | |
+|---|---|
+| Nodes | class, name, order, and every stored property except position and size |
+| Pins | id, name, direction, type, value, hidden or shown |
+| Connections | every wire, in its order |
+
+If anything differs, the tidy is undone and the message names the node. With `-Deep` on the command line, or `get_program` in Python, the Blueprint is also compiled before and after and the bytecode is compared as text.
+
+**Why positions do not matter to a Blueprint:** the compiler follows wires. In a few other graph types, such as Behavior Trees, children run in the order of their position. Those graphs are refused.
+
+## A larger example
+
+91 nodes, 114 wires, a Tick with three jobs. Hidden wires 98 before, 0 after. Crossings 1,822 before, 43 after.
+
+![Before](before.svg)
+![After](after.svg)
+
+How the score is counted: [SCORE.md](SCORE.md). How the code is built: [ARCHITECTURE.md](ARCHITECTURE.md).

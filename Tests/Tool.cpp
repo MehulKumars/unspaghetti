@@ -1,8 +1,9 @@
-// unspaghetti_tool <file> [wires=leave|curves|straight] [all] [quiet] [again] [svg=<folder>]    measures every graph of a file before and after a tidy.
+// unspaghetti_tool <file> [wires=leave|curves|straight] [all] [boxes=off] [columns=<n>] [quiet] [again] [svg=<folder>]    measures every graph of a file before and after a tidy.
 #include "GraphFile.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 using namespace unspaghetti;
@@ -38,9 +39,9 @@ static void svg(const std::string& path, const Graph& g, const std::vector<Route
 
 int main(int c, char** v)
 {
-	if (c < 2) { std::printf("unspaghetti_tool <file> [wires=leave|curves|straight] [all] [quiet] [again] [svg=<folder>]\n"); return 2; }
+	if (c < 2) { std::printf("unspaghetti_tool <file> [wires=leave|curves|straight] [all] [boxes=off] [columns=<n>] [quiet] [again] [svg=<folder>]\n"); return 2; }
 	Options o; bool quiet = false, again = false; int unstable = 0, moved = 0; std::string folder;
-	for (int i = 2; i < c; ++i) { const std::string a = v[i]; if (a == "wires=leave") o.wires = Wires::Leave; else if (a == "wires=curves") o.wires = Wires::Curves; else if (a == "all") o.allWiresStraight = true; else if (a == "quiet") quiet = true; else if (a == "again") again = true; else if (a.rfind("svg=", 0) == 0) folder = a.substr(4); }
+	for (int i = 2; i < c; ++i) { const std::string a = v[i]; if (a == "wires=leave") o.wires = Wires::Leave; else if (a == "wires=curves") o.wires = Wires::Curves; else if (a == "all") o.allWiresStraight = true; else if (a == "quiet") quiet = true; else if (a == "again") again = true; else if (a.rfind("svg=", 0) == 0) folder = a.substr(4); else if (a == "boxes=off") o.eventBoxes = o.sectionBoxes = o.neverRunsBox = false; else if (a.rfind("columns=", 0) == 0) o.columns = std::atoi(a.c_str() + 8); }
 	std::ifstream in(v[1]); Graph g; Metrics A, B; double ms = 0, worst = 0; int graphs = 0, kept = 0, partly = 0, own = 0, lanes = 0, points = 0; size_t big = 0;
 	auto sum = [](Metrics& t, const Metrics& m) { t.nodes += m.nodes; t.wires += m.wires; t.overlaps += m.overlaps; t.hidden += m.hidden; t.crossings += m.crossings; t.backwards += m.backwards; t.boxCuts += m.boxCuts; t.wireLength += m.wireLength; t.score += m.score; };
 	auto show = [](const char* t, const Metrics& m) { std::printf("  %-7s overlap %5d hidden %5d cross %6d back %5d cuts %4d length %8.0f size %6.0fx%-6.0f score %d\n", t, m.overlaps, m.hidden, m.crossings, m.backwards, m.boxCuts, m.wireLength / (m.wires ? m.wires : 1), m.bounds.w(), m.bounds.h(), m.score); };
