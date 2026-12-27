@@ -135,7 +135,7 @@ Metrics measure(const Graph& g, const std::vector<Route>& routes, Wires style)
 		const Wire& w = g.wires[i]; const int na = g.pins[size_t(w.from)].node, nb = g.pins[size_t(w.to)].node; const Point a = wireStart(g, w), b = wireEnd(g, w);
 		++m.wires; m.backwards += b.x < a.x;
 		const std::vector<Point> l = drawnEnds(a, b, way[i] ? way[i]->points : std::vector<Point>(), way[i] ? style : Wires::Leave, turned[size_t(na)] != 0, turned[size_t(nb)] != 0);
-		m.hidden += passesBehind(S, l, id[size_t(na)], id[size_t(nb)]);
+		if (passesBehind(S, l, id[size_t(na)], id[size_t(nb)])) { ++m.hidden; m.hiddenWires.push_back(int(i)); }
 		for (size_t j = 0; j + 1 < l.size(); ++j) { m.wireLength += std::hypot(l[j + 1].x - l[j].x, l[j + 1].y - l[j].y); segs.push_back({l[j], l[j + 1], int(i)}); hulls.push_back(hull(l[j], l[j + 1])); }
 	}
 	{

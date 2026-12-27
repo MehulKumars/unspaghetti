@@ -18,6 +18,7 @@
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Modules/ModuleManager.h"
 #include "Picture.h"
+#include "ReroutePoints.h"
 #include "SUnspaghettiOutline.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "Tidier.h"
@@ -42,6 +43,8 @@ void FUnspaghettiCommands::RegisterCommands()
 	UI_COMMAND(CheckGraph, "Check graph", "Score the graph from 0 to 100 without changing it.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(RestoreLayout, "Put the old layout back", "Return to the layout from before the last tidy, even days later. Your changes to the logic stay.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(ToggleLanes, "Wires on lanes", "Lead wires round the nodes instead of behind them. Only drawn, nothing is added to the Blueprint.", EUserInterfaceActionType::ToggleButton, FInputChord(EModifierKey::Control | EModifierKey::Alt, EKeys::L));
+	UI_COMMAND(PointsIn, "Put in reroute points", "For people who open this Blueprint without Unspaghetti: real reroute nodes lead the hidden wires round the nodes. Nothing else moves. Later tidies renew them.", EUserInterfaceActionType::Button, FInputChord());
+	UI_COMMAND(PointsOut, "Take out reroute points", "Take out the reroute nodes that Unspaghetti has put in. Your own stay.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(SavePicture, "Save a picture", "Draw the whole graph into a PNG file in Saved/Unspaghetti/Pictures.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(ExportGraph, "Export for a bug report", "Write sizes, positions and connections into a text file in Saved/Unspaghetti/Pictures. No names are included.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(OpenOutline, "Outline", "A list of all events and sections. Click one to go there.", EUserInterfaceActionType::Button, FInputChord());
@@ -95,7 +98,7 @@ TSet<UEdGraphNode*> Connected(const TSet<UEdGraphNode*>& From)
 void TidySome(UEdGraph* Graph, bool bConnected)
 {
 	TSet<UEdGraphNode*> Nodes = SelectedIn(Graph); if (bConnected) Nodes = Connected(Nodes);
-	int32 Real = 0; for (const UEdGraphNode* Node : Nodes) Real += !Node->IsA<UEdGraphNode_Comment>(); if (Real < 2) { Say(TEXT("Select at least two nodes first."), false); return; }
+	int32 Real = 0; for (const UEdGraphNode* Node : Nodes) Real += !Node->IsA<UEdGraphNode_Comment>() && !IsOurPoint(Node); if (Real < 2) { Say(TEXT("Select at least two nodes first."), false); return; }
 	const FUnspaghettiReport R = Tidy(Graph, &Nodes); Say(R.Message, R.bTidied);
 }
 
@@ -124,9 +127,11 @@ void Bind(const TSharedRef<FUICommandList>& List, UBlueprint* Of)
 	List->MapAction(C.RestoreLayout, FExecuteAction::CreateLambda([Graph] { const bool bDone = RestoreLayout(Graph()); Say(bDone ? TEXT("The old layout is back.") : TEXT("The old layout could not be put back."), bDone); }), FCanExecuteAction::CreateLambda([Graph] { return HasOldLayout(Graph()); }));
 	List->MapAction(C.ToggleLanes, FExecuteAction::CreateLambda([]
 	{
-		static EUnspaghettiLanes Last = EUnspaghettiLanes::Straight; UUnspaghettiSettings* S = GetMutableDefault<UUnspaghettiSettings>(); if (S->Lanes == EUnspaghettiLanes::Off) S->Lanes = Last; else { Last = S->Lanes; S->Lanes = EUnspaghettiLanes::Off; }
+		static EUnspaghettiLanes Last = EUnspaghettiLanes::Straight; UUnspaghettiSettings* S = GetMutableDefault<UUnspaghettiSettings>(); if (!S->AreLanesDrawn()) S->Lanes = Last; else { Last = S->Lanes; S->Lanes = EUnspaghettiLanes::Off; }
 		S->SaveConfig(); FLaneKeeper::Get().Forget();
-	}), FCanExecuteAction(), FIsActionChecked::CreateLambda([] { return GetDefault<UUnspaghettiSettings>()->Lanes != EUnspaghettiLanes::Off; }));
+	}), FCanExecuteAction(), FIsActionChecked::CreateLambda([] { return GetDefault<UUnspaghettiSettings>()->AreLanesDrawn(); }));
+	List->MapAction(C.PointsIn, FExecuteAction::CreateLambda([Graph] { const FUnspaghettiReport R = SetPoints(Graph(), true); Say(R.Message, R.bTidied); }), FCanExecuteAction::CreateLambda([Graph] { return KindOf(Graph()) == EGraphKind::Blueprint; }));
+	List->MapAction(C.PointsOut, FExecuteAction::CreateLambda([Graph] { const FUnspaghettiReport R = SetPoints(Graph(), false); Say(R.Message, R.bTidied); }), FCanExecuteAction::CreateLambda([Graph] { return HasOurPoints(Graph()); }));
 	List->MapAction(C.SavePicture, FExecuteAction::CreateLambda([Graph] { UEdGraph* G = Graph(); const FString File = PictureFile(G); const bool bDone = SavePicture(G, File, 1); Say(bDone ? TEXT("Picture saved.") : TEXT("The picture could not be saved."), bDone, 10, bDone ? File : FString()); }), FCanExecuteAction::CreateLambda(Ready));
 	List->MapAction(C.ExportGraph, FExecuteAction::CreateLambda([Graph] { UEdGraph* G = Graph(); const FString File = FPaths::ChangeExtension(PictureFile(G), TEXT("txt")); const bool bDone = UUnspaghettiLibrary::ExportGraph(G, File, false); Say(bDone ? TEXT("Graph exported without names.") : TEXT("The graph could not be exported."), bDone, 10, bDone ? File : FString()); }), FCanExecuteAction::CreateLambda(Ready));
 	List->MapAction(C.OpenOutline, FExecuteAction::CreateLambda([] { FGlobalTabmanager::Get()->TryInvokeTab(OutlineTab); }));
@@ -139,6 +144,7 @@ void FillMenu(UToolMenu* Menu)
 	const TSharedRef<FUICommandList> List = MakeShared<FUICommandList>(); Bind(List, BlueprintOf(Menu->Context)); const FUnspaghettiCommands& C = FUnspaghettiCommands::Get();
 	FToolMenuSection& Do = Menu->AddSection("Tidy", LOCTEXT("TidySection", "Tidy")); for (const TSharedPtr<FUICommandInfo>& I : {C.TidyGraph, C.TidySelection, C.TidyEvent, C.TidyBlueprint}) if (I != C.TidyBlueprint || BlueprintOf(Menu->Context)) Do.AddMenuEntryWithCommandList(I, List);
 	FToolMenuSection& Look = Menu->AddSection("Look", LOCTEXT("LookSection", "Look")); for (const TSharedPtr<FUICommandInfo>& I : {C.CheckGraph, C.OpenOutline, C.ToggleLanes, C.SavePicture, C.ExportGraph}) Look.AddMenuEntryWithCommandList(I, List);
+	if (BlueprintOf(Menu->Context)) { FToolMenuSection& Share = Menu->AddSection("Share", LOCTEXT("ShareSection", "For people without the plugin")); Share.AddMenuEntryWithCommandList(C.PointsIn, List); Share.AddMenuEntryWithCommandList(C.PointsOut, List); }
 	FToolMenuSection& Back = Menu->AddSection("Back", LOCTEXT("BackSection", "Undo and options")); Back.AddMenuEntryWithCommandList(C.RestoreLayout, List);
 	Back.AddMenuEntry("Options", LOCTEXT("Options", "Options..."), LOCTEXT("OptionsTip", "Spacing, boxes, colours, wires, safety."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([] { FModuleManager::LoadModuleChecked<ISettingsModule>("Settings").ShowViewer("Editor", "Plugins", GetDefault<UUnspaghettiSettings>()->GetSectionName()); })));
 }

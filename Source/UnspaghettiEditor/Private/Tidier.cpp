@@ -8,10 +8,12 @@
 #include "GraphKinds.h"
 #include "GraphReader.h"
 #include "HAL/FileManager.h"
+#include "Kismet2/BlueprintEditorUtils.h"
 #include "LogicCheck.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Picture.h"
+#include "ReroutePoints.h"
 #include "ScopedTransaction.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -56,7 +58,7 @@ FString Obstacle(const UEdGraph* Graph)
 bool IsWholeEvent(const TSet<UEdGraphNode*>& Nodes, const FGraphCopy& C)
 {
 	bool bEvent = false; for (const unspaghetti::Node& N : C.Core.nodes) bEvent |= N.event;
-	for (const UEdGraphNode* Node : Nodes) if (Node) for (const UEdGraphPin* P : Node->Pins) for (const UEdGraphPin* To : P->LinkedTo) if (To && !Nodes.Contains(To->GetOwningNodeUnchecked())) return false;
+	for (const UEdGraphNode* Node : Nodes) if (Node && !IsOurPoint(Node)) for (const UEdGraphPin* P : Node->Pins) for (const UEdGraphPin* To : Links(P)) if (!Nodes.Contains(To->GetOwningNodeUnchecked())) return false;
 	return bEvent;
 }
 
@@ -121,8 +123,22 @@ void Apply(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, c
 unspaghetti::Options OptionsFor(const UEdGraph* Graph, const UUnspaghettiSettings& S)
 {
 	unspaghetti::Options O = ToOptions(S); if (!Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) O.neverRunsBox = false; if (!DrawsLanes(Graph)) O.wires = unspaghetti::Wires::Leave;
+	// A graph that has points already gets new ones: somebody without the plugin may count on them.
+	if (KindOf(Graph) != EGraphKind::Blueprint) { if (O.wires == unspaghetti::Wires::Points) O.wires = unspaghetti::Wires::Leave; } else if (HasOurPoints(Graph)) O.wires = unspaghetti::Wires::Points;
 	return O;
 }
+
+/** Reroute points for the positions the nodes have now. Known: the lanes, when they have been worked out already. */
+int32 RenewPoints(UEdGraph* Graph, const unspaghetti::Options& O, const FGraphCopy* C = nullptr, const unspaghetti::Result* Known = nullptr)
+{
+	TakePointsOut(Graph); int32 Count = 0;
+	if (C && Known) Count = PutPointsIn(Graph, *C, unspaghetti::applied(C->Core, *Known), Known->routes);
+	else { const FGraphCopy Now = Copy(Graph, nullptr, false); std::vector<unspaghetti::Route> Lanes = unspaghetti::route(Now.Core, O); OnlyPossible(Now, Lanes); Count = PutPointsIn(Graph, Now, Now.Core, Lanes); }
+	return Count;
+}
+
+/** After points came or went. Unreal does the same after a double-click on a wire: the Blueprint wants to be compiled. */
+void PointsChanged(UEdGraph* Graph) { Graph->NotifyGraphChanged(); if (UBlueprint* Blueprint = FBlueprintEditorUtils::FindBlueprintForGraph(Graph)) FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint); }
 
 FString IdleText(const FGraphCopy& C, int32 Count) { return !Count ? FString() : C.Core.flow ? FString::Printf(TEXT(" %d nodes lead to no output."), Count) : FString::Printf(TEXT(" %d nodes never run."), Count); }
 }
@@ -137,8 +153,8 @@ TArray<UEdGraph*> GraphsOf(UBlueprint* Blueprint)
 FUnspaghettiReport Check(UEdGraph* Graph)
 {
 	FUnspaghettiReport Report; if (!Graph || !Supports(Graph)) { Report.Message = Obstacle(Graph); return Report; }
-	const double Start = FPlatformTime::Seconds(); const FGraphCopy C = Copy(Graph); const unspaghetti::Options O = OptionsFor(Graph, *GetDefault<UUnspaghettiSettings>()); const unspaghetti::Result R = unspaghetti::tidy(C.Core, O);
-	Fill(Report, unspaghetti::measure(C.Core), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
+	const double Start = FPlatformTime::Seconds(); const FGraphCopy C = Copy(Graph); const unspaghetti::Options O = OptionsFor(Graph, *GetDefault<UUnspaghettiSettings>()); unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (O.wires == unspaghetti::Wires::Points) OnlyPossible(C, R.routes);
+	Fill(Report, unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
 	Report.Graph = Graph->GetName(); Report.Seconds = float(FPlatformTime::Seconds() - Start);
 	Report.Message = FString::Printf(TEXT("%s: score %d of 100, %d after a tidy. %d nodes, %d overlapping, %d of %d wires hidden behind nodes.%s"), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, Report.Nodes, Report.OverlapsBefore, Report.HiddenWiresBefore, Report.Wires, *IdleText(C, Report.NeverRuns));
 	return Report;
@@ -151,26 +167,48 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* On
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName();
 	const FGraphCopy C = Copy(Graph, Only); if (!C.Nodes.Num()) { Report.Message = TEXT("There is nothing to tidy."); return Report; }
 	unspaghetti::Options O = OptionsFor(Graph, S); if (Only) { O.eventBoxes &= IsWholeEvent(*Only, C); O.neverRunsBox = false; O.columns = 1; }
-	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (Only) StandFree(Graph, C, R);
-	Fill(Report, unspaghetti::measure(C.Core), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
+	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (O.wires == unspaghetti::Wires::Points) OnlyPossible(C, R.routes); if (Only) StandFree(Graph, C, R);
+	Fill(Report, unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
 
-	const FLogicPrint Before = S.bCheckLogic ? FLogicPrint::Take(Graph) : FLogicPrint(); if (S.bKeepOldLayouts) SaveLayout(Graph);
+	const bool bPoints = O.wires == unspaghetti::Wires::Points; const FLogicPrint Before = S.bCheckLogic ? FLogicPrint::Take(Graph, bPoints) : FLogicPrint(); if (S.bKeepOldLayouts) SaveLayout(Graph);
 	{
 		const FScopedTransaction Transaction(LOCTEXT("Tidy", "Tidy Blueprint graph")); Apply(Graph, C, R, S);
+		if (bPoints) { Report.ReroutePoints = Only ? RenewPoints(Graph, O) : RenewPoints(Graph, O, &C, &R); PointsChanged(Graph); }
 	}
 	if (S.bCheckLogic)
 	{
-		const FString Difference = Before.Compare(FLogicPrint::Take(Graph));
+		const FString Difference = Before.Compare(FLogicPrint::Take(Graph, bPoints));
 		if (!Difference.IsEmpty())
 		{
 			Report.bLogicSame = false; if (bPart) { Report.Message = FString::Printf(TEXT("%s: the logic check found a difference (%s)."), *Report.Graph, *Difference); return Report; }
-			const bool bBack = GEditor && GEditor->UndoTransaction(false) && Before.Compare(FLogicPrint::Take(Graph)).IsEmpty();
+			const bool bBack = GEditor && GEditor->UndoTransaction(false) && Before.Compare(FLogicPrint::Take(Graph, bPoints)).IsEmpty();
 			Report.Message = FString::Printf(TEXT("%s: the logic check found a difference (%s). %s"), *Report.Graph, *Difference, bBack ? TEXT("The tidy was taken back, nothing has changed.") : TEXT("Taking it back failed: close the Blueprint without saving."));
 			return Report;
 		}
 	}
 	Report.bTidied = true; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. Score %d -> %d. Overlaps %d -> %d, hidden wires %d -> %d.%s%s"), *Report.Graph, Report.Nodes, Report.Seconds, Report.ScoreBefore, Report.ScoreAfter, Report.OverlapsBefore, Report.OverlapsAfter, Report.HiddenWiresBefore, Report.HiddenWiresAfter, S.bCheckLogic ? TEXT(" Logic unchanged.") : TEXT(""), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT(""));
+	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. Score %d -> %d. Overlaps %d -> %d, hidden wires %d -> %d.%s%s"), *Report.Graph, Report.Nodes, Report.Seconds, Report.ScoreBefore, Report.ScoreAfter, Report.OverlapsBefore, Report.OverlapsAfter, Report.HiddenWiresBefore, Report.HiddenWiresAfter, S.bCheckLogic ? TEXT(" Logic unchanged.") : TEXT(""), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints);
+	return Report;
+}
+
+FUnspaghettiReport SetPoints(UEdGraph* Graph, bool bIn)
+{
+	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
+	Report.Graph = Graph->GetName(); if (KindOf(Graph) != EGraphKind::Blueprint) { Report.Message = TEXT("Reroute points are only put into Blueprints."); return Report; }
+	if (!bIn && !HasOurPoints(Graph)) { Report.Message = TEXT("There are no reroute points of Unspaghetti in this graph."); return Report; }
+	const double Start = FPlatformTime::Seconds(); unspaghetti::Options O = ToOptions(*GetDefault<UUnspaghettiSettings>()); O.wires = unspaghetti::Wires::Points; const FLogicPrint Before = FLogicPrint::Take(Graph, true);
+	{
+		const FScopedTransaction Transaction(bIn ? LOCTEXT("PointsIn", "Put in reroute points") : LOCTEXT("PointsOut", "Take out reroute points"));
+		if (bIn) Report.ReroutePoints = RenewPoints(Graph, O); else TakePointsOut(Graph);
+		PointsChanged(Graph);
+	}
+	const FString Difference = Before.Compare(FLogicPrint::Take(Graph, true)); Report.Seconds = float(FPlatformTime::Seconds() - Start);
+	if (!Difference.IsEmpty())
+	{
+		Report.bLogicSame = false; Report.ReroutePoints = 0; const bool bBack = GEditor && GEditor->UndoTransaction(false) && Before.Compare(FLogicPrint::Take(Graph, true)).IsEmpty();
+		Report.Message = FString::Printf(TEXT("%s: the logic check found a difference (%s). %s"), *Report.Graph, *Difference, bBack ? TEXT("Everything was taken back, nothing has changed.") : TEXT("Taking it back failed: close the Blueprint without saving.")); return Report;
+	}
+	Report.bTidied = true; Report.Message = !bIn ? FString::Printf(TEXT("%s: the reroute points are out again."), *Report.Graph) : Report.ReroutePoints ? FString::Printf(TEXT("%s: %d reroute points put in. Logic unchanged."), *Report.Graph, Report.ReroutePoints) : FString::Printf(TEXT("%s: no wire needs a reroute point."), *Report.Graph);
 	return Report;
 }
 
@@ -195,10 +233,10 @@ bool HasOldLayout(const UEdGraph* Graph) { return Graph && OldLayouts(Graph).Num
 
 bool SaveLayout(const UEdGraph* Graph)
 {
-	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>(); TArray<TSharedPtr<FJsonValue>> Nodes; Root->SetStringField(TEXT("graph"), Graph->GetPathName());
+	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>(); TArray<TSharedPtr<FJsonValue>> Nodes; Root->SetStringField(TEXT("graph"), Graph->GetPathName()); if (HasOurPoints(Graph)) Root->SetBoolField(TEXT("points"), true);
 	for (const UEdGraphNode* Node : Graph->Nodes)
 	{
-		if (!Node) continue;
+		if (!Node || IsOurPoint(Node)) continue;
 		const TSharedRef<FJsonObject> N = MakeShared<FJsonObject>(); N->SetStringField(TEXT("id"), StableName(Node));      // unique in a graph; generated nodes often share a guid or have none
 		N->SetNumberField(TEXT("x"), Node->NodePosX); N->SetNumberField(TEXT("y"), Node->NodePosY);
 		if (const UEdGraphNode_Comment* Box = Cast<UEdGraphNode_Comment>(Node))
@@ -219,9 +257,9 @@ bool RestoreLayout(UEdGraph* Graph)
 	if (!Obstacle(Graph).IsEmpty()) return false;
 	const TArray<FString> Files = OldLayouts(Graph); if (!Files.Num()) return false;
 	const FString File = LayoutFolder(Graph) / Files.Last(); FString Text; TSharedPtr<FJsonObject> Root; if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid()) return false;
-	const FLogicPrint Before = FLogicPrint::Take(Graph);
+	const bool bHad = HasOurPoints(Graph), bPoints = Root->HasField(TEXT("points")); const FLogicPrint Before = FLogicPrint::Take(Graph, bHad || bPoints);
 	{
-		const FScopedTransaction Transaction(LOCTEXT("Restore", "Restore old layout")); Graph->Modify(); TMap<FString, UEdGraphNode*> ById; TArray<UEdGraphNode*> Ours;
+		const FScopedTransaction Transaction(LOCTEXT("Restore", "Restore old layout")); Graph->Modify(); TakePointsOut(Graph); TMap<FString, UEdGraphNode*> ById; TArray<UEdGraphNode*> Ours;
 		for (UEdGraphNode* Node : Graph->Nodes) if (Node) { if (IsOurBox(Node)) Ours.Add(Node); else ById.Add(StableName(Node), Node); }
 		for (UEdGraphNode* Node : Ours) { Node->Modify(); Graph->RemoveNode(Node); }
 		for (const TSharedPtr<FJsonValue>& V : Root->GetArrayField(TEXT("nodes")))
@@ -234,9 +272,10 @@ bool RestoreLayout(UEdGraph* Graph)
 			if (UEdGraphNode_Comment* Box = Cast<UEdGraphNode_Comment>(Node)) if (N->HasField(TEXT("w"))) { Box->NodeWidth = int32(N->GetNumberField(TEXT("w"))); Box->NodeHeight = int32(N->GetNumberField(TEXT("h"))); Box->FontSize = int32(N->GetNumberField(TEXT("font"))); Box->CommentDepth = int32(N->GetNumberField(TEXT("depth"))); }
 			StorePosition(Node);
 		}
-		if (Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) Graph->NotifyGraphChanged();
+		if (bPoints) { unspaghetti::Options O = ToOptions(*GetDefault<UUnspaghettiSettings>()); O.wires = unspaghetti::Wires::Points; RenewPoints(Graph, O); }
+		if (bHad || bPoints) PointsChanged(Graph); else if (Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) Graph->NotifyGraphChanged();
 	}
-	if (!Before.Compare(FLogicPrint::Take(Graph)).IsEmpty()) { if (GEditor) GEditor->UndoTransaction(false); return false; }
+	if (!Before.Compare(FLogicPrint::Take(Graph, bHad || bPoints)).IsEmpty()) { if (GEditor) GEditor->UndoTransaction(false); return false; }
 	IFileManager::Get().Delete(*File);      // the next restore goes one step further back
 	return true;
 }
@@ -246,6 +285,8 @@ FUnspaghettiReport UUnspaghettiLibrary::TidyGraph(UEdGraph* Graph) { return Unsp
 FUnspaghettiReport UUnspaghettiLibrary::TidyNodes(UEdGraph* Graph, const TArray<UEdGraphNode*>& Nodes) { const TSet<UEdGraphNode*> Set(Nodes); return UnspaghettiEd::Tidy(Graph, &Set); }
 TArray<FUnspaghettiReport> UUnspaghettiLibrary::TidyBlueprint(UBlueprint* Blueprint) { return UnspaghettiEd::TidyAll(Blueprint); }
 FUnspaghettiReport UUnspaghettiLibrary::CheckGraph(UEdGraph* Graph) { return UnspaghettiEd::Check(Graph); }
+FUnspaghettiReport UUnspaghettiLibrary::AddReroutePoints(UEdGraph* Graph) { return UnspaghettiEd::SetPoints(Graph, true); }
+FUnspaghettiReport UUnspaghettiLibrary::RemoveReroutePoints(UEdGraph* Graph) { return UnspaghettiEd::SetPoints(Graph, false); }
 bool UUnspaghettiLibrary::RestoreLayout(UEdGraph* Graph) { return UnspaghettiEd::RestoreLayout(Graph); }
 bool UUnspaghettiLibrary::SavePicture(UEdGraph* Graph, const FString& File, float Scale) { return UnspaghettiEd::SavePicture(Graph, File, Scale); }
 bool UUnspaghettiLibrary::ExportGraph(UEdGraph* Graph, const FString& File, bool bWithNames) { return Graph && !File.IsEmpty() && FFileHelper::SaveStringToFile(UnspaghettiEd::ToText(UnspaghettiEd::Copy(Graph), bWithNames), *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); }

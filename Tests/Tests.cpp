@@ -55,6 +55,22 @@ static Graph messFlow(uint32_t seed, int size)
 
 static bool same(const std::vector<Point>& a, const std::vector<Point>& b) { if (a.size() != b.size()) return false; for (size_t i = 0; i < a.size(); ++i) if (std::fabs(a[i].x - b[i].x) > 1e-6 || std::fabs(a[i].y - b[i].y) > 1e-6) return false; return true; }
 
+/** Reroute points as the editor would connect them: every wire still ends where it did, and looks the way it was planned. */
+static void checkKnots(const Graph& g, const std::vector<Route>& routes)
+{
+	const Knots k = knots(g, routes); CHECK(k.last.size() == g.wires.size(), "%d", int(k.last.size())); std::vector<const Route*> way(g.wires.size(), nullptr); for (const Route& r : routes) way[size_t(r.wire)] = &r;
+	std::vector<int> users(k.points.size(), 0), left(k.points.size(), 0);
+	auto from = [&](const Knot& q) { return q.before < 0 ? wireStart(g, Wire{q.pin, 0}) : k.points[size_t(q.before)].at; };
+	for (size_t i = 0; i < k.points.size(); ++i) { const Knot& q = k.points[i]; CHECK(q.before < int(i) && (q.before < 0 || k.points[size_t(q.before)].pin == q.pin), "point %d hangs on %d", int(i), q.before); if (q.before >= 0) { ++users[size_t(q.before)]; left[size_t(q.before)] += q.at.x < from(k.points[size_t(q.before)]).x; } }
+	for (size_t i = 0; i < g.wires.size(); ++i)
+	{
+		std::vector<Point> p; int at = k.last[i]; if (at >= 0) { ++users[size_t(at)]; left[size_t(at)] += wireEnd(g, g.wires[i]).x < from(k.points[size_t(at)]).x; CHECK(k.points[size_t(at)].pin == g.wires[i].from, "wire %d hangs on another pin", int(i)); }
+		for (; at >= 0; at = k.points[size_t(at)].before) p.insert(p.begin(), k.points[size_t(at)].at);
+		bool as = p.size() == (way[i] ? way[i]->points.size() : 0); for (size_t j = 0; as && j < p.size(); ++j) as = std::fabs(p[j].x - way[i]->points[j].x) < 1 && std::fabs(p[j].y - way[i]->points[j].y) < 1; CHECK(as, "wire %d takes another way", int(i));
+	}
+	for (size_t i = 0; i < k.points.size(); ++i) CHECK(users[i] > 0 && (left[i] == 0 || left[i] == users[i]), "point %d: %d wires, %d of them turn back", int(i), users[i], left[i]);
+}
+
 static void check(const Graph& g, const Options& o)
 {
 	const Result r = tidy(g, o); const Graph h = applied(g, r); const Metrics m = measure(h, r.routes, o.wires), was = measure(g);
@@ -70,14 +86,15 @@ static void check(const Graph& g, const Options& o)
 	// Wires on a lane are in plain sight and run level or upright.
 	if (o.wires != Wires::Leave)
 	{
-		Graph q = h; std::vector<Wire> w; std::vector<Route> way; for (const Route& a : r.routes) { Route b = a; b.wire = int(w.size()); w.push_back(h.wires[size_t(a.wire)]); way.push_back(b); } q.wires = w;
-		const int behind = measure(q, way, o.wires).hidden; if (!locked) CHECK(behind * 50 <= int(w.size()), "%d of %d lanes behind a node", behind, int(w.size()));
+		int behind = 0; for (int i : m.hiddenWires) for (const Route& a : r.routes) behind += a.wire == i;
+		if (!locked) CHECK(behind * 50 <= int(r.routes.size()), "%d of %d lanes behind a node", behind, int(r.routes.size()));
 		if (o.wires == Wires::Straight) for (const Route& a : r.routes)
 		{
 			std::vector<Point> l{wireStart(h, h.wires[size_t(a.wire)])}; l.insert(l.end(), a.points.begin(), a.points.end()); l.push_back(wireEnd(h, h.wires[size_t(a.wire)])); bool right = true;
 			for (size_t i = 0; i + 1 < l.size(); ++i) right = right && (std::fabs(l[i].x - l[i + 1].x) < 1 || std::fabs(l[i].y - l[i + 1].y) < 1); CHECK(right, "slanted lane");
 		}
 	}
+	if (o.wires == Wires::Points) checkKnots(h, r.routes);
 	if (o.wires == Wires::Straight && was.wires > 40 && !g.flow) CHECK(m.hidden <= was.hidden, "hidden %d -> %d", was.hidden, m.hidden);
 	// The same graph gives the same result, and a second tidy changes nothing.
 	const Result again = tidy(g, o); CHECK(same(r.pos, again.pos), "not repeatable");
@@ -109,10 +126,10 @@ int main(int c, char** v)
 	{ Graph g; check(g, Options()); Node n; n.w = n.h = 50; g.addNode(n); check(g, Options()); }          // nothing, one node
 	for (int i = 0; i < rounds; ++i)
 	{
-		seedNow = uint32_t(i + 1); const Graph g = mess(seedNow, 3 + i % 90); Options o; o.wires = Wires(i % 3); check(g, o);
+		seedNow = uint32_t(i + 1); const Graph g = mess(seedNow, 3 + i % 90); Options o; o.wires = Wires(i % 4); check(g, o);
 		if (i % 5 == 0) { o.eventBoxes = i % 2 == 0; o.sectionBoxes = !o.eventBoxes; o.neverRunsBox = i % 4 == 0; o.grid = i % 3 ? 16 : 1; o.wrap = i % 4 ? 3000 : 0; o.columns = i % 4; o.allWiresStraight = i % 2 != 0; check(g, o); }
 	}
-	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(100001 + i); Options o; o.wires = Wires(i % 3); o.grid = i % 7 ? 16 : 1; o.neverRunsBox = i % 4 != 0; check(messFlow(seedNow, 2 + i % 80), o); }
+	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(100001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 7 ? 16 : 1; o.neverRunsBox = i % 4 != 0; check(messFlow(seedNow, 2 + i % 80), o); }
 	{ const Graph m = messFlow(9, 900); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(m); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(m), b = measure(applied(m, r), r.routes, Wires::Straight); std::printf("flow: %d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score); }
 	seedNow = 0; const Graph big = mess(77, 1100); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(big); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(big), b = measure(applied(big, r), r.routes, Wires::Straight);
 	std::printf("%d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score);

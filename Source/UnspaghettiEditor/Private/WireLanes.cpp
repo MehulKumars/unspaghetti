@@ -99,16 +99,16 @@ public:
 			Origin = FVector2f(Panel->GetPaintSpaceGeometry().LocalToAbsolute(FVector2D(Panel->GetViewOffset()) * -Panel->GetZoomAmount()));
 			// The nodes that are drawn right now know it better: the same graph can be open in two tabs.
 			for (int32 I = 0; I < Nodes.Num(); ++I) if (const UEdGraphNode* Node = StaticCastSharedRef<SGraphNode>(Nodes[I].Widget)->GetNodeObj()) { Origin = FVector2f(Nodes[I].Geometry.GetAbsolutePosition()) - FVector2f(float(Node->NodePosX), float(Node->NodePosY)) * ZoomFactor; break; }
-			if (S.Lanes != EUnspaghettiLanes::Off) Lanes = FLaneKeeper::Get().Find(GraphObj);
-			if (S.bFollowSelection) { Faded = S.FadedWires; for (UObject* O : Editor->GetSelectedNodes()) if (UEdGraphNode* Node = Cast<UEdGraphNode>(O)) if (!Node->IsA<UEdGraphNode_Comment>()) Followed.Add(Node); }
+			if (S.AreLanesDrawn()) Lanes = FLaneKeeper::Get().Find(GraphObj);
+			if (S.bFollowSelection) { Faded = S.FadedWires; for (UObject* O : Editor->GetSelectedNodes()) if (UEdGraphNode* Node = Cast<UEdGraphNode>(O)) if (!Node->IsA<UEdGraphNode_Comment>()) { bFollow = true; for (const UEdGraphPin* Pin : Node->Pins) if (Pin) Follow(Pin); } }
 		}
 		Super::Draw(Pins, Nodes);
 	}
 
 	virtual void DetermineWiringStyle(UEdGraphPin* Out, UEdGraphPin* In, FConnectionParams& Params) override
 	{
-		Super::DetermineWiringStyle(Out, In, Params); if (!Followed.Num() || !Out || !In || Params.bDrawBubbles) return;
-		if (Followed.Contains(Out->GetOwningNodeUnchecked()) || Followed.Contains(In->GetOwningNodeUnchecked())) Params.WireThickness *= 1.6f; else Params.WireColor.A *= Faded;
+		Super::DetermineWiringStyle(Out, In, Params); if (!bFollow || !Out || !In || Params.bDrawBubbles) return;
+		if (Followed.Contains({Out, In})) Params.WireThickness *= 1.6f; else Params.WireColor.A *= Faded;
 	}
 
 	/** The end points of a wire say nothing about where its lane runs, so the lane itself decides (see DrawConnection). */
@@ -130,7 +130,18 @@ public:
 	}
 
 private:
-	TSharedPtr<const FGraphLanes> Lanes; FVector2f Origin = FVector2f::ZeroVector; TSet<const UEdGraphNode*> Followed; float Faded = 1;
+	TSharedPtr<const FGraphLanes> Lanes; FVector2f Origin = FVector2f::ZeroVector; TSet<TPair<const UEdGraphPin*, const UEdGraphPin*>> Followed; bool bFollow = false; float Faded = 1;
+
+	/** Every stretch of the wires at this pin, on through reroute nodes to the next real node. */
+	void Follow(const UEdGraphPin* Pin)
+	{
+		for (const UEdGraphPin* To : Pin->LinkedTo)
+		{
+			const UEdGraphNode* Node = To ? To->GetOwningNodeUnchecked() : nullptr; if (!Node) continue;
+			const bool bOut = Pin->Direction == EGPD_Output; bool bKnown = false; Followed.Add({bOut ? Pin : To, bOut ? To : Pin}, &bKnown);
+			if (!bKnown && IsReroute(Node)) for (const UEdGraphPin* Next : Node->Pins) if (Next && Next->Direction == Pin->Direction) Follow(Next);
+		}
+	}
 
 	FVector2f OnScreen(const FVector2f& P) const { return Origin + P * ZoomFactor; }
 	bool Fits(const FVector2f& Drawn, const FVector2f& Lane) const { return FMath::Abs(Drawn.X - Lane.X) < 26 * ZoomFactor + 3 && FMath::Abs(Drawn.Y - Lane.Y) < 7 * ZoomFactor + 2; }
@@ -171,7 +182,7 @@ private:
 
 FConnectionDrawingPolicy* FWireFactory::CreateConnectionPolicy(const UEdGraphSchema* Schema, int32 BackLayer, int32 FrontLayer, float Zoom, const FSlateRect& Clip, FSlateWindowElementList& Elements, UEdGraph* Graph) const
 {
-	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (bAskingEngine || (S.Lanes == EUnspaghettiLanes::Off && !S.bFollowSelection) || !DrawsLanes(Graph) || Graph->GetSchema() != Schema) return nullptr;
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (bAskingEngine || (!S.AreLanesDrawn() && !S.bFollowSelection) || !DrawsLanes(Graph) || Graph->GetSchema() != Schema) return nullptr;
 	const EGraphKind Kind = KindOf(Graph); if (Kind == EGraphKind::Blueprint) return new TWires<FKismetConnectionDrawingPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph);
 	if (!S.bLanesInOtherGraphs) return nullptr;
 	// While an animation runs, its own editor shows the weight of every pose on the wires. That is worth more than a lane.
@@ -228,7 +239,7 @@ static TMap<TPair<const UEdGraphPin*, const UEdGraphPin*>, FLane> Work(const FGr
 
 void FLaneKeeper::Now(UEdGraph* Graph)
 {
-	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (S.Lanes == EUnspaghettiLanes::Off || !DrawsLanes(Graph)) return;
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (!S.AreLanesDrawn() || !DrawsLanes(Graph)) return;
 	TSharedPtr<FGraphLanes>& L = Graphs.FindOrAdd(Graph); if (!L.IsValid()) L = MakeShared<FGraphLanes>();
 	const uint64 State = StateOf(Graph, Revision); L->LastSeen = FPlatformTime::Seconds(); L->Wanted = State; if (L->Key == State) return;
 	L->Lanes = Work(Copy(Graph, nullptr, false), ToOptions(S), S.CornerRadius); L->Key = State;

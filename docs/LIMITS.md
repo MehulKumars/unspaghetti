@@ -32,7 +32,9 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 
 ## By design
 
-- **Lanes need the plugin.** They are drawn, not stored. A colleague without the plugin sees the new positions and boxes, but normal curves. Tools that add reroute nodes do not have this drawback; they change the graph instead.
+- **Lanes need the plugin.** They are drawn, not stored. A colleague without the plugin sees the new positions and boxes, but normal curves. If that matters, put in reroute points.
+- **Reroute points are real nodes.** On the 759 graphs it takes 9,531 of them for 5,710 wires. They are only put into Blueprints. Wires of delegates and of pins without a type get none.
+- **Reroute points can change an order that rarely matters.** Unreal follows connections in the order in which they were made. When one output feeds two values and both of them change something, for example two "Random Float in Range from Stream" on one stream, they can swap places. The same happens when you double-click a wire by hand. `-Deep` compares the bytecode and shows it.
 - **It does not make a graph smaller.** Nothing is moved into functions, no node is copied or removed. A graph that does too much still does too much.
 - **Titles are simple.** They name the event and the first few steps. They do not explain intent.
 - **Some graphs are refused.** Behavior Trees and state machines, because position or arrangement means something there. MetaSound, PCG and Control Rig, because they store positions in documents of their own.
@@ -54,7 +56,7 @@ Taken from the tools' own pages on 28 December 2026. None of them was run for th
 | Formats while you work | **no** | yes | – | on command | on command | – |
 | Creates and connects nodes by keyboard | **no** | yes | – | – | – | – |
 | Checks that the logic is unchanged | yes | – | yes | yes | – | – |
-| Keeps wires clear of nodes | draws lanes, adds nothing | reroute nodes | reroute nodes | few reroute nodes | reroute nodes | – |
+| Keeps wires clear of nodes | draws lanes, adds nothing; or reroute nodes | reroute nodes | reroute nodes | few reroute nodes | reroute nodes | – |
 | Python | yes | – | yes | no | yes | – |
 | Command line | yes | – | yes | – | – | – |
 | Source | MIT | – | – | – | MIT | MIT |
@@ -68,5 +70,4 @@ If you need MetaSound, PCG or formatting while you type, one of the others is th
 3. UE 5.6, 5.7 and 5.8, then the older versions.
 4. The three graphs that move on a second tidy.
 5. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.
-6. Lanes as real reroute nodes, for teams in which not everybody has the plugin.
-7. Tidying while you work.
+6. Tidying while you work.

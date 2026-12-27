@@ -16,6 +16,7 @@
 #include "K2Node_VariableSet.h"
 #include "Layout/ArrangedWidget.h"
 #include "NodeFactory.h"
+#include "ReroutePoints.h"
 #include "SGraphNode.h"
 #include "SGraphPin.h"
 #include "UnspaghettiSettings.h"
@@ -31,8 +32,6 @@ bool HasClass(const UObject* Object, const TCHAR* Name)
 	for (const UClass* C = Object ? Object->GetClass() : nullptr; C; C = C->GetSuperClass()) if (C->GetName().Contains(Name)) return true;
 	return false;
 }
-
-bool IsReroute(const UEdGraphNode* Node) { return Node->IsA<UK2Node_Knot>() || HasClass(Node, TEXT("GraphNode_Knot")) || HasClass(Node, TEXT("NodeReroute")); }
 
 bool IsExec(const UEdGraphPin* Pin) { return Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_Exec; }
 
@@ -128,6 +127,8 @@ FString EventTitle(const UEdGraphNode* Node, unspaghetti::Rank R)
 }
 }
 
+bool IsReroute(const UEdGraphNode* Node) { return Node->IsA<UK2Node_Knot>() || HasClass(Node, TEXT("GraphNode_Knot")) || HasClass(Node, TEXT("NodeReroute")); }
+
 bool Supports(const UEdGraph* Graph)
 {
 	return KindOf(Graph) != EGraphKind::None;
@@ -137,7 +138,7 @@ unspaghetti::Options ToOptions(const UUnspaghettiSettings& S)
 {
 	unspaghetti::Options O; O.gapX = S.GapBetweenSteps; O.gapY = S.GapBetweenBranches; O.wrap = S.LongestRow; O.columns = S.Columns; O.grid = FMath::Max(1, S.Grid);
 	O.eventBoxes = S.bEventBoxes; O.sectionBoxes = S.bStepBoxes; O.sectionDepth = S.StepBoxDepth; O.sectionMinNodes = S.SmallestStepBox; O.neverRunsBox = S.bNeverRunsBox; O.keepComments = S.bKeepMyComments;
-	O.wires = S.Lanes == EUnspaghettiLanes::Off ? unspaghetti::Wires::Leave : S.Lanes == EUnspaghettiLanes::Curved ? unspaghetti::Wires::Curves : unspaghetti::Wires::Straight; O.allWiresStraight = S.bEveryWireStraight; O.laneGap = FMath::Max(4, S.LaneGap);
+	O.wires = S.Lanes == EUnspaghettiLanes::Off ? unspaghetti::Wires::Leave : S.Lanes == EUnspaghettiLanes::Curved ? unspaghetti::Wires::Curves : S.Lanes == EUnspaghettiLanes::Points ? unspaghetti::Wires::Points : unspaghetti::Wires::Straight; O.allWiresStraight = S.bEveryWireStraight; O.laneGap = FMath::Max(4, S.LaneGap);
 	return O;
 }
 
@@ -158,7 +159,7 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bTitles)
 	auto Text = [](const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); };
 	for (UEdGraphNode* Node : Graph->Nodes)
 	{
-		if (!Node || (Only && !Only->Contains(Node))) continue;
+		if (!Node || (Only && !Only->Contains(Node)) || IsOurPoint(Node)) continue;
 		unspaghetti::Node N; N.x = Node->NodePosX; N.y = Node->NodePosY; float Above = 0; const UEdGraphNode_Comment* Box = Cast<UEdGraphNode_Comment>(Node);
 		if (Box)
 		{
@@ -187,7 +188,10 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bTitles)
 	C.Core.flow = true; for (const unspaghetti::Node& N : C.Core.nodes) if (N.event || N.entry) C.Core.flow = false;
 	for (const unspaghetti::Pin& P : C.Core.pins) if (P.exec) C.Core.flow = false;
 	if (C.Core.flow && KindOf(Graph) != EGraphKind::Blueprint) for (int32 I = 0; I < C.Nodes.Num(); ++I) if (!C.Core.nodes[I].comment) C.Core.nodes[I].entry = IsOutput(C.Nodes[I]);
-	for (int32 I = 0; I < C.Pins.Num(); ++I) if (C.Pins[I]->Direction == EGPD_Output) for (const UEdGraphPin* To : C.Pins[I]->LinkedTo) if (const int32* At = PinAt.Find(To)) C.Core.addWire(I, *At);
+	for (int32 I = 0; I < C.Pins.Num(); ++I) if (C.Pins[I]->Direction == EGPD_Output) for (const UEdGraphPin* To : Links(C.Pins[I])) if (const int32* At = PinAt.Find(To))
+	{
+		unspaghetti::Route Way; Way.wire = C.Core.addWire(I, *At); Way.points = PointsBetween(C.Pins[I], To); if (!Way.points.empty()) C.Points.push_back(MoveTemp(Way));
+	}
 	if (bTitles) for (int32 I = 0; I < C.Nodes.Num(); ++I) if (const UK2Node_CallFunction* Call = Cast<UK2Node_CallFunction>(C.Nodes[I])) if (Call->FunctionReference.IsSelfContext()) if (const int32* At = EventAt.Find(Call->FunctionReference.GetMemberName())) C.Core.nodes[I].calls = *At;
 	return C;
 }

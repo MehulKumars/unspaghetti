@@ -84,6 +84,7 @@ public:
 		});
 		for (int i : work) { Route r; r.wire = i; if (find(i, A[size_t(i)], B[size_t(i)], big(i) > 0, r.points)) out.push_back(std::move(r)); }
 		std::sort(out.begin(), out.end(), [](const Route& a, const Route& b) { return a.wire < b.wire; });
+		if (o.wires == Wires::Points) fewer(out);
 		return out;
 	}
 
@@ -123,6 +124,7 @@ private:
 	bool wanted(int i) const
 	{
 		if (!usable(i)) return false;
+		if (o.wires == Wires::Points) return behind(i, {});
 		const Wire& w = g.wires[size_t(i)]; const Point p = wireStart(g, w), q = wireEnd(g, w); if (straight() && o.allWiresStraight) return std::fabs(p.y - q.y) >= 1 || q.x < p.x || behind(i, {});
 		if (straight() && q.x < p.x + 8) return true;      // a curve that turns back sweeps across its own node
 		return (std::fabs(p.y - q.y) > 200 && std::fabs(p.x - q.x) > 500) || behind(i, {});
@@ -132,6 +134,25 @@ private:
 		const Wire& w = g.wires[size_t(i)]; const size_t a = size_t(g.pins[size_t(w.from)].node), b = size_t(g.pins[size_t(w.to)].node);
 		return passesBehind(I, drawnEnds(wireStart(g, w), wireEnd(g, w), k, k.empty() ? Wires::Leave : o.wires, turned[a] != 0, turned[b] != 0), rectOf[a], rectOf[b]);
 	}
+	/** Leaves out every point without which a wire is still in plain sight, and lets it branch off a point that another wire of its pin has already. */
+	void fewer(std::vector<Route>& all) const
+	{
+		std::unordered_map<int, std::vector<std::vector<Point>>> have; std::vector<Point> way;
+		for (Route& r : all)
+		{
+			std::vector<Point>& p = r.points; const Wire& w = g.wires[size_t(r.wire)]; const Point a = wireStart(g, w), b = wireEnd(g, w); std::vector<std::vector<Point>>& known = have[w.from];
+			for (size_t i = p.size(); i-- > 0 && p.size() > 1;) { const Point q = p[i]; p.erase(p.begin() + std::ptrdiff_t(i)); if (behind(r.wire, p)) p.insert(p.begin() + std::ptrdiff_t(i), q); }
+			const std::vector<Point>* best = nullptr; double least = 1.4 * length(a, p, b) + 200;
+			for (const std::vector<Point>& k : known)
+			{
+				const size_t n = k.size() - 1; const Point from = n > 1 ? k[n - 2] : a; if ((k[n].x < from.x) != (b.x < from.x)) continue;      // the point would bend the other way
+				way.assign(k.begin(), k.begin() + std::ptrdiff_t(n)); const double l = length(a, way, b); if (l < least && !behind(r.wire, way)) { least = l; best = &k; }
+			}
+			if (best) p.assign(best->begin(), best->end() - 1);
+			for (size_t n = 1; n <= p.size(); ++n) { std::vector<Point> k(p.begin(), p.begin() + std::ptrdiff_t(n)); k.push_back(n < p.size() ? p[n] : b); known.push_back(std::move(k)); }      // points up to here, and where it goes on
+		}
+	}
+	static double length(Point a, const std::vector<Point>& p, Point b) { double l = 0; for (const Point& q : p) { l += std::hypot(q.x - a.x, q.y - a.y); a = q; } return l + std::hypot(b.x - a.x, b.y - a.y); }
 	bool flat(double a, double b, double y, int pin, int to = -1) const { if (std::fabs(a - b) < 1) return true; const Rect q{std::min(a, b), y - Clear, std::max(a, b), y + Clear}; return H.isFree(a, b, y, pin, gap, to) && !S.anyAt(q) && !T.anyAt(q); }
 	bool upright(double a, double b, double x, int pin, int to = -1) const { if (std::fabs(a - b) < 1) return true; const Rect q{x - Clear, std::min(a, b), x + Clear, std::max(a, b)}; return V.isFree(a, b, x, pin, gap, to) && !S.anyAt(q) && !W.anyAt(q); }
 

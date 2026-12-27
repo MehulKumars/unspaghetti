@@ -69,8 +69,9 @@ struct Graph
 enum class Wires : uint8_t
 {
 	Leave,       // the editor's own curves
-	Curves,      // reroute points on free lanes, drawn with the editor's own curves
-	Straight     // right-angled lanes that the plugin draws itself; nothing is added to the graph
+	Curves,      // curves over free lanes that the plugin draws itself
+	Straight,    // right-angled lanes that the plugin draws itself
+	Points       // real reroute points (see knots()), only where a wire would hide, and as few as possible
 };
 
 struct Options
@@ -116,6 +117,7 @@ struct Metrics
 	double wireLength = 0;
 	Rect bounds;
 	int score = 0;         // 0 to 100, see docs/SCORE.md
+	std::vector<int> hiddenWires;
 };
 
 struct Result
@@ -132,6 +134,17 @@ UNSPAGHETTICORE_API Result tidy(const Graph& g, const Options& o = Options());
 
 /** Lanes only, for the positions the graph has now. Works on any graph, tidied or not. */
 UNSPAGHETTICORE_API std::vector<Route> route(const Graph& g, const Options& o = Options());
+
+/** A reroute point: where it lies, the output pin it belongs to and the point in front of it (-1 = it hangs on the pin itself). */
+struct Knot { Point at; int pin = -1; int before = -1; };
+struct Knots
+{
+	std::vector<Knot> points;   // every point comes after the one in front of it
+	std::vector<int> last;      // one per wire: the point it now comes from, -1 = straight from its pin
+};
+
+/** Routes made with Wires::Points as reroute points. Wires of one output share the points they have in common. */
+UNSPAGHETTICORE_API Knots knots(const Graph& g, const std::vector<Route>& routes);
 
 /** What a person would trip over, for the positions the graph has now. */
 UNSPAGHETTICORE_API Metrics measure(const Graph& g, const std::vector<Route>& routes = std::vector<Route>(), Wires style = Wires::Leave);
