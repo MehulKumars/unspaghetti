@@ -148,6 +148,8 @@ private:
 			{
 				if (!live[u(i)]) continue;
 				Rect r = at(N(i)); std::vector<int> st{i}; seen[u(i)] = i;
+				// Its box from an earlier tidy also holds the values, which can stand far to the left of the event.
+				for (const Node& b : g.nodes) if (b.comment && b.ours && b.w > 0 && holds(b, N(i))) grow(r, at(b));
 				while (!st.empty()) { const int k = st.back(); st.pop_back(); grow(r, at(N(k))); for (const Link& l : next[u(k)]) { const int v = P(l.in).node; if (seen[u(v)] < 0) { seen[u(v)] = i; st.push_back(v); } } }
 				s.push_back({r, i});
 			}
@@ -464,7 +466,14 @@ private:
 		if (loose.empty()) return;
 		const int b = int(L.blocks.size()); Block bl; bl.live = false; L.blocks.push_back(bl); std::set<int> set(loose.begin(), loose.end()), seen;
 		std::vector<int> sinks; for (int k : loose) { bool read = false; for (const Link& l : readers[u(k)]) read |= set.count(P(l.in).node) > 0; if (!read) sinks.push_back(k); }
-		std::stable_sort(sinks.begin(), sinks.end(), [&](int a, int c) { return N(a).y != N(c).y ? N(a).y < N(c).y : N(a).x < N(c).x; });
+		// By the corner of the whole tree: trees in one row have the same top, but their last nodes do not have the same height.
+		std::unordered_map<int, Point> corner; for (int s : sinks)
+		{
+			Point p{N(s).x, N(s).y}; std::set<int> been{s}; std::vector<int> st{s};
+			while (!st.empty()) { const int k = st.back(); st.pop_back(); p.x = std::min(p.x, N(k).x); p.y = std::min(p.y, N(k).y); for (int q : dataIn[u(k)]) if (set.count(P(q).node) && been.insert(P(q).node).second) st.push_back(P(q).node); }
+			corner[s] = p;
+		}
+		std::stable_sort(sinks.begin(), sinks.end(), [&](int a, int c) { const Point p = corner[a], q = corner[c]; return p.y != q.y ? p.y < q.y : p.x < q.x; });
 		double x = 0, rowH = 0, right = 0; const double y0 = yy;
 		auto tree = [&](int s)
 		{
