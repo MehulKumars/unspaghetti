@@ -51,7 +51,7 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Boxes")
 	bool bEventBoxes = true;
 
-	/** A titled box round every output of a Sequence, a Switch or an input event. */
+	/** A titled box round every output of a Sequence, a Switch, a Timeline, an input event, or a node that reports back later such as Play Montage. */
 	UPROPERTY(config, EditAnywhere, Category = "Boxes")
 	bool bStepBoxes = true;
 

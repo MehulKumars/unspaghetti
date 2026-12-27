@@ -154,6 +154,23 @@ static void checkWork(const Graph& mess, const Options& o, uint32_t seed)
 	}
 }
 
+/** A wide, tall node with a list of outputs, like a Timeline. The second step of an output reads so many values that they reach back under the node. */
+static Graph wideList(uint32_t seed)
+{
+	Dice d{seed * 40503u + 7}; Graph g; auto put = [&](double w, double h) { Node n; n.w = w; n.h = h; n.x = d.to(2000); n.y = d.to(1500); n.gist = "Step " + std::to_string(g.nodes.size()); return g.addNode(n); };
+	const int e = put(180, 70); g.nodes[size_t(e)].event = true; g.nodes[size_t(e)].title = "Event"; const int go = g.addPin(e, true, true, 44); const int outs = 2 + d.to(4), k = put(200 + d.to(260), 120 + 30 * outs); g.nodes[size_t(k)].splitter = true; g.addWire(go, g.addPin(k, false, true, 44));
+	for (int o = 0; o < outs; ++o)
+	{
+		int from = g.addPin(k, true, true, 44 + 26 * o, "Out " + std::to_string(o));
+		for (int s = 0; s < 2 + d.to(4); ++s)
+		{
+			const int in = 1 + d.to(3), q = put(90 + d.to(200), 60 + 26 * in); g.addWire(from, g.addPin(q, false, true, 44)); from = g.addPin(q, true, true, 44); if (!s) continue;
+			for (int i = 0; i < in; ++i) { int to = g.addPin(q, false, false, 70 + 26 * i); for (int len = d.to(6); len-- > 0;) { const int p = put(120 + d.to(160), 36 + d.to(50)); g.addWire(g.addPin(p, true, false, 18), to); to = g.addPin(p, false, false, 18); } }
+		}
+	}
+	return g;
+}
+
 int main(int c, char** v)
 {
 	const int rounds = c > 1 ? std::atoi(v[1]) : 300;
@@ -163,6 +180,7 @@ int main(int c, char** v)
 		seedNow = uint32_t(i + 1); const Graph g = mess(seedNow, 3 + i % 90); Options o; o.wires = Wires(i % 4); check(g, o);
 		if (i % 5 == 0) { o.eventBoxes = i % 2 == 0; o.sectionBoxes = !o.eventBoxes; o.neverRunsBox = i % 4 == 0; o.grid = i % 3 ? 16 : 1; o.wrap = i % 4 ? 3000 : 0; o.columns = i % 4; o.allWiresStraight = i % 2 != 0; check(g, o); }
 	}
+	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(300001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 7 ? 16 : 1; check(wideList(seedNow), o); }
 	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(100001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 7 ? 16 : 1; o.neverRunsBox = i % 4 != 0; check(messFlow(seedNow, 2 + i % 80), o); }
 	for (int i = 0; i < rounds; ++i)
 	{

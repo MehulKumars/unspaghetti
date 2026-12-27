@@ -13,19 +13,20 @@ node 1120 832 119 60 - 7 -1 18	NOT
 node 1296 768 128 90 - 7 -1 18	Set Is Open	set Is Open
 node 1504 768 126 114 - 7 -1 18	Play Sound	
 node 1232 640 196 60 - 7 -1 18	Get Actor Location	
-node 1712 768 189 114 - 7 -1 18	Door Timeline	
-node 2144 768 208 114 - 7 -1 18	Set Relative Rotation	
-node 1952 832 144 60 - 7 -1 18	Get Door Mesh	
-node 1936 912 161 108 - 7 -1 18	Lerp (Rotator)	
-node 1696 912 184 60 - 7 -1 18	Get Start Rotation	
-node 1712 992 176 60 - 7 -1 18	Get Open Rotation	
-node 2480 1088 126 114 - 7 -1 18	Save Door	
-node 2256 1152 168 60 - 7 -1 18	Get Save Manager	
-node 240 1456 136 90 - 7 -1 18	Print String	
-node 1984 1088 224 114 - 7 -1 18	Set Render Custom Depth	
+node 1712 768 189 114 s 7 -1 18	Door Timeline	
+node 2496 848 208 114 - 7 -1 18	Set Relative Rotation	
+node 2304 912 144 60 - 7 -1 18	Get Door Mesh	
+node 2288 992 161 108 - 7 -1 18	Lerp (Rotator)	
+node 2048 992 184 60 - 7 -1 18	Get Start Rotation	
+node 2064 1072 176 60 - 7 -1 18	Get Open Rotation	
+node 2544 1216 126 114 - 7 -1 18	Save Door	
+node 2320 1280 168 60 - 7 -1 18	Get Save Manager	
+node 240 1584 136 90 - 7 -1 18	Print String	
+node 2048 1216 224 114 - 7 -1 18	Set Render Custom Depth	
 node 192 88 728 292 co 7 -1 40	Event BeginPlay	
-node 192 456 2462 804 co 7 -1 40	InputAction Interact	
-node 192 1336 232 258 co 7 -1 28	Never runs	
+node 192 456 2590 932 co 7 -1 40	InputAction Interact	
+node 192 1464 232 258 co 7 -1 28	Never runs	
+node 2018 758 716 404 co 7 -1 26	Update	
 node 820 300 175 90 - 7 -1 18	Branch	
 node 650 356 152 60 - 7 -1 18	Get Starts Open	
 node 1010 220 128 90 - 7 -1 18	Set Is Open	set Is Open
@@ -97,23 +98,23 @@ pin 23 x 46
 pin 23 - 70	Target
 pin 23 - 94	Value
 pin 23 ox 46	
-pin 27 x 46	
-pin 27 - 70	Condition
-pin 27 ox 46	True
-pin 27 ox 70	False
-pin 28 o 40	Starts Open
-pin 29 x 46	
-pin 29 - 70	Value
-pin 29 ox 46	
-pin 29 o 70	Out
+pin 28 x 46	
+pin 28 - 70	Condition
+pin 28 ox 46	True
+pin 28 ox 70	False
+pin 29 o 40	Starts Open
 pin 30 x 46	
-pin 30 - 70	Target
-pin 30 - 94	New Rotation
+pin 30 - 70	Value
 pin 30 ox 46	
-pin 31 o 40	Door Mesh
-pin 32 x 46	
-pin 32 - 70	In String
-pin 32 ox 46	
+pin 30 o 70	Out
+pin 31 x 46	
+pin 31 - 70	Target
+pin 31 - 94	New Rotation
+pin 31 ox 46	
+pin 32 o 40	Door Mesh
+pin 33 x 46	
+pin 33 - 70	In String
+pin 33 ox 46	
 wire 0 6
 wire 1 11
 wire 13 16

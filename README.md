@@ -27,7 +27,7 @@
 | | |
 |---|---|
 | **Places nodes** | Execution runs left to right in straight rows. Values stand under the step that reads them. Nothing overlaps. |
-| **Draws titled boxes** | One per event ("On start", "Every frame", "Player input"), one per output of a Sequence or Switch, a red one for nodes that never run. |
+| **Draws titled boxes** | One per event ("On start", "Every frame", "Player input"), one per output of a Sequence, a Switch or a Timeline, a red one for nodes that never run. |
 | **Knows more than Blueprints** | Materials, animation graphs, Niagara scripts and Sound Cues are read from their result and laid out in columns. [How](docs/HOW_IT_WORKS.md#graphs-without-an-execution-line) |
 | **Leads wires round nodes** | A wire that would run behind a node takes a free lane. Lanes are only drawn: nothing is added to your Blueprint. For colleagues without the plugin the same can be done with [real reroute nodes](docs/HOW_IT_WORKS.md#reroute-points-instead-of-lanes). |
 | **Keeps up while you work** | Switch it on, and every new wire tidies the event it belongs to. What is in the way makes room, the rest stays put. [How](docs/HOW_IT_WORKS.md#one-event-at-a-time) |
@@ -118,8 +118,8 @@ The engine alone, one thread, laptop with a Ryzen 7 250, 759 graphs of a private
 | | Before | After |
 |---|---|---|
 | Overlapping pairs of nodes | 2,242 | **0** |
-| Wires hidden behind nodes | 12,876 | **379** |
-| Crossings | 116,585 | **31,219** |
+| Wires hidden behind nodes | 12,876 | **378** |
+| Crossings | 116,585 | **31,181** |
 | Average score | 68 | **98** |
 
 About 5 seconds for all of them, about 1 second for the largest (1,322 nodes). Laying out one event again, as it happens while you work, takes 0.2 ms on average and 7 ms at most. `unspaghetti_tool` measures any graph you export from the menu.

@@ -26,7 +26,7 @@ The graph is copied into plain data: nodes with their size, pins with their heig
 
 - The first output of a step continues on the **same row**, pin to pin, so the white line is straight.
 - Other outputs start a new row **below**, as close as they fit without touching anything.
-- Outputs of a Sequence, a Switch or an input event are stacked **like a list**.
+- Outputs of a Sequence, a Switch or an input event are stacked **like a list**. So are those of a Timeline ("Update", "Finished") and of nodes that report back later ("On Completed", "On Interrupted"), as soon as two of them are in use.
 - Values stand to the left of their reader, **below the white line**.
 - Rows longer than 6,400 units continue on the next line, but only at a place where no wire would be torn.
 - Everything lands on the 16-unit grid of the editor.
@@ -36,7 +36,7 @@ The graph is copied into plain data: nodes with their size, pins with their heig
 ![With titled boxes](steps/2-boxes.svg)
 
 - Every event gets a box with a title in plain words. A custom event also says who calls it.
-- Large outputs of a Sequence or Switch get a smaller box inside, titled with the first few things they do.
+- Large outputs of such a list get a smaller box inside, titled with the first few things they do.
 - The blocks are filled into columns, as many as give the best shape for a screen. The first event stays where it was, so your view does not jump.
 - **Your own comment boxes** are fitted round the same nodes again, smallest first, text unchanged. If no clean rectangle exists that holds all of them, the box takes as many neighbouring steps as it can. If there is no room at all, it moves to a row of notes above the graph.
 - A box with `[Lock]` in its text moves as one piece with everything inside.

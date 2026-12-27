@@ -189,7 +189,14 @@ Result tidy(const Graph& g, const Options& o)
 		for (const Section& s : L.sections)
 		{
 			const Point d = shift[size_t(L.blockOf[size_t(s.splitter)])]; const double y0 = L.blocks[size_t(L.blockOf[size_t(s.splitter)])].r.y0; (void)y0;
-			Rect r = s.r; if (r.x0 - left[s.splitter] < 40) r.x0 = left[s.splitter];
+			// The boxes of one list line up on the left, unless a node stands in between.
+			Rect r = s.r; const double x0 = left[s.splitter];
+			if (r.x0 - x0 < 40 && r.x0 > x0)
+			{
+				const Rect strip{x0 + d.x - 8, r.y0 + d.y - 8, r.x0 + d.x, r.y1 + d.y + 8}; bool free = true;
+				for (int k : member[size_t(L.blockOf[size_t(s.splitter)])]) { const Rect a = at(N(k), out.pos[size_t(k)]); free = free && !(a.x0 < strip.x1 && strip.x0 < a.x1 && a.y0 < strip.y1 && strip.y0 < a.y1); }
+				if (free) r.x0 = x0;
+			}
 			std::vector<int> run; for (int k : s.members) if (!N(k).gist.empty() && L.ownerOf[size_t(k)] == k) run.push_back(k);
 			std::vector<std::string> names; for (int k : L.order) { if (names.size() >= 3) break; if (std::find(run.begin(), run.end(), k) != run.end() && std::find(names.begin(), names.end(), N(k).gist) == names.end()) names.push_back(N(k).gist); }
 			std::string t = g.pins[size_t(s.pin)].label; if (!names.empty()) t += (t.empty() ? "" : ": ") + join(names, 3);
