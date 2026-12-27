@@ -113,7 +113,7 @@ The engine alone, one thread, laptop with a Ryzen 7 250, 759 graphs of a private
 |---|---|---|
 | Overlapping pairs of nodes | 2,242 | **0** |
 | Wires hidden behind nodes | 12,876 | **379** |
-| Crossings | 116,585 | **31,204** |
+| Crossings | 116,585 | **31,219** |
 | Average score | 68 | **98** |
 
 About 5 seconds for all of them, about 1 second for the largest (1,322 nodes). Laying out one event again, as it happens while you work, takes 0.2 ms on average and 7 ms at most. `unspaghetti_tool` measures any graph you export from the menu.

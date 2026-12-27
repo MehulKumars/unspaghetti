@@ -24,10 +24,10 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 | | Before | After | What is left |
 |---|---|---|---|
 | Wires hidden behind nodes | 12,876 | 379 | about 1 in 80, nearly all in very dense graphs |
-| Crossings | 116,585 | 31,204 | a value that many steps read still crosses a lot |
+| Crossings | 116,585 | 31,219 | a value that many steps read still crosses a lot |
 | Overlapping nodes | 2,242 | 0 | only inside `[Lock]` boxes, which are left alone |
 
-- **A second tidy can move nodes.** In 3 of the 759 graphs, 81 nodes in total.
+- **A second tidy can move nodes.** In 1 of the 759 graphs, 41 of its 791 nodes: a hand-made box round events of different kinds had to let go of some of them, and only the second tidy knows that.
 - **30 of 221 hand-made boxes** no longer hold all of their nodes, because the nodes ended up in different places.
 - **Very large graphs take a moment.** 1,322 nodes: about 1 second. A random graph with 1,842 nodes and 2,783 wires: 2.7 seconds, and 595 of its wires stayed hidden.
 
@@ -69,5 +69,4 @@ If you need MetaSound or PCG, or want to build nodes by keyboard, one of the oth
 1. Run it in the editor: tidy, undo, logic check, bytecode, lanes, old layouts. On copies first, then on a whole project.
 2. Real screenshots, and a download that needs no compiler.
 3. UE 5.6, 5.7 and 5.8, then the older versions.
-4. The three graphs that move on a second tidy.
-5. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.
+4. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.
