@@ -1,4 +1,5 @@
 #include "GraphReader.h"
+#include "GraphKinds.h"
 
 #include "EdGraphNode_Comment.h"
 #include "EdGraphSchema_K2.h"
@@ -31,6 +32,8 @@ bool HasClass(const UObject* Object, const TCHAR* Name)
 	return false;
 }
 
+bool IsReroute(const UEdGraphNode* Node) { return Node->IsA<UK2Node_Knot>() || HasClass(Node, TEXT("GraphNode_Knot")) || HasClass(Node, TEXT("NodeReroute")); }
+
 bool IsExec(const UEdGraphPin* Pin) { return Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_Exec; }
 
 /** Everything that changes how big a node is drawn. */
@@ -58,7 +61,7 @@ FNodeSize Estimate(const UEdGraphNode* Node)
 		const int32 L = P->GetDisplayName().ToString().Len(); bExec |= IsExec(P); if (P->Direction == EGPD_Input) { ++In; WideIn = FMath::Max(WideIn, L); bValue |= !P->LinkedTo.Num() && !P->DefaultValue.IsEmpty(); } else { ++Out; WideOut = FMath::Max(WideOut, L); }
 	}
 	const bool bSmall = !bExec && In == 0 && Out <= 1; float Top = 44;
-	if (Node->IsA<UK2Node_Knot>()) { S.Width = 42; S.Height = 24; Top = 12; }
+	if (IsReroute(Node)) { S.Width = 42; S.Height = 24; Top = 12; }
 	else if (bSmall) { S.Width = 48 + 8 * Title; S.Height = 36; Top = 18; }
 	else { S.Width = FMath::Clamp<float>(FMath::Max(56 + 8.5f * Title, 72 + 7.5f * (WideIn + WideOut) + (bValue ? 70 : 0)), 130, 560); S.Height = 42 + 26 * FMath::Max3(In, Out, 1); }
 	int32 I = 0, O = 0; for (const UEdGraphPin* P : Node->Pins) if (!P->bHidden) { int32& N = P->Direction == EGPD_Input ? I : O; S.Pins.Emplace(P->PinId, Top + 26 * N++); }
@@ -127,8 +130,7 @@ FString EventTitle(const UEdGraphNode* Node, unspaghetti::Rank R)
 
 bool Supports(const UEdGraph* Graph)
 {
-	if (!Graph || !Graph->GetSchema()) return false;
-	const UEdGraphSchema* Schema = Graph->GetSchema(); return Schema->IsA<UEdGraphSchema_K2>() && !HasClass(Schema, TEXT("AnimationGraphSchema"));
+	return KindOf(Graph) != EGraphKind::None;
 }
 
 unspaghetti::Options ToOptions(const UUnspaghettiSettings& S)
@@ -160,10 +162,10 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bTitles)
 		unspaghetti::Node N; N.x = Node->NodePosX; N.y = Node->NodePosY; float Above = 0; const UEdGraphNode_Comment* Box = Cast<UEdGraphNode_Comment>(Node);
 		if (Box)
 		{
-			N.comment = true; N.ours = IsOurBox(Node); N.w = FMath::Max(Box->NodeWidth, 60); N.h = FMath::Max(Box->NodeHeight, 40); N.font = Box->FontSize; N.title = Text(Box->NodeComment); N.locked = !LockWord.IsEmpty() && Box->NodeComment.Contains(LockWord);
+			N.comment = true; N.ours = IsOurBox(Node); N.w = FMath::Max(Box->NodeWidth, 60); N.h = FMath::Max(Box->NodeHeight, 40); N.font = Box->GetFontSize(); N.title = Text(Box->NodeComment); N.locked = !LockWord.IsEmpty() && Box->NodeComment.Contains(LockWord);
 			C.Core.addNode(N); C.Nodes.Add(Node); C.Above.Add(0); continue;
 		}
-		const FNodeSize& Size = FNodeSizes::Get().Find(Node); Above = Size.Above; N.y -= Above; N.w = Size.Width; N.h = Size.Height + Above; N.reroute = Node->IsA<UK2Node_Knot>();
+		const FNodeSize& Size = FNodeSizes::Get().Find(Node); Above = Size.Above; N.y -= Above; N.w = Size.Width; N.h = Size.Height + Above; N.reroute = IsReroute(Node);
 		const UK2Node_Tunnel* Tunnel = ExactCast<UK2Node_Tunnel>(Node); N.entry = Node->IsA<UK2Node_FunctionEntry>() || (Tunnel && Tunnel->bCanHaveOutputs); N.rank = RankOf(Node);
 		N.event = !N.entry && (Node->IsA<UK2Node_Event>() || N.rank == unspaghetti::Rank::Input || N.rank == unspaghetti::Rank::Bound); if (Tunnel && !N.entry) N.rank = unspaghetti::Rank::Other;
 		N.splitter = Node->IsA<UK2Node_ExecutionSequence>() || Node->IsA<UK2Node_Switch>() || N.rank == unspaghetti::Rank::Input;
@@ -181,6 +183,10 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bTitles)
 			C.Core.pins[I].hidden = !bShown || P.Value->PinName == TEXT("OutputDelegate"); C.Pins.Add(P.Value); PinAt.Add(P.Value, I);
 		}
 	}
+	// Without an execution line the graph is read from its outputs: a material, an animation pose, a sound, a calculation.
+	C.Core.flow = true; for (const unspaghetti::Node& N : C.Core.nodes) if (N.event || N.entry) C.Core.flow = false;
+	for (const unspaghetti::Pin& P : C.Core.pins) if (P.exec) C.Core.flow = false;
+	if (C.Core.flow && KindOf(Graph) != EGraphKind::Blueprint) for (int32 I = 0; I < C.Nodes.Num(); ++I) if (!C.Core.nodes[I].comment) C.Core.nodes[I].entry = IsOutput(C.Nodes[I]);
 	for (int32 I = 0; I < C.Pins.Num(); ++I) if (C.Pins[I]->Direction == EGPD_Output) for (const UEdGraphPin* To : C.Pins[I]->LinkedTo) if (const int32* At = PinAt.Find(To)) C.Core.addWire(I, *At);
 	if (bTitles) for (int32 I = 0; I < C.Nodes.Num(); ++I) if (const UK2Node_CallFunction* Call = Cast<UK2Node_CallFunction>(C.Nodes[I])) if (Call->FunctionReference.IsSelfContext()) if (const int32* At = EventAt.Find(Call->FunctionReference.GetMemberName())) C.Core.nodes[I].calls = *At;
 	return C;
@@ -188,7 +194,7 @@ FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only, bool bTitles)
 
 FString ToText(const FGraphCopy& Copy, bool bNames)
 {
-	FString T = TEXT("graph\n"); auto Name = [bNames](const std::string& S, const TCHAR* Instead, int32 I) { return bNames ? FString(UTF8_TO_TCHAR(S.c_str())).Replace(TEXT("\t"), TEXT(" ")).Replace(TEXT("\r"), TEXT("")).Replace(TEXT("\n"), TEXT(" ")) : S.empty() ? FString() : FString::Printf(TEXT("%s %d"), Instead, I); };
+	FString T = Copy.Core.flow ? TEXT("graph flow\n") : TEXT("graph\n"); auto Name = [bNames](const std::string& S, const TCHAR* Instead, int32 I) { return bNames ? FString(UTF8_TO_TCHAR(S.c_str())).Replace(TEXT("\t"), TEXT(" ")).Replace(TEXT("\r"), TEXT("")).Replace(TEXT("\n"), TEXT(" ")) : S.empty() ? FString() : FString::Printf(TEXT("%s %d"), Instead, I); };
 	int32 I = 0;
 	for (const unspaghetti::Node& N : Copy.Core.nodes)
 	{

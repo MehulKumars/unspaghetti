@@ -28,6 +28,7 @@
 |---|---|
 | **Places nodes** | Execution runs left to right in straight rows. Values stand under the step that reads them. Nothing overlaps. |
 | **Draws titled boxes** | One per event ("On start", "Every frame", "Player input"), one per output of a Sequence or Switch, a red one for nodes that never run. |
+| **Knows more than Blueprints** | Materials, animation graphs, Niagara scripts and Sound Cues are read from their result and laid out in columns. [How](docs/HOW_IT_WORKS.md#graphs-without-an-execution-line) |
 | **Leads wires round nodes** | A wire that would run behind a node takes a free lane. Lanes are only drawn: nothing is added to your Blueprint. |
 | **Shows what belongs together** | Select a node: its wires stand out, all others fade. The outline lists every event, one click takes you there. |
 | **Respects your work** | Your comment boxes are fitted round their nodes again, text unchanged. Write `[Lock]` in one and its content stays as it is. |
@@ -62,7 +63,7 @@ It is an editor plugin. Nothing of it ends up in your packaged game.
 
 ## Use
 
-Open a Blueprint and press **Unspaghetti** in the toolbar. The arrow beside it opens the menu.
+Open a Blueprint, a material, a Niagara script or a Sound Cue and press **Unspaghetti** in the toolbar. The arrow beside it opens the menu.
 
 | Action | Where |
 |---|---|
@@ -70,7 +71,7 @@ Open a Blueprint and press **Unspaghetti** in the toolbar. The arrow beside it o
 | Tidy the selected nodes, leave the rest | **Ctrl+Alt+Shift+T** |
 | Wires on lanes, on or off | **Ctrl+Alt+L** |
 | Tidy one event with everything connected to it | menu, or right-click a node |
-| Tidy the whole Blueprint | menu |
+| Tidy the whole Blueprint, all graphs | menu |
 | Check the score, change nothing | menu |
 | Outline of all events and sections | menu |
 | Put the old layout back | menu |
@@ -116,7 +117,7 @@ About 5 seconds for all of them, about 1 second for the largest (1,322 nodes). `
 
 ## Where it falls short
 
-No ready-made download yet, Blueprints only, some wires stay hidden in very dense graphs, and lanes are visible only to people who have the plugin. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
+No ready-made download yet, no MetaSound or PCG, some wires stay hidden in very dense graphs, and lanes are visible only to people who have the plugin. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
 
 ## Help
 

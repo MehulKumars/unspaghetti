@@ -3,11 +3,15 @@
 #include "Async/Async.h"
 #include "BlueprintConnectionDrawingPolicy.h"
 #include "EdGraphNode_Comment.h"
+#include "EdGraphSchema_K2.h"
 #include "Editor.h"
 #include "GraphEditor.h"
 #include "GraphEditorSettings.h"
+#include "GraphKinds.h"
 #include "GraphReader.h"
+#include "Kismet2/BlueprintEditorUtils.h"
 #include "Misc/App.h"
+#include "NodeFactory.h"
 #include "Rendering/DrawElements.h"
 #include "SGraphNode.h"
 #include "SGraphPanel.h"
@@ -49,10 +53,43 @@ void Round(const std::vector<unspaghetti::Point>& P, double Radius, TArray<FVect
 	Add(P.back().x, P.back().y);
 }
 
-class FWires : public FKismetConnectionDrawingPolicy
+/** Set while the engine is asked how it would draw a graph without this plugin. */
+bool bAskingEngine = false;
+
+/** The wires of any other editor. Colour and thickness come from the object that the editor itself would have used. */
+class FBorrowedPolicy : public FConnectionDrawingPolicy
 {
 public:
-	FWires(int32 BackLayer, int32 FrontLayer, float Zoom, const FSlateRect& Clip, FSlateWindowElementList& Elements, UEdGraph* Graph) : FKismetConnectionDrawingPolicy(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph) {}
+	FBorrowedPolicy(int32 BackLayer, int32 FrontLayer, float Zoom, const FSlateRect& Clip, FSlateWindowElementList& Elements, UEdGraph* Graph) : FConnectionDrawingPolicy(BackLayer, FrontLayer, Zoom, Clip, Elements), GraphObj(Graph)
+	{
+		{ const TGuardValue<bool> Guard(bAskingEngine, true); Own.Reset(FNodeFactory::CreateConnectionPolicy(Graph->GetSchema(), BackLayer, FrontLayer, Zoom, Clip, Elements, Graph)); }
+		if (!Own.IsValid()) return;
+		ArrowImage = Of(&FBorrowedPolicy::ArrowImage); MidpointImage = Of(&FBorrowedPolicy::MidpointImage); HoverDeemphasisDarkFraction = Of(&FBorrowedPolicy::HoverDeemphasisDarkFraction); ArrowRadius = Own->ArrowRadius; MidpointRadius = Own->MidpointRadius;
+	}
+
+	virtual void Draw(TMap<TSharedRef<SWidget>, FArrangedWidget>& Pins, FArrangedChildren& Nodes) override
+	{
+		if (Own.IsValid()) { Of(&FBorrowedPolicy::HoveredPins) = HoveredPins; Of(&FBorrowedPolicy::LastHoverTimeEvent) = LastHoverTimeEvent; Of(&FBorrowedPolicy::PinGeometries) = &Pins; (Own.Get()->*&FBorrowedPolicy::BuildPinToPinWidgetMap)(Pins); }
+		FConnectionDrawingPolicy::Draw(Pins, Nodes);
+	}
+	virtual void DetermineWiringStyle(UEdGraphPin* Out, UEdGraphPin* In, FConnectionParams& Params) override { if (Own.IsValid()) Own->DetermineWiringStyle(Out, In, Params); else FConnectionDrawingPolicy::DetermineWiringStyle(Out, In, Params); }
+	virtual TSharedPtr<IToolTip> GetConnectionToolTip(const SGraphPanel& Panel, const FGraphSplineOverlapResult& Overlap) const override { return Own.IsValid() ? Own->GetConnectionToolTip(Panel, Overlap) : FConnectionDrawingPolicy::GetConnectionToolTip(Panel, Overlap); }
+
+protected:
+	UEdGraph* GraphObj;
+
+private:
+	TUniquePtr<FConnectionDrawingPolicy> Own;
+	template <typename T> T& Of(T FConnectionDrawingPolicy::* Member) { return Own.Get()->*Member; }
+};
+
+/** Draws the wires that have a lane, and leaves all others to the policy it is built on. */
+template <class Super>
+class TWires : public Super
+{
+	using Super::GraphObj; using Super::ZoomFactor; using Super::ClippingRect; using Super::DrawElementsList; using Super::Settings; using Super::SplineOverlapResult; using Super::BubbleImage; using Super::ArrowImage; using Super::ArrowRadius;
+public:
+	TWires(int32 BackLayer, int32 FrontLayer, float Zoom, const FSlateRect& Clip, FSlateWindowElementList& Elements, UEdGraph* Graph) : Super(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph) {}
 
 	virtual void Draw(TMap<TSharedRef<SWidget>, FArrangedWidget>& Pins, FArrangedChildren& Nodes) override
 	{
@@ -65,25 +102,25 @@ public:
 			if (S.Lanes != EUnspaghettiLanes::Off) Lanes = FLaneKeeper::Get().Find(GraphObj);
 			if (S.bFollowSelection) { Faded = S.FadedWires; for (UObject* O : Editor->GetSelectedNodes()) if (UEdGraphNode* Node = Cast<UEdGraphNode>(O)) if (!Node->IsA<UEdGraphNode_Comment>()) Followed.Add(Node); }
 		}
-		FKismetConnectionDrawingPolicy::Draw(Pins, Nodes);
+		Super::Draw(Pins, Nodes);
 	}
 
 	virtual void DetermineWiringStyle(UEdGraphPin* Out, UEdGraphPin* In, FConnectionParams& Params) override
 	{
-		FKismetConnectionDrawingPolicy::DetermineWiringStyle(Out, In, Params); if (!Followed.Num() || !Out || !In || Params.bDrawBubbles) return;
+		Super::DetermineWiringStyle(Out, In, Params); if (!Followed.Num() || !Out || !In || Params.bDrawBubbles) return;
 		if (Followed.Contains(Out->GetOwningNodeUnchecked()) || Followed.Contains(In->GetOwningNodeUnchecked())) Params.WireThickness *= 1.6f; else Params.WireColor.A *= Faded;
 	}
 
 	/** The end points of a wire say nothing about where its lane runs, so the lane itself decides (see DrawConnection). */
-	virtual bool IsConnectionCulled(const FArrangedWidget& Start, const FArrangedWidget& End) const override { return Lanes.IsValid() && Lanes->Lanes.Num() ? false : FKismetConnectionDrawingPolicy::IsConnectionCulled(Start, End); }
+	virtual bool IsConnectionCulled(const FArrangedWidget& Start, const FArrangedWidget& End) const override { return Lanes.IsValid() && Lanes->Lanes.Num() ? false : Super::IsConnectionCulled(Start, End); }
 
 	virtual void DrawConnection(int32 Layer, const FWirePoint& Start, const FWirePoint& End, const FConnectionParams& Params) override
 	{
 		const FLane* Lane = Lanes.IsValid() && Params.AssociatedPin1 && Params.AssociatedPin2 ? Lanes->Lanes.Find({Params.AssociatedPin1, Params.AssociatedPin2}) : nullptr;
-		if (!Lane) { if (InView(FBox2f(FVector2f(FMath::Min(Start.X, End.X), FMath::Min(Start.Y, End.Y)), FVector2f(FMath::Max(Start.X, End.X), FMath::Max(Start.Y, End.Y))), 420 * ZoomFactor)) FKismetConnectionDrawingPolicy::DrawConnection(Layer, Start, End, Params); return; }
+		if (!Lane) { if (InView(FBox2f(FVector2f(FMath::Min(Start.X, End.X), FMath::Min(Start.Y, End.Y)), FVector2f(FMath::Max(Start.X, End.X), FMath::Max(Start.Y, End.Y))), 420 * ZoomFactor)) Super::DrawConnection(Layer, Start, End, Params); return; }
 		const FVector2f A(Start), B(End), From = OnScreen(Lane->Line[0]), To = OnScreen(Lane->Line.Last());
 		// A node that is being dragged is not where its lane begins: the plain curve until the new lane is ready.
-		const bool bStart = Fits(A, From), bEnd = Fits(B, To); if ((!bStart && !Away(Params.AssociatedPin1, A)) || (!bEnd && !Away(Params.AssociatedPin2, B))) { FKismetConnectionDrawingPolicy::DrawConnection(Layer, Start, End, Params); return; }
+		const bool bStart = Fits(A, From), bEnd = Fits(B, To); if ((!bStart && !Away(Params.AssociatedPin1, A)) || (!bEnd && !Away(Params.AssociatedPin2, B))) { Super::DrawConnection(Layer, Start, End, Params); return; }
 		if (!InView(FBox2f(OnScreen(Lane->Bounds.Min), OnScreen(Lane->Bounds.Max)), 8)) return;
 		TArray<FVector2f> P; P.Reserve(Lane->Line.Num()); for (const FVector2f& Q : Lane->Line) P.Add(OnScreen(Q));
 		// The first and last stretch are exactly level with the pin as it is drawn.
@@ -110,9 +147,9 @@ private:
 	{
 		if (!Settings->bTreatSplinesLikePins) return;
 #if UE_VERSION_OLDER_THAN(5, 8, 0)
-		const FVector2f Mouse(LocalMousePosition);
+		const FVector2f Mouse(this->LocalMousePosition);
 #else
-		const FVector2f Mouse = AbsoluteMousePosition;
+		const FVector2f Mouse = this->AbsoluteMousePosition;
 #endif
 		const float Near = FMath::Square(Settings->SplineHoverTolerance + Params.WireThickness * 0.5f), Close = FMath::Square(FMath::Sqrt(Near) + Settings->SplineCloseTolerance); float Best = FLT_MAX; FVector2f At = Mouse;
 		for (int32 I = 0; I + 1 < P.Num(); ++I)
@@ -134,8 +171,12 @@ private:
 
 FConnectionDrawingPolicy* FWireFactory::CreateConnectionPolicy(const UEdGraphSchema* Schema, int32 BackLayer, int32 FrontLayer, float Zoom, const FSlateRect& Clip, FSlateWindowElementList& Elements, UEdGraph* Graph) const
 {
-	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if ((S.Lanes == EUnspaghettiLanes::Off && !S.bFollowSelection) || !Supports(Graph) || Graph->GetSchema() != Schema) return nullptr;
-	return new FWires(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph);
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (bAskingEngine || (S.Lanes == EUnspaghettiLanes::Off && !S.bFollowSelection) || !DrawsLanes(Graph) || Graph->GetSchema() != Schema) return nullptr;
+	const EGraphKind Kind = KindOf(Graph); if (Kind == EGraphKind::Blueprint) return new TWires<FKismetConnectionDrawingPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph);
+	if (!S.bLanesInOtherGraphs) return nullptr;
+	// While an animation runs, its own editor shows the weight of every pose on the wires. That is worth more than a lane.
+	if (Kind == EGraphKind::Animation) if (const UBlueprint* Blueprint = FBlueprintEditorUtils::FindBlueprintForGraph(Graph)) if (Blueprint->GetObjectBeingDebugged()) return nullptr;
+	return new TWires<FBorrowedPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph);
 }
 
 FLaneKeeper& FLaneKeeper::Get() { static FLaneKeeper K; return K; }
@@ -187,7 +228,7 @@ static TMap<TPair<const UEdGraphPin*, const UEdGraphPin*>, FLane> Work(const FGr
 
 void FLaneKeeper::Now(UEdGraph* Graph)
 {
-	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (S.Lanes == EUnspaghettiLanes::Off || !Supports(Graph)) return;
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (S.Lanes == EUnspaghettiLanes::Off || !DrawsLanes(Graph)) return;
 	TSharedPtr<FGraphLanes>& L = Graphs.FindOrAdd(Graph); if (!L.IsValid()) L = MakeShared<FGraphLanes>();
 	const uint64 State = StateOf(Graph, Revision); L->LastSeen = FPlatformTime::Seconds(); L->Wanted = State; if (L->Key == State) return;
 	L->Lanes = Work(Copy(Graph, nullptr, false), ToOptions(S), S.CornerRadius); L->Key = State;

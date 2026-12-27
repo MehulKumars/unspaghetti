@@ -12,6 +12,7 @@ Last updated 28 December 2026, version 0.1.0.
 | UE 5.0 to 5.4 and 5.6 to 5.8 | not built |
 | Mac and Linux editors | not built; the engine alone is tested on Linux |
 | Real node sizes | all numbers below use estimated sizes |
+| Materials, animation, Niagara, Sound Cues | the layout is tested on random graphs; **not one real material has been tidied yet** |
 
 Until the third line changes, use it on a copy of a project under version control.
 
@@ -34,6 +35,9 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 - **Lanes need the plugin.** They are drawn, not stored. A colleague without the plugin sees the new positions and boxes, but normal curves. Tools that add reroute nodes do not have this drawback; they change the graph instead.
 - **It does not make a graph smaller.** Nothing is moved into functions, no node is copied or removed. A graph that does too much still does too much.
 - **Titles are simple.** They name the event and the first few steps. They do not explain intent.
+- **Some graphs are refused.** Behavior Trees and state machines, because position or arrangement means something there. MetaSound, PCG and Control Rig, because they store positions in documents of their own.
+- **Niagara and Sound Cues get no lanes.** Their editors draw their own wires, so a long wire can still pass behind a node.
+- **The command line only handles Blueprints.** A material has to be open in its editor.
 - **Only on command.** Nothing moves while you work.
 
 ## What others have and this does not
@@ -43,10 +47,10 @@ Taken from the tools' own pages on 28 December 2026. None of them was run for th
 | | Unspaghetti | [Blueprint Assist](https://blueprintassist.github.io/) | [Graph Tamer](https://forums.unrealengine.com/t/whitetail-studios-graph-tamer-free-graph-organiser-plugin/2860966) | [Flowsmith](https://forums.unrealengine.com/t/pieria-software-flowsmith-blueprint-formatter-auto-layout/2876087) | [Graph Tidy for Vinnie](https://github.com/professor-vincent/graph-tidy-for-vinnie) | [Graph Formatter](https://github.com/howaajin/graphformatter) |
 |---|---|---|---|---|---|---|
 | Ready to install | **no**, compile it | store page | Fab | Fab | yes, for 5.8 | yes, Win64 |
-| Materials | **no** | yes | yes | no | yes | – |
-| Animation graphs | **no** | – | yes | no | yes | – |
-| Niagara | **no** | – | yes | no | no | – |
-| Sound graphs | **no** | Sound Cue | Sound Cue, MetaSound | – | no | – |
+| Materials | yes | yes | yes | no | yes | – |
+| Animation graphs | yes | – | yes | no | yes | – |
+| Niagara | scripts | – | yes | no | no | – |
+| Sound graphs | Sound Cue | Sound Cue | Sound Cue, MetaSound | – | no | – |
 | Formats while you work | **no** | yes | – | on command | on command | – |
 | Creates and connects nodes by keyboard | **no** | yes | – | – | – | – |
 | Checks that the logic is unchanged | yes | – | yes | yes | – | – |
@@ -55,7 +59,7 @@ Taken from the tools' own pages on 28 December 2026. None of them was run for th
 | Command line | yes | – | yes | – | – | – |
 | Source | MIT | – | – | – | MIT | MIT |
 
-If you need materials, Niagara or formatting while you type, one of the others is the better choice today.
+If you need MetaSound, PCG or formatting while you type, one of the others is the better choice today.
 
 ## What comes next
 
@@ -64,4 +68,5 @@ If you need materials, Niagara or formatting while you type, one of the others i
 3. UE 5.6, 5.7 and 5.8, then the older versions.
 4. The three graphs that move on a second tidy.
 5. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.
-6. Materials and animation graphs.
+6. Lanes as real reroute nodes, for teams in which not everybody has the plugin.
+7. Tidying while you work.

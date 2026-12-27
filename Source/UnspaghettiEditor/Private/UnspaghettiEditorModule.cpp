@@ -12,6 +12,7 @@
 #include "Framework/Docking/TabManager.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "GraphEditor.h"
+#include "GraphKinds.h"
 #include "GraphReader.h"
 #include "ISettingsModule.h"
 #include "Kismet2/KismetEditorUtilities.h"
@@ -20,6 +21,7 @@
 #include "SUnspaghettiOutline.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "Tidier.h"
+#include "Toolkits/AssetEditorToolkit.h"
 #include "ToolMenus.h"
 #include "UnspaghettiCommands.h"
 #include "UnspaghettiSettings.h"
@@ -35,7 +37,7 @@ void FUnspaghettiCommands::RegisterCommands()
 {
 	UI_COMMAND(TidyGraph, "Tidy graph", "Tidy the graph that is open. One Ctrl+Z takes it back.", EUserInterfaceActionType::Button, FInputChord(EModifierKey::Control | EModifierKey::Alt, EKeys::T));
 	UI_COMMAND(TidySelection, "Tidy selection", "Tidy only the selected nodes. Everything else stays where it is.", EUserInterfaceActionType::Button, FInputChord(EModifierKey::Control | EModifierKey::Alt | EModifierKey::Shift, EKeys::T));
-	UI_COMMAND(TidyEvent, "Tidy this event", "Tidy everything that is connected to the selected node.", EUserInterfaceActionType::Button, FInputChord());
+	UI_COMMAND(TidyEvent, "Tidy this event", "Tidy everything that is connected to the selected node, for example one event.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(TidyBlueprint, "Tidy whole Blueprint", "Tidy every event graph, function and macro of this Blueprint.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(CheckGraph, "Check graph", "Score the graph from 0 to 100 without changing it.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(RestoreLayout, "Put the old layout back", "Return to the layout from before the last tidy, even days later. Your changes to the logic stay.", EUserInterfaceActionType::Button, FInputChord());
@@ -97,13 +99,22 @@ void TidySome(UEdGraph* Graph, bool bConnected)
 	const FUnspaghettiReport R = Tidy(Graph, &Nodes); Say(R.Message, R.bTidied);
 }
 
-void Bind(const TSharedRef<FUICommandList>& List, const TWeakObjectPtr<UBlueprint>& Blueprint)
+/** Materials, Niagara and sounds have no common way to ask for the open graph: it is the one that was clicked last. */
+bool HasOtherGraph(const UObject* Asset)
 {
-	const FUnspaghettiCommands& C = FUnspaghettiCommands::Get(); auto Graph = [Blueprint] { return FocusedGraphOf(Blueprint.Get()); }; auto Ready = [Graph] { return Supports(Graph()); };
+	for (const UClass* C = Asset ? Asset->GetClass() : nullptr; C; C = C->GetSuperClass()) for (const TCHAR* Name : {TEXT("Material"), TEXT("MaterialFunction"), TEXT("SoundCue"), TEXT("NiagaraScript")}) if (C->GetName() == Name) return true;
+	return false;
+}
+
+/** Without a Blueprint the commands work on the graph that was clicked last. */
+void Bind(const TSharedRef<FUICommandList>& List, UBlueprint* Of)
+{
+	const TWeakObjectPtr<UBlueprint> Blueprint(Of); const bool bOther = !Of;
+	const FUnspaghettiCommands& C = FUnspaghettiCommands::Get(); auto Graph = [Blueprint, bOther]() -> UEdGraph* { return bOther ? FLastGraph::Get().Find() : FocusedGraphOf(Blueprint.Get()); }; auto Ready = [Graph] { return Supports(Graph()); };
 	List->MapAction(C.TidyGraph, FExecuteAction::CreateLambda([Graph] { const FUnspaghettiReport R = Tidy(Graph()); Say(R.Message, R.bTidied); }), FCanExecuteAction::CreateLambda(Ready));
 	List->MapAction(C.TidySelection, FExecuteAction::CreateLambda([Graph] { TidySome(Graph(), false); }), FCanExecuteAction::CreateLambda(Ready));
 	List->MapAction(C.TidyEvent, FExecuteAction::CreateLambda([Graph] { TidySome(Graph(), true); }), FCanExecuteAction::CreateLambda(Ready));
-	List->MapAction(C.TidyBlueprint, FExecuteAction::CreateLambda([Blueprint]
+	if (!bOther) List->MapAction(C.TidyBlueprint, FExecuteAction::CreateLambda([Blueprint]
 	{
 		int32 Done = 0, Nodes = 0, Before = 0, After = 0; float Seconds = 0; FString Trouble; const TArray<FUnspaghettiReport> All = TidyAll(Blueprint.Get());
 		for (const FUnspaghettiReport& R : All) { if (!R.bTidied) { Trouble += TEXT("\n") + R.Message; continue; } ++Done; Nodes += R.Nodes; Before += R.HiddenWiresBefore; After += R.HiddenWiresAfter; Seconds += R.Seconds; }
@@ -126,7 +137,7 @@ UBlueprint* BlueprintOf(const FToolMenuContext& Context) { const UBlueprintEdito
 void FillMenu(UToolMenu* Menu)
 {
 	const TSharedRef<FUICommandList> List = MakeShared<FUICommandList>(); Bind(List, BlueprintOf(Menu->Context)); const FUnspaghettiCommands& C = FUnspaghettiCommands::Get();
-	FToolMenuSection& Do = Menu->AddSection("Tidy", LOCTEXT("TidySection", "Tidy")); for (const TSharedPtr<FUICommandInfo>& I : {C.TidyGraph, C.TidySelection, C.TidyEvent, C.TidyBlueprint}) Do.AddMenuEntryWithCommandList(I, List);
+	FToolMenuSection& Do = Menu->AddSection("Tidy", LOCTEXT("TidySection", "Tidy")); for (const TSharedPtr<FUICommandInfo>& I : {C.TidyGraph, C.TidySelection, C.TidyEvent, C.TidyBlueprint}) if (I != C.TidyBlueprint || BlueprintOf(Menu->Context)) Do.AddMenuEntryWithCommandList(I, List);
 	FToolMenuSection& Look = Menu->AddSection("Look", LOCTEXT("LookSection", "Look")); for (const TSharedPtr<FUICommandInfo>& I : {C.CheckGraph, C.OpenOutline, C.ToggleLanes, C.SavePicture, C.ExportGraph}) Look.AddMenuEntryWithCommandList(I, List);
 	FToolMenuSection& Back = Menu->AddSection("Back", LOCTEXT("BackSection", "Undo and options")); Back.AddMenuEntryWithCommandList(C.RestoreLayout, List);
 	Back.AddMenuEntry("Options", LOCTEXT("Options", "Options..."), LOCTEXT("OptionsTip", "Spacing, boxes, colours, wires, safety."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([] { FModuleManager::LoadModuleChecked<ISettingsModule>("Settings").ShowViewer("Editor", "Plugins", GetDefault<UUnspaghettiSettings>()->GetSectionName()); })));
@@ -138,20 +149,26 @@ public:
 	virtual void StartupModule() override
 	{
 		if (IsRunningCommandlet() || !GIsEditor) return;
-		FUnspaghettiCommands::Register(); Wires = MakeShared<FWireFactory>(); FEdGraphUtilities::RegisterVisualPinConnectionFactory(Wires);
+		FUnspaghettiCommands::Register(); FLastGraph::Get().Start();
+		// The first factory that answers wins. Plugins start before the engine loads its animation, material and sound editors, so this one is asked
+		// before theirs and can build the lanes on top of what they draw. That is why the module has to stay in the Default loading phase.
+		Wires = MakeShared<FWireFactory>(); FEdGraphUtilities::RegisterVisualPinConnectionFactory(Wires);
 		FGlobalTabmanager::Get()->RegisterNomadTabSpawner(OutlineTab, FOnSpawnTab::CreateLambda([](const FSpawnTabArgs&) { return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SUnspaghettiOutline)]; })).SetDisplayName(LOCTEXT("OutlineTab", "Unspaghetti Outline")).SetMenuType(ETabSpawnerMenuType::Hidden);
 		UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FUnspaghettiEditorModule::AddMenus));
 		// Shortcuts work wherever a Blueprint editor has the focus.
 		FAssetEditorExtender Extender = FAssetEditorExtender::CreateLambda([](const TSharedRef<FUICommandList> List, const TArray<UObject*> Objects) { for (UObject* O : Objects) if (UBlueprint* Blueprint = Cast<UBlueprint>(O)) { Bind(List, Blueprint); break; } return MakeShared<FExtender>(); });
 		ExtenderHandle = Extender.GetHandle(); FModuleManager::LoadModuleChecked<FBlueprintEditorModule>("Kismet").GetMenuExtensibilityManager()->GetExtenderDelegates().Add(MoveTemp(Extender));
+		FAssetEditorExtender Others = FAssetEditorExtender::CreateLambda([](const TSharedRef<FUICommandList> List, const TArray<UObject*> Objects) { for (const UObject* O : Objects) if (HasOtherGraph(O)) { Bind(List, nullptr); break; } return MakeShared<FExtender>(); });
+		OthersHandle = Others.GetHandle(); FAssetEditorToolkit::GetSharedMenuExtensibilityManager()->GetExtenderDelegates().Add(MoveTemp(Others));
 	}
 
 	virtual void ShutdownModule() override
 	{
 		if (!Wires.IsValid()) return;
-		FLaneKeeper::Get().Stop(); FEdGraphUtilities::UnregisterVisualPinConnectionFactory(Wires); Wires.Reset(); UToolMenus::UnRegisterStartupCallback(this); UToolMenus::UnregisterOwner(this);
+		FLaneKeeper::Get().Stop(); FLastGraph::Get().Stop(); FEdGraphUtilities::UnregisterVisualPinConnectionFactory(Wires); Wires.Reset(); UToolMenus::UnRegisterStartupCallback(this); UToolMenus::UnregisterOwner(this);
 		if (FSlateApplication::IsInitialized()) FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(OutlineTab);
 		if (FBlueprintEditorModule* Kismet = FModuleManager::GetModulePtr<FBlueprintEditorModule>("Kismet")) if (Kismet->GetMenuExtensibilityManager().IsValid()) Kismet->GetMenuExtensibilityManager()->GetExtenderDelegates().RemoveAll([this](const FAssetEditorExtender& E) { return E.GetHandle() == ExtenderHandle; });
+		if (const TSharedPtr<FExtensibilityManager> Shared = FAssetEditorToolkit::GetSharedMenuExtensibilityManager()) Shared->GetExtenderDelegates().RemoveAll([this](const FAssetEditorExtender& E) { return E.GetHandle() == OthersHandle; });
 		FUnspaghettiCommands::Unregister();
 	}
 
@@ -159,23 +176,24 @@ private:
 	void AddMenus()
 	{
 		const FToolMenuOwnerScoped Owner(this);
-		for (const TCHAR* Name : {TEXT("AssetEditor.BlueprintEditor.ToolBar"), TEXT("AssetEditor.WidgetBlueprintEditor.ToolBar"), TEXT("AssetEditor.AnimationBlueprintEditor.ToolBar")})
+		for (const TCHAR* Name : {TEXT("AssetEditor.BlueprintEditor.ToolBar"), TEXT("AssetEditor.WidgetBlueprintEditor.ToolBar"), TEXT("AssetEditor.AnimationBlueprintEditor.ToolBar"), TEXT("AssetEditor.MaterialEditor.ToolBar"), TEXT("AssetEditor.SoundCueEditor.ToolBar"), TEXT("AssetEditor.NiagaraScriptEditor.ToolBar")})
 		{
 			FToolMenuSection& Section = UToolMenus::Get()->ExtendMenu(Name)->FindOrAddSection("Unspaghetti");
-			Section.AddEntry(FToolMenuEntry::InitToolBarButton("UnspaghettiTidy", FToolUIActionChoice(FToolMenuExecuteAction::CreateLambda([](const FToolMenuContext& Context) { const FUnspaghettiReport R = Tidy(FocusedGraphOf(BlueprintOf(Context))); Say(R.Message, R.bTidied); })), LOCTEXT("Tidy", "Unspaghetti"), LOCTEXT("TidyTip", "Tidy the open graph (Ctrl+Alt+T). One Ctrl+Z takes it back."), FSlateIcon(FAppStyle::GetAppStyleSetName(), "GraphEditor.AlignNodesLeft")));
+			Section.AddEntry(FToolMenuEntry::InitToolBarButton("UnspaghettiTidy", FToolUIActionChoice(FToolMenuExecuteAction::CreateLambda([](const FToolMenuContext& Context) { UBlueprint* Blueprint = BlueprintOf(Context); const FUnspaghettiReport R = Tidy(Blueprint ? FocusedGraphOf(Blueprint) : FLastGraph::Get().Find()); Say(R.Message, R.bTidied); })), LOCTEXT("Tidy", "Unspaghetti"), LOCTEXT("TidyTip", "Tidy the open graph (Ctrl+Alt+T). One Ctrl+Z takes it back."), FSlateIcon(FAppStyle::GetAppStyleSetName(), "GraphEditor.AlignNodesLeft")));
 			Section.AddEntry(FToolMenuEntry::InitComboButton("UnspaghettiMore", FUIAction(), FNewToolMenuDelegate::CreateStatic(&FillMenu), LOCTEXT("More", "Unspaghetti options"), LOCTEXT("MoreTip", "Tidy a selection or the whole Blueprint, check, restore, options."), FSlateIcon(), true));
 		}
-		UToolMenus::Get()->ExtendMenu("GraphEditor.GraphNodeContextMenu.K2Node")->FindOrAddSection("Unspaghetti").AddDynamicEntry("Unspaghetti", FNewToolMenuSectionDelegate::CreateLambda([](FToolMenuSection& Section)
+		// Blueprint nodes share a menu of their own, all others only the one of every graph.
+		for (const TCHAR* Name : {TEXT("GraphEditor.GraphNodeContextMenu.K2Node"), TEXT("GraphEditor.GraphContextMenu.Common")}) UToolMenus::Get()->ExtendMenu(Name)->FindOrAddSection("Unspaghetti").AddDynamicEntry("Unspaghetti", FNewToolMenuSectionDelegate::CreateLambda([bBlueprints = FCString::Strstr(Name, TEXT("K2Node")) != nullptr](FToolMenuSection& Section)
 		{
-			const UGraphNodeContextMenuContext* C = Section.FindContext<UGraphNodeContextMenuContext>(); if (!C || !C->Graph || !Supports(C->Graph)) return;
+			const UGraphNodeContextMenuContext* C = Section.FindContext<UGraphNodeContextMenuContext>(); if (!C || !C->Node || !C->Graph || !Supports(C->Graph) || C->Graph->GetSchema()->IsA<UEdGraphSchema_K2>() != bBlueprints) return;
 			const TWeakObjectPtr<UEdGraph> Graph(const_cast<UEdGraph*>(C->Graph.Get()));
 			Section.AddMenuEntry("TidySelection", LOCTEXT("TidySel", "Tidy selection"), LOCTEXT("TidySelTip", "Tidy only the selected nodes."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([Graph] { TidySome(Graph.Get(), false); })));
-			Section.AddMenuEntry("TidyEvent", LOCTEXT("TidyEv", "Tidy this event"), LOCTEXT("TidyEvTip", "Tidy everything connected to this node."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([Graph] { TidySome(Graph.Get(), true); })));
+			Section.AddMenuEntry("TidyEvent", bBlueprints ? LOCTEXT("TidyEv", "Tidy this event") : LOCTEXT("TidyAllOf", "Tidy everything connected"), LOCTEXT("TidyEvTip", "Tidy everything connected to this node."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([Graph] { TidySome(Graph.Get(), true); })));
 		}));
 	}
 
 	TSharedPtr<FWireFactory> Wires;
-	FDelegateHandle ExtenderHandle;
+	FDelegateHandle ExtenderHandle, OthersHandle;
 };
 }
 

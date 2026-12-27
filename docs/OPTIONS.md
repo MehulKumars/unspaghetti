@@ -31,6 +31,7 @@ Editor Preferences > Plugins > Unspaghetti. They are stored for you, not in the 
 |---|---|---|
 | Lanes | Straight | Off = the editor's curves; Curved = curves that bend round nodes; Straight = level and upright lines with round corners |
 | Every Wire Straight | off | straight lanes for all wires, not only for those that need one |
+| Lanes In Other Graphs | on | lanes in materials and animation graphs too |
 | Lane Gap | 14 | distance between two lanes |
 | Corner Radius | 8 | |
 | Follow Selection | on | the wires of the selected node stand out, the others fade |
@@ -67,11 +68,12 @@ The exit code is 1 when a check failed.
 | Function | What it does |
 |---|---|
 | `tidy_blueprint(blueprint)` | all graphs, one undo step, one report per graph |
-| `tidy_graph(graph)` | one graph |
+| `tidy_graph(graph)` | one graph of any supported kind |
 | `tidy_nodes(graph, nodes)` | only these nodes |
 | `check_graph(graph)` | what a tidy would do, without doing it |
 | `restore_layout(graph)` | the layout from before the last tidy |
 | `get_graphs(blueprint)` | the graphs that can be tidied |
+| `get_open_graph()` | the graph that was clicked last, in any editor: the only way to reach the graph of an open material or Niagara script |
 | `get_program(blueprint)` | compiles and returns the bytecode as text |
 | `save_picture(graph, file, scale)` | the whole graph as PNG or JPG |
 | `export_graph(graph, file, with_names)` | sizes, positions and connections as text, for a bug report |

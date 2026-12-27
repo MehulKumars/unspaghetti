@@ -1,4 +1,5 @@
 // A graph as plain text, so that a test or a bug report can carry one.
+//   graph [flow]                                             flow: no execution line (material, animation, Niagara, sound)
 //   node x y w h flags rank calls font \t title \t gist      flags: c comment, e event, f entry, s splitter, r reroute, l locked, o ours, -
 //   pin node flags y \t label                                flags: o out, x exec, h hidden, -
 //   wire from to
@@ -16,7 +17,7 @@ inline bool readGraph(std::istream& in, unspaghetti::Graph& g)
 		std::vector<std::string> f; { std::stringstream s(line); std::string a; while (std::getline(s, a, '\t')) f.push_back(a); } if (f.empty()) continue;
 		std::stringstream s(f[0]); std::string kind, flags; s >> kind;
 		auto has = [&](char c) { return flags.find(c) != std::string::npos; };
-		if (kind == "graph") { g = unspaghetti::Graph(); }
+		if (kind == "graph") { g = unspaghetti::Graph(); s >> flags; g.flow = flags == "flow"; }
 		else if (kind == "end") return true;
 		else if (kind == "node")
 		{

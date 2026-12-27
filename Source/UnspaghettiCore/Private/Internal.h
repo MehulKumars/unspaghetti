@@ -26,6 +26,12 @@ struct Layout
 
 Layout layoutBlocks(const Graph& g, const Options& o, const std::vector<char>& held);
 
+/** tidy() for graphs without an execution line. */
+Result tidyFlow(const Graph& g, const Options& o);
+
+/** Sizes in reading order -> columns with the best overall shape. wanted 0 = as many as fit best. */
+std::vector<std::vector<int>> packColumns(const std::vector<Point>& size, int wanted);
+
 inline double snapTo(double v, int grid) { return grid > 1 ? std::floor(v / grid + 0.5) * grid : std::floor(v + 0.5); }
 inline bool touch(const Rect& a, const Rect& b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
 inline bool inside(const Rect& a, const Rect& b) { return a.x0 >= b.x0 && a.y0 >= b.y0 && a.x1 <= b.x1 && a.y1 <= b.y1; }
@@ -34,6 +40,9 @@ inline bool cuts(const Rect& a, const Rect& b) { return touch(a, b) && !inside(a
 inline void grow(Rect& a, const Rect& b) { a.x0 = std::min(a.x0, b.x0); a.y0 = std::min(a.y0, b.y0); a.x1 = std::max(a.x1, b.x1); a.y1 = std::max(a.y1, b.y1); }
 inline Rect at(const Node& n, Point p) { return Rect{p.x, p.y, p.x + n.w, p.y + n.h}; }
 inline Rect at(const Node& n) { return Rect{n.x, n.y, n.x + n.w, n.y + n.h}; }
+
+/** Node k lies in the comment box b, judged by its top left corner. */
+inline bool holds(const Node& b, const Node& k) { return b.x - 4 <= k.x && b.y - 4 <= k.y && k.x + std::min(60.0, k.w) <= b.x + b.w + 4 && k.y + std::min(20.0, k.h) <= b.y + b.h + 4; }
 
 inline double gridDown(double v, int grid) { return grid > 1 ? std::floor(v / grid) * grid : std::floor(v); }
 inline double gridUp(double v, int grid) { return grid > 1 ? std::ceil(v / grid) * grid : std::ceil(v); }

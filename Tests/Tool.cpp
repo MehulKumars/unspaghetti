@@ -12,7 +12,7 @@ static void svg(const std::string& path, const Graph& g, const std::vector<Route
 	std::ofstream f(path); Rect b = measure(g, routes, style).bounds; const double p = 60;      // nodes and comment boxes
 	for (const Node& n : g.nodes) if (n.comment && n.w > 0) { b.x0 = std::min(b.x0, n.x); b.y0 = std::min(b.y0, n.y); b.x1 = std::max(b.x1, n.x + n.w); b.y1 = std::max(b.y1, n.y + n.h); }
 	f << "<svg xmlns='http://www.w3.org/2000/svg' viewBox='" << b.x0 - p << " " << b.y0 - p << " " << b.w() + 2 * p << " " << b.h() + 2 * p << "' style='background:#1b1c1e'>\n";
-	auto tint = [](const Node& n) { return n.title.rfind("Never runs", 0) == 0 ? "#c0483c" : n.font > 24 ? "#4c86c6" : "#8fa3ad"; };
+	auto tint = [](const Node& n) { return n.title.rfind("Never runs", 0) == 0 || n.title.rfind("Not used", 0) == 0 ? "#c0483c" : n.font > 24 ? "#4c86c6" : "#8fa3ad"; };
 	for (const Node& n : g.nodes) if (n.comment && n.w > 0) f << "<rect x='" << n.x << "' y='" << n.y << "' width='" << n.w << "' height='" << n.h << "' rx='4' fill='" << tint(n) << "' fill-opacity='.12' stroke='" << tint(n) << "' stroke-width='2'/>\n";
 	std::vector<const Route*> way(g.wires.size(), nullptr); for (const Route& r : routes) way[size_t(r.wire)] = &r;
 	for (size_t i = 0; i < g.wires.size(); ++i)

@@ -89,6 +89,10 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Wires", meta = (EditCondition = "Lanes == EUnspaghettiLanes::Straight"))
 	bool bEveryWireStraight = false;
 
+	/** Lanes in materials and animation graphs too, not only in Blueprints. Niagara and Sound Cues draw their wires themselves. */
+	UPROPERTY(config, EditAnywhere, Category = "Wires")
+	bool bLanesInOtherGraphs = true;
+
 	/** Distance between two lanes side by side. */
 	UPROPERTY(config, EditAnywhere, Category = "Wires", meta = (ClampMin = 6, ClampMax = 40))
 	int32 LaneGap = 14;

@@ -33,31 +33,32 @@ std::string cutText(const std::string& s, int letters)
 	return o + "...";
 }
 
-std::vector<std::vector<int>> fill(const std::vector<Unit>& u, double cap)
+std::vector<std::vector<int>> fill(const std::vector<Point>& u, double cap)
 {
 	std::vector<std::vector<int>> c(1); double y = 0;
-	for (size_t i = 0; i < u.size(); ++i) { if (y > 0 && y + u[i].h > cap) { c.emplace_back(); y = 0; } c.back().push_back(int(i)); y += u[i].h + Between; }
+	for (size_t i = 0; i < u.size(); ++i) { if (y > 0 && y + u[i].y > cap) { c.emplace_back(); y = 0; } c.back().push_back(int(i)); y += u[i].y + Between; }
 	return c;
 }
+}
 
-std::vector<std::vector<int>> columns(const std::vector<Unit>& u, int wanted)
+std::vector<std::vector<int>> packColumns(const std::vector<Point>& u, int wanted)
 {
-	std::vector<std::vector<int>> best; double score = -1; double tallest = 0, sum = 0; for (const Unit& a : u) { tallest = std::max(tallest, a.h); sum += a.h + Between; }
+	std::vector<std::vector<int>> best; double score = -1; double tallest = 0, sum = 0; for (const Point& a : u) { tallest = std::max(tallest, a.y); sum += a.y + Between; }
 	const int from = wanted > 0 ? wanted : 1, to = wanted > 0 ? wanted : std::min(7, int(u.size()));
 	for (int c = from; c <= to; ++c)
 	{
 		double lo = tallest, hi = sum; while (hi - lo > 32) { const double m = (lo + hi) / 2; if (int(fill(u, m).size()) <= c) hi = m; else lo = m; }
 		std::vector<std::vector<int>> q = fill(u, hi); double w = -ColumnGap, h = 0;
-		for (const auto& k : q) { double cw = 0, ch = 0; for (int i : k) { cw = std::max(cw, u[size_t(i)].w); ch += u[size_t(i)].h + Between; } w += cw + ColumnGap; h = std::max(h, ch); }
+		for (const auto& k : q) { double cw = 0, ch = 0; for (int i : k) { cw = std::max(cw, u[size_t(i)].x); ch += u[size_t(i)].y + Between; } w += cw + ColumnGap; h = std::max(h, ch); }
 		const double z = std::min(1.7 / std::max(1.0, w), 1 / std::max(1.0, h));
 		if (z > score * 1.05) { score = z; best = std::move(q); }
 	}
 	return best;
 }
-}
 
 Result tidy(const Graph& g, const Options& o)
 {
+	if (g.flow) return tidyFlow(g, o);
 	const size_t n = g.nodes.size(); Result out; out.pos.resize(n); out.neverRuns.assign(n, 0);
 	for (size_t i = 0; i < n; ++i) out.pos[i] = Point{g.nodes[i].x, g.nodes[i].y};
 	auto N = [&](int i) -> const Node& { return g.nodes[size_t(i)]; };
@@ -65,22 +66,17 @@ Result tidy(const Graph& g, const Options& o)
 	// ---- hand-made boxes and what they hold
 	std::vector<int> mine; for (size_t i = 0; i < n; ++i) if (g.nodes[i].comment && !g.nodes[i].ours && g.nodes[i].w > 0) mine.push_back(int(i));
 	std::stable_sort(mine.begin(), mine.end(), [&](int a, int b) { return N(a).w * N(a).h > N(b).w * N(b).h; });
-	auto holds = [&](int c, int k)
-	{
-		const Node& b = N(c); const Node& a = N(k);
-		return b.x - 4 <= a.x && b.y - 4 <= a.y && a.x + std::min(60.0, a.w) <= b.x + b.w + 4 && a.y + std::min(20.0, a.h) <= b.y + b.h + 4;
-	};
 	std::vector<char> held(n, 0); std::vector<int> locked; std::vector<std::vector<int>> heldIn;
 	if (o.keepComments) for (int c : mine)
 	{
 		if (!N(c).locked || held[size_t(c)]) continue;
 		locked.push_back(c); heldIn.emplace_back(1, c); held[size_t(c)] = 1;
-		for (size_t k = 0; k < n; ++k) if (!held[k] && !g.nodes[k].ours && holds(c, int(k)) && (!g.nodes[k].comment || inside(at(g.nodes[k]), at(N(c))))) { held[k] = 1; heldIn.back().push_back(int(k)); }
+		for (size_t k = 0; k < n; ++k) if (!held[k] && !g.nodes[k].ours && holds(N(c), g.nodes[k]) && (!g.nodes[k].comment || inside(at(g.nodes[k]), at(N(c))))) { held[k] = 1; heldIn.back().push_back(int(k)); }
 	}
 	const Layout L = layoutBlocks(g, o, held);
 	std::vector<std::vector<int>> in(n), member(L.blocks.size());
 	for (size_t k = 0; k < n; ++k) if (L.placed[k]) member[size_t(L.blockOf[k])].push_back(int(k));
-	std::vector<int> open; if (o.keepComments) for (int c : mine) if (!held[size_t(c)]) { open.push_back(c); for (size_t k = 0; k < n; ++k) if (L.placed[k] && holds(c, int(k))) in[size_t(c)].push_back(int(k)); }
+	std::vector<int> open; if (o.keepComments) for (int c : mine) if (!held[size_t(c)]) { open.push_back(c); for (size_t k = 0; k < n; ++k) if (L.placed[k] && holds(N(c), g.nodes[k])) in[size_t(c)].push_back(int(k)); }
 	auto has = [&](int c, int k) { return std::binary_search(in[size_t(c)].begin(), in[size_t(c)].end(), k); };
 	for (size_t b = 0; b < L.blocks.size(); ++b) if (!L.blocks[b].live) for (int k : member[b]) out.neverRuns[size_t(k)] = 1;
 
@@ -116,7 +112,8 @@ Result tidy(const Graph& g, const Options& o)
 	// ---- columns
 	std::vector<Point> shift(L.blocks.size()), unitAt(units.size());
 	{
-		double x = 0; for (const auto& col : units.empty() ? std::vector<std::vector<int>>() : columns(units, o.columns))
+		std::vector<Point> size; for (const Unit& u : units) size.push_back(Point{u.w, u.h});
+		double x = 0; for (const auto& col : units.empty() ? std::vector<std::vector<int>>() : packColumns(size, o.columns))
 		{
 			double y = 0, w = 0; for (int i : col) { unitAt[size_t(i)] = Point{gridUp(x, o.grid), gridUp(y, o.grid)}; y = unitAt[size_t(i)].y + units[size_t(i)].h + Between; w = std::max(w, units[size_t(i)].w); }
 			x += w + ColumnGap;

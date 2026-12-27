@@ -59,6 +59,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static bool ExportGraph(UEdGraph* Graph, const FString& File, bool bWithNames = false);
 	/** The graphs of a Blueprint that can be tidied, nested ones included. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static TArray<UEdGraph*> GetGraphs(UBlueprint* Blueprint);
+	/** The graph that was clicked last, in whatever editor. The graph of an open material or Niagara script can only be reached this way. */
+	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static UEdGraph* GetOpenGraph();
 	/** Compiles the Blueprint and returns its bytecode as text: the same text before and after a tidy means the same program. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FString GetProgram(UBlueprint* Blueprint);
 };

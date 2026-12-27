@@ -38,6 +38,21 @@ static Graph mess(uint32_t seed, int steps)
 	return g;
 }
 
+/** A messy material: values that feed later values into a few outputs, shared inputs, boxes, leftovers. */
+static Graph messFlow(uint32_t seed, int size)
+{
+	Dice d{seed * 2246822519u + 3}; Graph g; g.flow = true; const int span = 400 + int(std::sqrt(double(size)) * 240); std::vector<int> outs; const bool marked = !d.one(6);
+	for (int i = 0; i < size; ++i)
+	{
+		Node n; const bool last = i == size - 1 || d.one(40); const int ins = last ? 1 + d.to(9) : d.one(3) ? 0 : 1 + d.to(4), out = last ? 0 : d.one(5) ? 5 : 1; n.entry = last && marked; n.reroute = !last && d.one(14);
+		n.w = 80 + d.to(220); n.h = 36 + 24 * std::max(ins, out) + (d.one(4) ? 100 : 0); n.x = d.to(span); n.y = d.to(span); n.title = "Node " + std::to_string(i); const int k = g.addNode(n);
+		for (int p = 0; p < ins; ++p) { const int q = g.addPin(k, false, false, 40 + 24 * p); if (outs.empty() || d.one(4)) continue; const int most = int(outs.size()); g.addWire(outs[size_t(d.one(3) ? d.to(most) : most - 1 - d.to(std::min(6, most)))], q); }
+		for (int p = 0; p < out; ++p) outs.push_back(g.addPin(k, true, false, 40 + 24 * p));
+	}
+	for (int i = 0; i < size / 9; ++i) { Node c; c.comment = true; c.w = 200 + d.to(900); c.h = 120 + d.to(700); c.x = d.to(span); c.y = d.to(span); c.title = "Note " + std::to_string(i) + (d.one(4) ? " with a rather long text that needs room" : ""); c.locked = d.one(6); c.ours = d.one(9); g.addNode(c); }
+	return g;
+}
+
 static bool same(const std::vector<Point>& a, const std::vector<Point>& b) { if (a.size() != b.size()) return false; for (size_t i = 0; i < a.size(); ++i) if (std::fabs(a[i].x - b[i].x) > 1e-6 || std::fabs(a[i].y - b[i].y) > 1e-6) return false; return true; }
 
 static void check(const Graph& g, const Options& o)
@@ -63,14 +78,23 @@ static void check(const Graph& g, const Options& o)
 			for (size_t i = 0; i + 1 < l.size(); ++i) right = right && (std::fabs(l[i].x - l[i + 1].x) < 1 || std::fabs(l[i].y - l[i + 1].y) < 1); CHECK(right, "slanted lane");
 		}
 	}
-	if (o.wires == Wires::Straight && was.wires > 40) CHECK(m.hidden <= was.hidden, "hidden %d -> %d", was.hidden, m.hidden);
+	if (o.wires == Wires::Straight && was.wires > 40 && !g.flow) CHECK(m.hidden <= was.hidden, "hidden %d -> %d", was.hidden, m.hidden);
 	// The same graph gives the same result, and a second tidy changes nothing.
 	const Result again = tidy(g, o); CHECK(same(r.pos, again.pos), "not repeatable");
 	if (o.keepComments && !locked)
 	{
 		Graph clean = h; for (Node& n : clean.nodes) if (n.ours) { n.w = n.h = 0; } const Result twice = tidy(clean, o); int moved = 0; for (size_t i = 0; i < g.nodes.size(); ++i) if (!g.nodes[i].comment) moved += std::fabs(twice.pos[i].x - r.pos[i].x) > .5 || std::fabs(twice.pos[i].y - r.pos[i].y) > .5;
-		CHECK(moved == 0 || mine > 0, "%d nodes moved by the second tidy", moved);
+		CHECK(moved == 0 || (mine > 0 && !g.flow), "%d nodes moved by the second tidy", moved);
 	}
+	// Without an execution line a box keeps every node it held, and a wire runs backwards only where boxes feed each other both ways.
+	if (g.flow && o.keepComments) for (size_t k = 0; k < g.nodes.size(); ++k)
+	{
+		const Node& a = g.nodes[k]; if (a.comment) continue; int own = -1; double least = 1e18;
+		for (size_t c = 0; c < g.nodes.size(); ++c) { const Node& b = g.nodes[c]; if (b.comment && !b.ours && b.x - 4 <= a.x && b.y - 4 <= a.y && a.x + std::min(60.0, a.w) <= b.x + b.w + 4 && a.y + std::min(20.0, a.h) <= b.y + b.h + 4 && b.w * b.h < least) { least = b.w * b.h; own = int(c); } }
+		if (own < 0 || locked) continue;
+		const Node &b = h.nodes[size_t(own)], &q = h.nodes[k]; CHECK(b.x <= q.x && b.y <= q.y && q.x + q.w <= b.x + b.w && q.y + q.h <= b.y + b.h, "node %d fell out of its box", int(k));
+	}
+	bool boxes = false; for (const Node& n : g.nodes) boxes |= n.comment && !n.ours; if (g.flow && !boxes) CHECK(m.backwards == 0, "%d backwards", m.backwards);
 	// A locked box keeps its inside.
 	for (size_t c = 0; c < g.nodes.size(); ++c)
 	{
@@ -88,6 +112,8 @@ int main(int c, char** v)
 		seedNow = uint32_t(i + 1); const Graph g = mess(seedNow, 3 + i % 90); Options o; o.wires = Wires(i % 3); check(g, o);
 		if (i % 5 == 0) { o.eventBoxes = i % 2 == 0; o.sectionBoxes = !o.eventBoxes; o.neverRunsBox = i % 4 == 0; o.grid = i % 3 ? 16 : 1; o.wrap = i % 4 ? 3000 : 0; o.columns = i % 4; o.allWiresStraight = i % 2 != 0; check(g, o); }
 	}
+	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(100001 + i); Options o; o.wires = Wires(i % 3); o.grid = i % 7 ? 16 : 1; o.neverRunsBox = i % 4 != 0; check(messFlow(seedNow, 2 + i % 80), o); }
+	{ const Graph m = messFlow(9, 900); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(m); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(m), b = measure(applied(m, r), r.routes, Wires::Straight); std::printf("flow: %d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score); }
 	seedNow = 0; const Graph big = mess(77, 1100); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(big); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(big), b = measure(applied(big, r), r.routes, Wires::Straight);
 	std::printf("%d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score);
 	CHECK(ms < 60000, "%.0f ms", ms); std::printf("%d checks, %d failed\n", checks, failures); return failures ? 1 : 0;

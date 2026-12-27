@@ -3,7 +3,9 @@
 #include "Dom/JsonObject.h"
 #include "Editor.h"
 #include "EdGraphNode_Comment.h"
+#include "EdGraphSchema_K2.h"
 #include "Engine/Blueprint.h"
+#include "GraphKinds.h"
 #include "GraphReader.h"
 #include "HAL/FileManager.h"
 #include "LogicCheck.h"
@@ -25,7 +27,7 @@ FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
 FString LayoutFolder(const UEdGraph* Graph)
 {
-	FString Path = Graph->GetPathName(); for (TCHAR& C : Path) if (!FChar::IsAlnum(C) && C != TEXT('_')) C = TEXT('.');
+	FString Path = StableName(Graph); for (TCHAR& C : Path) if (!FChar::IsAlnum(C) && C != TEXT('_')) C = TEXT('.');
 	return FPaths::ProjectSavedDir() / TEXT("Unspaghetti") / Path;
 }
 TArray<FString> OldLayouts(const UEdGraph* Graph) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(LayoutFolder(Graph) / TEXT("*.json")), true, false); Files.Sort(); return Files; }
@@ -44,7 +46,7 @@ void Fill(FUnspaghettiReport& R, const unspaghetti::Metrics& A, const unspaghett
 FString Obstacle(const UEdGraph* Graph)
 {
 	if (!Graph) return TEXT("There is no graph.");
-	if (!Supports(Graph)) return TEXT("Only event graphs, functions and macros can be tidied. In other graphs the position of a node can have a meaning.");
+	if (!Supports(Graph)) return TEXT("This kind of graph cannot be tidied. Blueprints, animation graphs, materials, Niagara scripts and Sound Cues can.");
 	if (GEditor && GEditor->PlayWorld) return TEXT("Stop Play first.");
 	if (!Graph->bEditable) return TEXT("This graph is read-only.");
 	return FString();
@@ -96,7 +98,7 @@ void Apply(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, c
 	{
 		UEdGraphNode* Node = C.Nodes[I]; if (C.Core.nodes[I].comment) continue;
 		const int32 X = FMath::RoundToInt32(R.pos[I].x), Y = FMath::RoundToInt32(R.pos[I].y + C.Above[I]); if (Node->NodePosX == X && Node->NodePosY == Y) continue;
-		Node->Modify(); Node->NodePosX = X; Node->NodePosY = Y;
+		Node->Modify(); Node->NodePosX = X; Node->NodePosY = Y; StorePosition(Node);
 	}
 	for (int32 I = 0; I < C.Nodes.Num(); ++I) if (C.Core.nodes[I].ours) { C.Nodes[I]->Modify(); Graph->RemoveNode(C.Nodes[I]); }
 	// Big boxes lie under small ones.
@@ -110,10 +112,19 @@ void Apply(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, c
 			FGraphNodeCreator<UEdGraphNode_Comment> Maker(*Graph); Box = Maker.CreateNode(false); Maker.Finalize();
 			Box->NodeComment = Str(B.title); Box->CommentColor = ColourOf(B.kind, S); Box->bCommentBubbleVisible = false; Box->bCommentBubblePinned = false; MarkAsOurs(Box);
 		}
-		Box->NodePosX = FMath::FloorToInt32(B.r.x0); Box->NodePosY = FMath::FloorToInt32(B.r.y0); Box->NodeWidth = FMath::CeilToInt32(B.r.w()); Box->NodeHeight = FMath::CeilToInt32(B.r.h()); Box->FontSize = FMath::Clamp(int32(B.font), 8, 200); Box->CommentDepth = K - 1 - Order.Num();
+		Box->NodePosX = FMath::FloorToInt32(B.r.x0); Box->NodePosY = FMath::FloorToInt32(B.r.y0); Box->NodeWidth = FMath::CeilToInt32(B.r.w()); Box->NodeHeight = FMath::CeilToInt32(B.r.h()); Box->FontSize = FMath::Clamp(int32(B.font), 8, 200); Box->CommentDepth = K - 1 - Order.Num(); StorePosition(Box);
 	}
-	Graph->NotifyGraphChanged();
+	if (Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) Graph->NotifyGraphChanged();      // the other editors would compile; they read positions anew with every frame
 }
+
+/** Options for this graph. New boxes are only drawn in Blueprints: materials, Niagara and sounds keep their comments in objects of their own. */
+unspaghetti::Options OptionsFor(const UEdGraph* Graph, const UUnspaghettiSettings& S)
+{
+	unspaghetti::Options O = ToOptions(S); if (!Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) O.neverRunsBox = false; if (!DrawsLanes(Graph)) O.wires = unspaghetti::Wires::Leave;
+	return O;
+}
+
+FString IdleText(const FGraphCopy& C, int32 Count) { return !Count ? FString() : C.Core.flow ? FString::Printf(TEXT(" %d nodes lead to no output."), Count) : FString::Printf(TEXT(" %d nodes never run."), Count); }
 }
 
 TArray<UEdGraph*> GraphsOf(UBlueprint* Blueprint)
@@ -126,10 +137,10 @@ TArray<UEdGraph*> GraphsOf(UBlueprint* Blueprint)
 FUnspaghettiReport Check(UEdGraph* Graph)
 {
 	FUnspaghettiReport Report; if (!Graph || !Supports(Graph)) { Report.Message = Obstacle(Graph); return Report; }
-	const double Start = FPlatformTime::Seconds(); const FGraphCopy C = Copy(Graph); const unspaghetti::Options O = ToOptions(*GetDefault<UUnspaghettiSettings>()); const unspaghetti::Result R = unspaghetti::tidy(C.Core, O);
+	const double Start = FPlatformTime::Seconds(); const FGraphCopy C = Copy(Graph); const unspaghetti::Options O = OptionsFor(Graph, *GetDefault<UUnspaghettiSettings>()); const unspaghetti::Result R = unspaghetti::tidy(C.Core, O);
 	Fill(Report, unspaghetti::measure(C.Core), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
 	Report.Graph = Graph->GetName(); Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: score %d of 100, %d after a tidy. %d nodes, %d overlapping, %d of %d wires hidden behind nodes, %d nodes never run."), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, Report.Nodes, Report.OverlapsBefore, Report.HiddenWiresBefore, Report.Wires, Report.NeverRuns);
+	Report.Message = FString::Printf(TEXT("%s: score %d of 100, %d after a tidy. %d nodes, %d overlapping, %d of %d wires hidden behind nodes.%s"), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, Report.Nodes, Report.OverlapsBefore, Report.HiddenWiresBefore, Report.Wires, *IdleText(C, Report.NeverRuns));
 	return Report;
 }
 
@@ -139,7 +150,7 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* On
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName();
 	const FGraphCopy C = Copy(Graph, Only); if (!C.Nodes.Num()) { Report.Message = TEXT("There is nothing to tidy."); return Report; }
-	unspaghetti::Options O = ToOptions(S); if (Only) { O.eventBoxes &= IsWholeEvent(*Only, C); O.neverRunsBox = false; O.columns = 1; }
+	unspaghetti::Options O = OptionsFor(Graph, S); if (Only) { O.eventBoxes &= IsWholeEvent(*Only, C); O.neverRunsBox = false; O.columns = 1; }
 	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (Only) StandFree(Graph, C, R);
 	Fill(Report, unspaghetti::measure(C.Core), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
 
@@ -159,7 +170,7 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* On
 		}
 	}
 	Report.bTidied = true; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. Score %d -> %d. Overlaps %d -> %d, hidden wires %d -> %d.%s"), *Report.Graph, Report.Nodes, Report.Seconds, Report.ScoreBefore, Report.ScoreAfter, Report.OverlapsBefore, Report.OverlapsAfter, Report.HiddenWiresBefore, Report.HiddenWiresAfter, S.bCheckLogic ? TEXT(" Logic unchanged.") : TEXT(""));
+	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. Score %d -> %d. Overlaps %d -> %d, hidden wires %d -> %d.%s%s"), *Report.Graph, Report.Nodes, Report.Seconds, Report.ScoreBefore, Report.ScoreAfter, Report.OverlapsBefore, Report.OverlapsAfter, Report.HiddenWiresBefore, Report.HiddenWiresAfter, S.bCheckLogic ? TEXT(" Logic unchanged.") : TEXT(""), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT(""));
 	return Report;
 }
 
@@ -188,8 +199,8 @@ bool SaveLayout(const UEdGraph* Graph)
 	for (const UEdGraphNode* Node : Graph->Nodes)
 	{
 		if (!Node) continue;
-		const TSharedRef<FJsonObject> N = MakeShared<FJsonObject>(); N->SetStringField(TEXT("id"), Node->GetName());      // unique in a graph; generated nodes often share a guid or have none
-		 N->SetNumberField(TEXT("x"), Node->NodePosX); N->SetNumberField(TEXT("y"), Node->NodePosY);
+		const TSharedRef<FJsonObject> N = MakeShared<FJsonObject>(); N->SetStringField(TEXT("id"), StableName(Node));      // unique in a graph; generated nodes often share a guid or have none
+		N->SetNumberField(TEXT("x"), Node->NodePosX); N->SetNumberField(TEXT("y"), Node->NodePosY);
 		if (const UEdGraphNode_Comment* Box = Cast<UEdGraphNode_Comment>(Node))
 		{
 			N->SetNumberField(TEXT("w"), Box->NodeWidth); N->SetNumberField(TEXT("h"), Box->NodeHeight); N->SetNumberField(TEXT("font"), Box->FontSize); N->SetNumberField(TEXT("depth"), Box->CommentDepth);
@@ -211,7 +222,7 @@ bool RestoreLayout(UEdGraph* Graph)
 	const FLogicPrint Before = FLogicPrint::Take(Graph);
 	{
 		const FScopedTransaction Transaction(LOCTEXT("Restore", "Restore old layout")); Graph->Modify(); TMap<FString, UEdGraphNode*> ById; TArray<UEdGraphNode*> Ours;
-		for (UEdGraphNode* Node : Graph->Nodes) if (Node) { if (IsOurBox(Node)) Ours.Add(Node); else ById.Add(Node->GetName(), Node); }
+		for (UEdGraphNode* Node : Graph->Nodes) if (Node) { if (IsOurBox(Node)) Ours.Add(Node); else ById.Add(StableName(Node), Node); }
 		for (UEdGraphNode* Node : Ours) { Node->Modify(); Graph->RemoveNode(Node); }
 		for (const TSharedPtr<FJsonValue>& V : Root->GetArrayField(TEXT("nodes")))
 		{
@@ -221,8 +232,9 @@ bool RestoreLayout(UEdGraph* Graph)
 			if (!Node) continue;
 			Node->NodePosX = int32(N->GetNumberField(TEXT("x"))); Node->NodePosY = int32(N->GetNumberField(TEXT("y")));
 			if (UEdGraphNode_Comment* Box = Cast<UEdGraphNode_Comment>(Node)) if (N->HasField(TEXT("w"))) { Box->NodeWidth = int32(N->GetNumberField(TEXT("w"))); Box->NodeHeight = int32(N->GetNumberField(TEXT("h"))); Box->FontSize = int32(N->GetNumberField(TEXT("font"))); Box->CommentDepth = int32(N->GetNumberField(TEXT("depth"))); }
+			StorePosition(Node);
 		}
-		Graph->NotifyGraphChanged();
+		if (Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) Graph->NotifyGraphChanged();
 	}
 	if (!Before.Compare(FLogicPrint::Take(Graph)).IsEmpty()) { if (GEditor) GEditor->UndoTransaction(false); return false; }
 	IFileManager::Get().Delete(*File);      // the next restore goes one step further back
@@ -238,6 +250,7 @@ bool UUnspaghettiLibrary::RestoreLayout(UEdGraph* Graph) { return UnspaghettiEd:
 bool UUnspaghettiLibrary::SavePicture(UEdGraph* Graph, const FString& File, float Scale) { return UnspaghettiEd::SavePicture(Graph, File, Scale); }
 bool UUnspaghettiLibrary::ExportGraph(UEdGraph* Graph, const FString& File, bool bWithNames) { return Graph && !File.IsEmpty() && FFileHelper::SaveStringToFile(UnspaghettiEd::ToText(UnspaghettiEd::Copy(Graph), bWithNames), *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); }
 TArray<UEdGraph*> UUnspaghettiLibrary::GetGraphs(UBlueprint* Blueprint) { return UnspaghettiEd::GraphsOf(Blueprint); }
+UEdGraph* UUnspaghettiLibrary::GetOpenGraph() { return UnspaghettiEd::FLastGraph::Get().Find(); }
 FString UUnspaghettiLibrary::GetProgram(UBlueprint* Blueprint) { return UnspaghettiEd::Disassemble(Blueprint); }
 
 #undef LOCTEXT_NAMESPACE

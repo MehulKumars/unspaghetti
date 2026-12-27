@@ -2,6 +2,7 @@
 
     python make_example.py player > player.txt
     python make_example.py door > door.txt
+    python make_example.py material > material.txt
 """
 import sys
 
@@ -139,12 +140,66 @@ def door():
     put(saver, "Save Manager", done, "Target"); put(s_open, "Out", done, "Is Open")
 
 
+boxes = []      # title, the nodes inside
+
+
+def material():
+    """Wet rock with moss: three boxes somebody made, a few loose nodes, one leftover. No execution line."""
+    value = lambda t: node(t, "", "Value")
+    tex = lambda t: node(t, "UVs", "RGB,R,G,B,A")
+    mul = lambda: node("Multiply", "A,B", "Result")
+    lerp = lambda: node("Lerp", "A,B,Alpha", "Result")
+    out = node("M_WetRock", "Base Color,Metallic,Specular,Roughness,Normal,Ambient Occlusion,World Position Offset", "", "f")
+
+    uv, tiling, tiled = node("Texture Coordinate", "", "UV"), value("Tiling"), mul()
+    put(uv, "UV", tiled, "A"); put(tiling, "Value", tiled, "B")
+    first = len(nodes)
+    rock, tint, tinted, macro, macro_uv, macro_size, strength, shade, shaded = tex("Rock Color"), value("Rock Tint"), mul(), tex("Macro Variation"), mul(), value("Macro Size"), value("Macro Strength"), lerp(), mul()
+    one = value("1")
+    put(tiled, "Result", rock, "UVs"); put(rock, "RGB", tinted, "A"); put(tint, "Value", tinted, "B"); put(uv, "UV", macro_uv, "A"); put(macro_size, "Value", macro_uv, "B"); put(macro_uv, "Result", macro, "UVs")
+    put(one, "Value", shade, "A"); put(macro, "R", shade, "B"); put(strength, "Value", shade, "Alpha"); put(tinted, "Result", shaded, "A"); put(shade, "Result", shaded, "B")
+    boxes.append(("Rock", list(range(first, len(nodes)))))
+    first = len(nodes)
+    up, mask, sharp, power, clean, moss, amount, scaled = node("Vertex Normal WS", "", "Normal"), node("Mask (B)", "In", "Out"), value("Moss Sharpness"), node("Power", "Base,Exp", "Result"), node("Saturate", "In", "Out"), tex("Moss Color"), value("Moss Amount"), mul()
+    put(up, "Normal", mask, "In"); put(mask, "Out", scaled, "A"); put(amount, "Value", scaled, "B"); put(scaled, "Result", clean, "In"); put(clean, "Out", power, "Base"); put(sharp, "Value", power, "Exp"); put(tiled, "Result", moss, "UVs")
+    boxes.append(("Moss on top", list(range(first, len(nodes)))))
+    first = len(nodes)
+    wet, height, level, soft, step, dark, darker, gloss, rough = value("Wetness"), node("Absolute World Position", "", "XYZ"), value("Water Level"), value("Edge Softness"), node("SmoothStep", "Min,Max,Value", "Result"), value("Wet Darkening"), lerp(), value("Wet Roughness"), lerp()
+    z, both, edge = node("Mask (B)", "In", "Out"), mul(), node("Add", "A,B", "Result")
+    put(height, "XYZ", z, "In"); put(level, "Value", step, "Min"); put(level, "Value", edge, "A"); put(soft, "Value", edge, "B"); put(edge, "Result", step, "Max"); put(z, "Out", step, "Value"); put(step, "Result", both, "A"); put(wet, "Value", both, "B")
+    put(dark, "Value", darker, "B"); put(both, "Result", darker, "Alpha"); put(gloss, "Value", rough, "B"); put(both, "Result", rough, "Alpha")
+    boxes.append(("Wet below the water line", list(range(first, len(nodes)))))
+
+    mixed, final, white = lerp(), mul(), value("1")
+    normal, moss_n, blend, flat, wet_n = tex("Rock Normal"), tex("Moss Normal"), lerp(), value("Flat Normal"), lerp()
+    packed = tex("Rock ORM")
+    put(shaded, "Result", mixed, "A"); put(moss, "RGB", mixed, "B"); put(power, "Result", mixed, "Alpha"); put(white, "Value", darker, "A"); put(mixed, "Result", final, "A"); put(darker, "Result", final, "B"); put(final, "Result", out, "Base Color")
+    put(tiled, "Result", normal, "UVs"); put(tiled, "Result", moss_n, "UVs"); put(tiled, "Result", packed, "UVs"); put(normal, "RGB", blend, "A"); put(moss_n, "RGB", blend, "B"); put(power, "Result", blend, "Alpha"); put(blend, "Result", wet_n, "A"); put(flat, "Value", wet_n, "B"); put(both, "Result", wet_n, "Alpha"); put(wet_n, "Result", out, "Normal")
+    put(packed, "R", out, "Ambient Occlusion"); put(packed, "G", rough, "A"); put(packed, "B", out, "Metallic"); put(rough, "Result", out, "Roughness")
+    old, old_tint, old_mul = tex("Old Rock Color"), value("Old Tint"), mul()
+    put(old, "RGB", old_mul, "A"); put(old_tint, "Value", old_mul, "B")
+
+
 which = sys.argv[1] if len(sys.argv) > 1 else "player"
-{"player": player, "door": door}[which]()
+{"player": player, "door": door, "material": material}[which]()
 wide, across, down = (13, 300, 150) if which == "player" else (6, 250, 130)
 order = sorted(range(len(nodes)), key=lambda i: (i * 37) % 11 * 100 + i)       # made in an order nobody can follow
 place = {n: (240 + across * (k % wide), 200 + down * (k // wide)) for k, n in enumerate(order)}
-out = ["graph"]
+if boxes:       # every box gets its own untidy corner, the rest stands around
+    inside, corner = {n for _, members in boxes for n in members}, 0
+    for title, members in boxes:
+        members = sorted(members, key=lambda i: (i * 7) % 5 * 100 + i)
+        x, y, rows = 240 + 980 * (corner % 2), 200 + 700 * (corner // 2), (len(members) + 3) // 4
+        for k, n in enumerate(members):
+            place[n] = (x + 40 + 220 * (k % 4), y + 60 + 140 * (k // 4))
+        corner += 1
+        nodes.append([title, 960, 90 + 160 * rows, "c", 7, -1, ""])
+        place[len(nodes) - 1] = (x, y)
+    x, y = 240 + 980 * (corner % 2), 200 + 700 * (corner // 2)
+    for k, n in enumerate(i for i in order if i not in inside):
+        place[n] = (x + 230 * (k % 4), y + 140 * (k // 4))
+    place[0] = (2300, 900)
+out = ["graph flow" if boxes else "graph"]
 out += ["node %d %d %d %d %s %d %d 18\t%s\t%s" % (*place[i], w, h, f, r, c, t, g) for i, (t, w, h, f, r, c, g) in enumerate(nodes)]
 out += ["pin %d %s %d\t%s" % p for p in pins] + ["wire %d %d" % w for w in wires] + ["end"]
 sys.stdout.write("\n".join(out) + "\n")
