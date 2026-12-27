@@ -244,21 +244,22 @@ private:
 	const Node& N(int i) const { return g.nodes[size_t(i)]; }
 	int nodeOf(int pin) const { return g.pins[size_t(pin)].node; }
 
-	/** Every node belongs to the smallest box round it, every box to the smallest box round it. */
+	/** Every node belongs to the smallest box round it, every box to the smallest box round it. A locked box comes before any other that overlaps it. */
 	void nest()
 	{
 		use.assign(n, 0); up.assign(n, -1); kids.assign(n + 1, {}); piece.resize(n); frozen.assign(n, 0); std::vector<int> box;
 		for (size_t i = 0; i < n; ++i) { const Node& a = g.nodes[i]; if (a.comment) { if (!a.ours && a.w > 0 && o.keepComments) { box.push_back(int(i)); use[i] = 1; } } else use[i] = 1; }
 		std::stable_sort(box.begin(), box.end(), [&](int a, int b) { return N(a).w * N(a).h < N(b).w * N(b).h; });
 		std::vector<int> partly(n, 0);
-		for (size_t i = 0; i < n; ++i) if (use[i] && !N(int(i)).comment) for (int c : box) if (holds(N(c), N(int(i)))) { if (up[i] < 0) up[i] = c; }
-		for (size_t a = 0; a < box.size(); ++a) for (size_t b = a + 1; b < box.size(); ++b)
+		auto take = [&](int i, int c) { int& now = up[size_t(i)]; if (now < 0 || (frozen[size_t(c)] && !frozen[size_t(now)])) now = c; };
+		for (size_t a = box.size(); a-- > 0;)
 		{
-			const Rect q = at(N(box[a])), r = at(N(box[b])); if (!inside(q, Rect{r.x0 - 4, r.y0 - 4, r.x1 + 4, r.y1 + 4})) continue;
-			up[size_t(box[a])] = box[b]; break;
+			const int k = box[a]; const Rect q = at(N(k)); for (size_t b = a + 1; b < box.size(); ++b) { const Rect r = at(N(box[b])); if (inside(q, Rect{r.x0 - 4, r.y0 - 4, r.x1 + 4, r.y1 + 4})) take(k, box[b]); }
+			frozen[size_t(k)] = N(k).locked || (up[size_t(k)] >= 0 && frozen[size_t(up[size_t(k)])]);
 		}
+		for (size_t i = 0; i < n; ++i) if (use[i] && !N(int(i)).comment) for (int c : box) if (holds(N(c), N(int(i)))) take(int(i), c);
 		for (size_t i = 0; i < n; ++i) if (use[i] && !N(int(i)).comment) for (int c : box) if (holds(N(c), N(int(i)))) { int p = up[i]; while (p >= 0 && p != c) p = up[size_t(p)]; if (p < 0) partly[size_t(c)] = 1; }
-		for (int c : box) { R.commentsPartly += partly[size_t(c)]; for (int p = c; p >= 0; p = up[size_t(p)]) if (N(p).locked) frozen[size_t(c)] = 1; }
+		for (int c : box) R.commentsPartly += partly[size_t(c)];
 		for (size_t i = 0; i < n; ++i) if (use[i]) kids[size_t(up[i] + 1)].push_back(int(i));
 	}
 
