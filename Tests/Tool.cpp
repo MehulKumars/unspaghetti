@@ -7,9 +7,10 @@
 using namespace unspaghetti;
 static void svg(const std::string& path, const Graph& g, const std::vector<Route>& routes, Wires style)
 {
-	std::ofstream f(path); const Metrics m = measure(g, routes, style); const double p = 200;
+	std::ofstream f(path); const Metrics m = measure(g, routes, style); const double p = 60;
 	f << "<svg xmlns='http://www.w3.org/2000/svg' viewBox='" << m.bounds.x0 - p << " " << m.bounds.y0 - p << " " << m.bounds.w() + 2 * p << " " << m.bounds.h() + 2 * p << "' style='background:#1b1c1e'>\n";
-	for (const Node& n : g.nodes) if (n.comment && n.w > 0) f << "<rect x='" << n.x << "' y='" << n.y << "' width='" << n.w << "' height='" << n.h << "' fill='#8aa' fill-opacity='.12' stroke='#8aa' stroke-width='2'/>\n";
+	auto tint = [](const Node& n) { return n.title.rfind("Never runs", 0) == 0 ? "#c0483c" : n.font > 24 ? "#4c86c6" : "#8fa3ad"; };
+	for (const Node& n : g.nodes) if (n.comment && n.w > 0) f << "<rect x='" << n.x << "' y='" << n.y << "' width='" << n.w << "' height='" << n.h << "' rx='4' fill='" << tint(n) << "' fill-opacity='.12' stroke='" << tint(n) << "' stroke-width='2'/>\n";
 	std::vector<const Route*> way(g.wires.size(), nullptr); for (const Route& r : routes) way[size_t(r.wire)] = &r;
 	for (size_t i = 0; i < g.wires.size(); ++i)
 	{
@@ -20,7 +21,15 @@ static void svg(const std::string& path, const Graph& g, const std::vector<Route
 	for (const Node& n : g.nodes)
 	{
 		if (n.comment) { if (n.w > 0) f << "<text x='" << n.x + 10 << "' y='" << n.y + n.font * 1.33 + 4 << "' font-size='" << n.font * 1.33 << "' font-family='Roboto,Arial' font-weight='700' fill='#dfe6ea'>" << esc(n.title) << "</text>\n"; continue; }
-		f << "<rect x='" << n.x << "' y='" << n.y << "' width='" << n.w << "' height='" << n.h << "' rx='6' fill='" << (n.event ? "#7a2f2f" : "#2f3b48") << "' stroke='#0a0a0a'/><text x='" << n.x + 8 << "' y='" << n.y + 20 << "' font-size='14' font-family='Arial' fill='#eee'>" << esc(n.gist.empty() ? n.title : n.gist).substr(0, 60) << "</text>\n";
+		if (n.reroute) { f << "<circle cx='" << n.x + n.w / 2 << "' cy='" << n.y + n.h / 2 << "' r='6' fill='#9ab'/>\n"; continue; }
+		const size_t k = size_t(&n - g.nodes.data()); bool exec = false; for (const Pin& p : g.pins) exec |= p.node == int(k) && p.exec; const std::string& t = n.title;
+		f << "<rect x='" << n.x << "' y='" << n.y << "' width='" << n.w << "' height='" << n.h << "' rx='7' fill='#23272c' stroke='#0b0c0d' stroke-width='2'/><path d='M" << n.x + 1 << " " << n.y + 24 << "v-16a7 7 0 0 1 7-7h" << n.w - 16 << "a7 7 0 0 1 7 7v16z' fill='" << (n.event ? "#8c2320" : exec ? "#2c5578" : "#3d6b45") << "'/><text x='" << n.x + 10 << "' y='" << n.y + 17 << "' font-size='13' font-weight='600' font-family='Roboto,Arial' fill='#fff'>" << esc(t) << "</text>\n";
+		for (const Pin& p : g.pins)
+		{
+			if (p.node != int(k) || p.hidden) continue; const double x = p.out ? n.x + n.w - 10 : n.x + 10, y = n.y + p.y;
+			if (p.exec) f << "<path d='M" << x - 5 << " " << y - 5 << "h5l5 5l-5 5h-5z' fill='#fff'/>"; else f << "<circle cx='" << x << "' cy='" << y << "' r='4.5' fill='#6af'/>";
+			if (!p.label.empty()) f << "<text x='" << (p.out ? x - 11 : x + 11) << "' y='" << y + 4 << "' font-size='11' font-family='Roboto,Arial' fill='#cfd6da'" << (p.out ? " text-anchor='end'" : "") << ">" << esc(p.label) << "</text>"; f << "\n";
+		}
 	}
 	f << "</svg>\n";
 }

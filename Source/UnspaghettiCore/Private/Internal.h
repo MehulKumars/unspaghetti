@@ -78,7 +78,7 @@ private:
 };
 
 /** The line passes behind one of the rectangles (the two nodes it belongs to do not count). */
-bool passesBehind(const Space& s, const std::vector<Point>& line, int skipA, int skipB);
+bool passesBehind(const Space& s, const std::vector<Point>& line, int ownA, int ownB);
 
 /** One wire segment as the editor draws it, appended to `line` without its first point. A turned end is a reroute
  *  point whose next point lies left of its previous one: the editor lets the wire leave it on the other side. */

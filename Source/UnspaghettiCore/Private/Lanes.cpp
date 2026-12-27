@@ -124,6 +124,7 @@ private:
 	{
 		if (!usable(i)) return false;
 		const Wire& w = g.wires[size_t(i)]; const Point p = wireStart(g, w), q = wireEnd(g, w); if (straight() && o.allWiresStraight) return std::fabs(p.y - q.y) >= 1 || q.x < p.x || behind(i, {});
+		if (straight() && q.x < p.x + 8) return true;      // a curve that turns back sweeps across its own node
 		return (std::fabs(p.y - q.y) > 200 && std::fabs(p.x - q.x) > 500) || behind(i, {});
 	}
 	bool behind(int i, const std::vector<Point>& k) const
