@@ -6,6 +6,8 @@
 - Editor plugin: tidy a graph, a selection, one event or a whole Blueprint; check; outline; lanes drawn without reroute nodes; follow the selection; old layouts can be put back.
 - Logic check around every tidy.
 - Materials, animation graphs, Niagara scripts and Sound Cues: a layout of their own, read from the result.
+- Lanes as real reroute nodes, as an option, for people who open the Blueprint without the plugin.
+- Selecting a node also highlights its wires behind reroute nodes.
 - Save a picture of a whole graph.
 - Python functions and a command line.
 - Export a graph for a bug report, without the names of your project.

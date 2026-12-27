@@ -34,6 +34,8 @@ struct FUnspaghettiReport
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") int32 CrossingsBefore = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") int32 CrossingsAfter = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") int32 NeverRuns = 0;
+	/** Reroute nodes that were put in. */
+	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") int32 ReroutePoints = 0;
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") float Seconds = 0;
 };
 
@@ -51,6 +53,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static TArray<FUnspaghettiReport> TidyBlueprint(UBlueprint* Blueprint);
 	/** What a tidy would do, without doing it. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FUnspaghettiReport CheckGraph(UEdGraph* Graph);
+	/** Leads wires that hide behind nodes round them with real reroute nodes. No other node moves. Later tidies renew them. */
+	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FUnspaghettiReport AddReroutePoints(UEdGraph* Graph);
+	/** Takes out the reroute nodes that this plugin has put in, and no others. */
+	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FUnspaghettiReport RemoveReroutePoints(UEdGraph* Graph);
 	/** Puts back the layout from before the last tidy that is still kept in Saved/Unspaghetti. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static bool RestoreLayout(UEdGraph* Graph);
 	/** Draws the whole graph into an image file (.png or .jpg) without opening a window. Scale 1 = one pixel per unit, at most 8192 pixels wide or high. */

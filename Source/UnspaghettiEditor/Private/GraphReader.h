@@ -42,13 +42,16 @@ private:
 	TMap<TWeakObjectPtr<UEdGraphNode>, FNodeSize> Known;
 };
 
-/** A graph in the terms of the layout engine. Nodes[i] and Pins[i] belong to Core.nodes[i] and Core.pins[i]. */
+bool IsReroute(const UEdGraphNode* Node);
+
+/** A graph in the terms of the layout engine. Reroute points that this plugin has put in are left out. Nodes[i] and Pins[i] belong to Core.nodes[i] and Core.pins[i]. */
 struct FGraphCopy
 {
 	unspaghetti::Graph Core;
 	TArray<UEdGraphNode*> Nodes;
 	TArray<UEdGraphPin*> Pins;
 	TArray<float> Above;
+	std::vector<unspaghetti::Route> Points;      // the reroute points that this plugin has put in, wire by wire
 };
 FGraphCopy Copy(UEdGraph* Graph, const TSet<UEdGraphNode*>* Only = nullptr, bool bTitles = true);
 

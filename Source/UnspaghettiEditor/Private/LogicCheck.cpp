@@ -8,6 +8,7 @@
 #include "Engine/BlueprintGeneratedClass.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Misc/SecureHash.h"
+#include "ReroutePoints.h"
 #include "ScriptDisassembler.h"
 #include "UObject/UnrealType.h"
 #if __has_include("Misc/StringOutputDevice.h")      // up to 5.5 this class lives in UnrealString.h
@@ -16,7 +17,7 @@
 
 namespace UnspaghettiEd
 {
-FLogicPrint FLogicPrint::Take(const UEdGraph* Graph)
+FLogicPrint FLogicPrint::Take(const UEdGraph* Graph, bool bThroughPoints)
 {
 	static const TSet<FName> Looks = {TEXT("NodePosX"), TEXT("NodePosY"), TEXT("NodeWidth"), TEXT("NodeHeight"), TEXT("MaterialExpressionEditorX"), TEXT("MaterialExpressionEditorY")};
 	FLogicPrint Print;
@@ -31,14 +32,16 @@ FLogicPrint FLogicPrint::Take(const UEdGraph* Graph)
 	};
 	for (const UEdGraphNode* Node : Graph->Nodes)
 	{
-		if (!Node || Node->IsA<UEdGraphNode_Comment>()) continue;
+		if (!Node || Node->IsA<UEdGraphNode_Comment>() || (bThroughPoints && IsOurPoint(Node))) continue;
 		FString T; Values(Node, T); if (const UObject* Data = DataOf(Node)) { T += TEXT("\n"); Values(Data, T); }      // a material expression or a sound node carries the values and the real connections
 		for (const UEdGraphPin* Pin : Node->Pins)
 		{
 			const FEdGraphPinType& Type = Pin->PinType;
 			T += FString::Printf(TEXT("\npin %s %s %d type %s %s %s %d %d%d%d value %s | %s | %s flags %d%d%d%d"), *Pin->PinId.ToString(), *Pin->PinName.ToString(), int32(Pin->Direction), *Type.PinCategory.ToString(), *Type.PinSubCategory.ToString(), *GetPathNameSafe(Type.PinSubCategoryObject.Get()), int32(Type.ContainerType),
 				Type.bIsReference, Type.bIsConst, Type.bIsWeakPointer, *Pin->DefaultValue, *GetPathNameSafe(Pin->DefaultObject), *Pin->DefaultTextValue.ToString(), Pin->bHidden, Pin->bNotConnectable, Pin->bOrphanedPin, Pin->bAdvancedView);
-			for (const UEdGraphPin* To : Pin->LinkedTo) T += TEXT("\n  to ") + (To && To->GetOwningNodeUnchecked() ? To->GetOwningNodeUnchecked()->GetName() + TEXT(" ") + To->PinId.ToString() : FString(TEXT("nothing")));
+			TArray<FString> Ends; auto End = [&Ends](const UEdGraphPin* To) { Ends.Add(To && To->GetOwningNodeUnchecked() ? To->GetOwningNodeUnchecked()->GetName() + TEXT(" ") + To->PinId.ToString() : FString(TEXT("nothing"))); };
+			if (bThroughPoints) { for (const UEdGraphPin* To : Links(Pin)) End(To); Ends.Sort(); } else for (const UEdGraphPin* To : Pin->LinkedTo) End(To);
+			for (const FString& Text : Ends) T += TEXT("\n  to ") + Text;
 		}
 		Print.Nodes.Add(FMD5::HashAnsiString(*FString::FromInt(T.Len())) + FMD5::HashBytes(reinterpret_cast<const uint8*>(*T), uint64(T.Len()) * sizeof(TCHAR))); Print.Names.Add(Node->GetName());
 	}

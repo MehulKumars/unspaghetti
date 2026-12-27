@@ -13,7 +13,9 @@ enum class EUnspaghettiLanes : uint8
 	/** Curves that bend round the nodes. */
 	Curved,
 	/** Level and upright lines with round corners. */
-	Straight
+	Straight,
+	/** Real reroute nodes, put in by every tidy. People without this plugin see them too. The only choice that adds nodes to a Blueprint. */
+	Points UMETA(DisplayName = "Reroute points")
 };
 
 UCLASS(config = EditorPerProjectUserSettings, meta = (DisplayName = "Unspaghetti"))
@@ -81,7 +83,7 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor NeverRunsColour = FLinearColor(0.31f, 0.05f, 0.05f);
 	UPROPERTY(config, EditAnywhere, Category = "Boxes|Colours") FLinearColor StepColour = FLinearColor(0.30f, 0.34f, 0.39f);
 
-	/** Wires that would run behind nodes take a free lane instead. Only drawn: nothing is added to the Blueprint. */
+	/** Wires that would run behind nodes take a free lane instead. Curved and straight lanes are only drawn: nothing is added to the Blueprint. */
 	UPROPERTY(config, EditAnywhere, Category = "Wires")
 	EUnspaghettiLanes Lanes = EUnspaghettiLanes::Straight;
 
@@ -117,6 +119,9 @@ public:
 
 	UPROPERTY(config, EditAnywhere, Category = "Safety", meta = (ClampMin = 1, ClampMax = 200, EditCondition = "bKeepOldLayouts"))
 	int32 OldLayoutsPerGraph = 20;
+
+	/** Lanes that are drawn, not put into the graph. */
+	bool AreLanesDrawn() const { return Lanes == EUnspaghettiLanes::Curved || Lanes == EUnspaghettiLanes::Straight; }
 
 #if WITH_EDITOR
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& Event) override;

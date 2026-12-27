@@ -29,13 +29,15 @@ Editor Preferences > Plugins > Unspaghetti. They are stored for you, not in the 
 
 | Option | Default | What it does |
 |---|---|---|
-| Lanes | Straight | Off = the editor's curves; Curved = curves that bend round nodes; Straight = level and upright lines with round corners |
+| Lanes | Straight | Off = the editor's curves; Curved = curves that bend round nodes; Straight = level and upright lines with round corners; Reroute points = real reroute nodes, put in by every tidy |
 | Every Wire Straight | off | straight lanes for all wires, not only for those that need one |
 | Lanes In Other Graphs | on | lanes in materials and animation graphs too |
 | Lane Gap | 14 | distance between two lanes |
 | Corner Radius | 8 | |
 | Follow Selection | on | the wires of the selected node stand out, the others fade |
 | Faded Wires | 0.22 | how visible the others stay |
+
+**Reroute points** are the only choice that adds nodes to a Blueprint. You can also put them into a single graph from the menu and keep drawn lanes everywhere else. A graph that has them gets new ones with every tidy, until you take them out from the menu. A point that you copy or write a comment on is yours from then on and is treated like any other node.
 
 ## Safety
 
@@ -71,6 +73,8 @@ The exit code is 1 when a check failed.
 | `tidy_graph(graph)` | one graph of any supported kind |
 | `tidy_nodes(graph, nodes)` | only these nodes |
 | `check_graph(graph)` | what a tidy would do, without doing it |
+| `add_reroute_points(graph)` | leads hidden wires round nodes with real reroute nodes; no other node moves |
+| `remove_reroute_points(graph)` | takes out those, and no others |
 | `restore_layout(graph)` | the layout from before the last tidy |
 | `get_graphs(blueprint)` | the graphs that can be tidied |
 | `get_open_graph()` | the graph that was clicked last, in any editor: the only way to reach the graph of an open material or Niagara script |

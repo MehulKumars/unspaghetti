@@ -141,8 +141,9 @@ flowchart LR
 | `Private/Boxes.cpp` | `tidy()`: columns, titled boxes, your own comment boxes |
 | `Private/Flow.cpp` | `tidy()` for graphs without an execution line: materials, animation, Niagara, sound |
 | `Private/Lanes.cpp` | `route()`: ways for wires |
+| `Private/Points.cpp` | `knots()`: a lane as reroute points, shared between the wires of one pin |
 | `Private/Measure.cpp` | `measure()`: the editor's curve, overlaps, hidden wires, crossings, score |
-| `Private/Internal.h` | small helpers shared by those five |
+| `Private/Internal.h` | small helpers shared by those six |
 | **UnspaghettiEditor** | |
 | `Public/UnspaghettiLibrary.h` | functions for Python and Blueprints |
 | `Public/UnspaghettiSettings.h` | every option with its default |
@@ -150,6 +151,7 @@ flowchart LR
 | `Private/GraphReader.cpp` | Unreal graph to plain copy, node sizes, titles |
 | `Private/GraphKinds.cpp` | what differs between Blueprints, materials, Niagara and the rest |
 | `Private/Tidier.cpp` | applies a result, undo, old layouts |
+| `Private/ReroutePoints.cpp` | puts reroute nodes in and takes them out; everything else looks straight through them |
 | `Private/LogicCheck.cpp` | fingerprint of the logic, bytecode as text |
 | `Private/WireLanes.cpp` | lanes in the background, drawing, hovering |
 | `Private/SUnspaghettiOutline.cpp` | the outline tab |
@@ -165,5 +167,5 @@ flowchart LR
 1. The engine has no Unreal types, no global state and no randomness. The same graph gives the same result.
 2. Only `Tidier` writes to a graph, and always inside an undo step.
 3. Painting never waits for the engine.
-4. No node of the logic is added, removed or rewired.
+4. No node of the logic is added or removed, and every wire keeps its two ends. Reroute points only come when a person asked for them.
 5. Nothing is saved or compiled unless a person or a command line asked for it.

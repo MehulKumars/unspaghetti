@@ -57,15 +57,29 @@ Most wires are fine now and keep the editor's own curve. A wire takes a lane whe
 
 Lanes keep 8 units away from nodes and do not run over box titles.
 
+### Reroute points instead of lanes
+
+Lanes are drawn by the plugin. Someone without it sees normal curves. For them the same ways can be built from real reroute nodes, with the menu or as an option.
+
+![The larger example below with 42 reroute points](steps/points.svg)
+
+Every point is one more node, so there should be few:
+
+1. Only a wire that would hide behind a node gets any.
+2. Every point without which the wire is still in plain sight is left out.
+3. Wires of one output pin share their points, and a wire may branch off a point that is already there.
+
+Here that makes 42 points for 26 wires. Every tidy takes the old points out and puts new ones in; reroute nodes that you placed yourself are left alone. The points carry the type of their connection, so no other node is told to rebuild itself. Unreal removes reroute nodes when it compiles.
+
 ## 6. Check
 
-The logic cannot change by design: only positions and comment boxes are written. The check is there in case that design has a bug.
+The logic cannot change by design: only positions, comment boxes and, if you want them, reroute points are written. The check is there in case that design has a bug.
 
 | Compared before and after | |
 |---|---|
 | Nodes | class, name, order, and every stored property except position and size |
 | Pins | id, name, direction, type, value, hidden or shown |
-| Connections | every wire, in its order |
+| Connections | every wire, in its order. With reroute points: every wire from its first to its last pin, straight through the points |
 
 If anything differs, the tidy is undone and the message names the node. With `-Deep` on the command line, or `get_program` in Python, the Blueprint is also compiled before and after and the bytecode is compared as text.
 

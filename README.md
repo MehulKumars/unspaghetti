@@ -29,14 +29,14 @@
 | **Places nodes** | Execution runs left to right in straight rows. Values stand under the step that reads them. Nothing overlaps. |
 | **Draws titled boxes** | One per event ("On start", "Every frame", "Player input"), one per output of a Sequence or Switch, a red one for nodes that never run. |
 | **Knows more than Blueprints** | Materials, animation graphs, Niagara scripts and Sound Cues are read from their result and laid out in columns. [How](docs/HOW_IT_WORKS.md#graphs-without-an-execution-line) |
-| **Leads wires round nodes** | A wire that would run behind a node takes a free lane. Lanes are only drawn: nothing is added to your Blueprint. |
+| **Leads wires round nodes** | A wire that would run behind a node takes a free lane. Lanes are only drawn: nothing is added to your Blueprint. For colleagues without the plugin the same can be done with [real reroute nodes](docs/HOW_IT_WORKS.md#reroute-points-instead-of-lanes). |
 | **Shows what belongs together** | Select a node: its wires stand out, all others fade. The outline lists every event, one click takes you there. |
 | **Respects your work** | Your comment boxes are fitted round their nodes again, text unchanged. Write `[Lock]` in one and its content stays as it is. |
 | **Tells you how bad it is** | A [score from 0 to 100](docs/SCORE.md) for one graph, or a table for a whole project. |
 
 ## How your logic stays safe
 
-It changes positions and comment boxes, nothing else. And it checks itself:
+A tidy changes positions and comment boxes, nothing else. Reroute points come only if you ask for them, and Unreal removes them when it compiles. And it checks itself:
 
 ```mermaid
 flowchart LR
@@ -74,6 +74,7 @@ Open a Blueprint, a material, a Niagara script or a Sound Cue and press **Unspag
 | Tidy the whole Blueprint, all graphs | menu |
 | Check the score, change nothing | menu |
 | Outline of all events and sections | menu |
+| Put in reroute points for people without the plugin, or take them out | menu |
 | Put the old layout back | menu |
 | Save a picture of the whole graph | menu |
 | Export for a bug report, without names | menu |
@@ -117,7 +118,7 @@ About 5 seconds for all of them, about 1 second for the largest (1,322 nodes). `
 
 ## Where it falls short
 
-No ready-made download yet, no MetaSound or PCG, some wires stay hidden in very dense graphs, and lanes are visible only to people who have the plugin. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
+No ready-made download yet, no MetaSound or PCG, and some wires stay hidden in very dense graphs. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
 
 ## Help
 
