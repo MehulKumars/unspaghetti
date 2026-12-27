@@ -1,0 +1,67 @@
+# Where it falls short
+
+Last updated 28 December 2026, version 0.1.0.
+
+## Not proven yet
+
+| | State |
+|---|---|
+| Layout engine | tested: rules on random graphs for every change, 759 real graphs measured |
+| Compiles for UE 5.5.4 and 5.9, Windows | yes, without warnings |
+| **Running inside the editor** | **not tested.** Buttons, drawing, undo, the logic check and the command line have only been compiled |
+| UE 5.0 to 5.4 and 5.6 to 5.8 | not built |
+| Mac and Linux editors | not built; the engine alone is tested on Linux |
+| Real node sizes | all numbers below use estimated sizes |
+
+Until the third line changes, use it on a copy of a project under version control.
+
+## Weak spots that are known and measured
+
+On 759 graphs of one private project (25,262 nodes, 30,804 wires):
+
+| | Before | After | What is left |
+|---|---|---|---|
+| Wires hidden behind nodes | 12,876 | 379 | about 1 in 80, nearly all in very dense graphs |
+| Crossings | 116,585 | 31,204 | a value that many steps read still crosses a lot |
+| Overlapping nodes | 2,242 | 0 | only inside `[Lock]` boxes, which are left alone |
+
+- **A second tidy can move nodes.** In 3 of the 759 graphs, 81 nodes in total.
+- **30 of 221 hand-made boxes** no longer hold all of their nodes, because the nodes ended up in different places.
+- **Very large graphs take a moment.** 1,322 nodes: about 1 second. A random graph with 1,842 nodes and 2,783 wires: 2.7 seconds, and 595 of its wires stayed hidden.
+
+## By design
+
+- **Lanes need the plugin.** They are drawn, not stored. A colleague without the plugin sees the new positions and boxes, but normal curves. Tools that add reroute nodes do not have this drawback; they change the graph instead.
+- **It does not make a graph smaller.** Nothing is moved into functions, no node is copied or removed. A graph that does too much still does too much.
+- **Titles are simple.** They name the event and the first few steps. They do not explain intent.
+- **Only on command.** Nothing moves while you work.
+
+## What others have and this does not
+
+Taken from the tools' own pages on 28 December 2026. None of them was run for this table. A dash means that the pages read do not say.
+
+| | Unspaghetti | [Blueprint Assist](https://blueprintassist.github.io/) | [Graph Tamer](https://forums.unrealengine.com/t/whitetail-studios-graph-tamer-free-graph-organiser-plugin/2860966) | [Flowsmith](https://forums.unrealengine.com/t/pieria-software-flowsmith-blueprint-formatter-auto-layout/2876087) | [Graph Tidy for Vinnie](https://github.com/professor-vincent/graph-tidy-for-vinnie) | [Graph Formatter](https://github.com/howaajin/graphformatter) |
+|---|---|---|---|---|---|---|
+| Ready to install | **no**, compile it | store page | Fab | Fab | yes, for 5.8 | yes, Win64 |
+| Materials | **no** | yes | yes | no | yes | – |
+| Animation graphs | **no** | – | yes | no | yes | – |
+| Niagara | **no** | – | yes | no | no | – |
+| Sound graphs | **no** | Sound Cue | Sound Cue, MetaSound | – | no | – |
+| Formats while you work | **no** | yes | – | on command | on command | – |
+| Creates and connects nodes by keyboard | **no** | yes | – | – | – | – |
+| Checks that the logic is unchanged | yes | – | yes | yes | – | – |
+| Keeps wires clear of nodes | draws lanes, adds nothing | reroute nodes | reroute nodes | few reroute nodes | reroute nodes | – |
+| Python | yes | – | yes | no | yes | – |
+| Command line | yes | – | yes | – | – | – |
+| Source | MIT | – | – | – | MIT | MIT |
+
+If you need materials, Niagara or formatting while you type, one of the others is the better choice today.
+
+## What comes next
+
+1. Run it in the editor: tidy, undo, logic check, bytecode, lanes, old layouts. On copies first, then on a whole project.
+2. Real screenshots, and a download that needs no compiler.
+3. UE 5.6, 5.7 and 5.8, then the older versions.
+4. The three graphs that move on a second tidy.
+5. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.
+6. Materials and animation graphs.

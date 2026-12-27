@@ -55,6 +55,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static bool RestoreLayout(UEdGraph* Graph);
 	/** Draws the whole graph into an image file (.png or .jpg) without opening a window. Scale 1 = one pixel per unit, at most 8192 pixels wide or high. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static bool SavePicture(UEdGraph* Graph, const FString& File, float Scale = 1.0f);
+	/** Writes sizes, positions and connections of a graph into a text file, for unspaghetti_tool or a bug report. Without names it says nothing about your project. */
+	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static bool ExportGraph(UEdGraph* Graph, const FString& File, bool bWithNames = false);
 	/** The graphs of a Blueprint that can be tidied, nested ones included. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static TArray<UEdGraph*> GetGraphs(UBlueprint* Blueprint);
 	/** Compiles the Blueprint and returns its bytecode as text: the same text before and after a tidy means the same program. */

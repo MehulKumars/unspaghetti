@@ -11,5 +11,5 @@ public:
 	FUnspaghettiCommands() : TCommands(TEXT("Unspaghetti"), NSLOCTEXT("Unspaghetti", "Name", "Unspaghetti"), NAME_None, FAppStyle::GetAppStyleSetName()) {}
 	virtual void RegisterCommands() override;
 
-	TSharedPtr<FUICommandInfo> TidyGraph, TidySelection, TidyEvent, TidyBlueprint, CheckGraph, RestoreLayout, ToggleLanes, OpenOutline, SavePicture;
+	TSharedPtr<FUICommandInfo> TidyGraph, TidySelection, TidyEvent, TidyBlueprint, CheckGraph, RestoreLayout, ToggleLanes, OpenOutline, SavePicture, ExportGraph;
 };

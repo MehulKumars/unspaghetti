@@ -1,0 +1,77 @@
+# Options
+
+Editor Preferences > Plugins > Unspaghetti. They are stored for you, not in the project, so nobody else is affected.
+
+## Spacing
+
+| Option | Default | What it does |
+|---|---|---|
+| Gap Between Steps | 76 | free space between one step and the next |
+| Gap Between Branches | 56 | free space between a branch and what stands above it |
+| Longest Row | 6400 | a longer row continues on the next line; 0 = never |
+| Columns | 0 | columns of events; 0 = as many as fit a screen best |
+| Grid | 16 | every node lands on this grid; 1 = no grid |
+
+## Boxes
+
+| Option | Default | What it does |
+|---|---|---|
+| Event Boxes | on | a titled box round every event |
+| Step Boxes | on | a box round every output of a Sequence, a Switch or an input event |
+| Step Box Depth | 2 | how deep step boxes may be nested |
+| Smallest Step Box | 4 | outputs with fewer nodes get no box |
+| Never Runs Box | on | one red box for everything no event reaches |
+| Keep My Comments | on | your boxes are fitted round their nodes again; off = they stay where they are |
+| Lock Word | `[Lock]` | a comment with this word keeps everything inside as it is |
+| Colours | seven | start, every frame, input, event, custom event, never runs, step |
+
+## Wires
+
+| Option | Default | What it does |
+|---|---|---|
+| Lanes | Straight | Off = the editor's curves; Curved = curves that bend round nodes; Straight = level and upright lines with round corners |
+| Every Wire Straight | off | straight lanes for all wires, not only for those that need one |
+| Lane Gap | 14 | distance between two lanes |
+| Corner Radius | 8 | |
+| Follow Selection | on | the wires of the selected node stand out, the others fade |
+| Faded Wires | 0.22 | how visible the others stay |
+
+## Safety
+
+| Option | Default | What it does |
+|---|---|---|
+| Check Logic | on | compare before and after, undo if anything differs |
+| Keep Old Layouts | on | keep the layout from before every tidy in `Saved/Unspaghetti` |
+| Old Layouts Per Graph | 20 | the oldest ones are removed |
+
+## Command line
+
+`UnrealEditor-Cmd Project.uproject -run=Unspaghetti` and:
+
+| Switch | What it does |
+|---|---|
+| `-Path=/Game/Folder` | every Blueprint in a folder and below; default `/Game` |
+| `-Assets=/Game/A,/Game/B` | only these |
+| `-List=C:/names.txt` | only those in the file, one per line |
+| `-Apply` | tidy in memory; without it nothing is changed |
+| `-Deep` | with `-Apply`: compile before and after and compare the bytecode |
+| `-Save` | with `-Apply`: save the Blueprints that passed |
+| `-Report=C:/out.csv` | one line per graph: size, score, overlaps, hidden wires, logic |
+
+The exit code is 1 when a check failed.
+
+## Python and editor Blueprints
+
+`unreal.UnspaghettiLibrary`
+
+| Function | What it does |
+|---|---|
+| `tidy_blueprint(blueprint)` | all graphs, one undo step, one report per graph |
+| `tidy_graph(graph)` | one graph |
+| `tidy_nodes(graph, nodes)` | only these nodes |
+| `check_graph(graph)` | what a tidy would do, without doing it |
+| `restore_layout(graph)` | the layout from before the last tidy |
+| `get_graphs(blueprint)` | the graphs that can be tidied |
+| `get_program(blueprint)` | compiles and returns the bytecode as text |
+| `save_picture(graph, file, scale)` | the whole graph as PNG or JPG |
+| `export_graph(graph, file, with_names)` | sizes, positions and connections as text, for a bug report |

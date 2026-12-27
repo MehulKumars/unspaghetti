@@ -236,6 +236,7 @@ TArray<FUnspaghettiReport> UUnspaghettiLibrary::TidyBlueprint(UBlueprint* Bluepr
 FUnspaghettiReport UUnspaghettiLibrary::CheckGraph(UEdGraph* Graph) { return UnspaghettiEd::Check(Graph); }
 bool UUnspaghettiLibrary::RestoreLayout(UEdGraph* Graph) { return UnspaghettiEd::RestoreLayout(Graph); }
 bool UUnspaghettiLibrary::SavePicture(UEdGraph* Graph, const FString& File, float Scale) { return UnspaghettiEd::SavePicture(Graph, File, Scale); }
+bool UUnspaghettiLibrary::ExportGraph(UEdGraph* Graph, const FString& File, bool bWithNames) { return Graph && !File.IsEmpty() && FFileHelper::SaveStringToFile(UnspaghettiEd::ToText(UnspaghettiEd::Copy(Graph), bWithNames), *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); }
 TArray<UEdGraph*> UUnspaghettiLibrary::GetGraphs(UBlueprint* Blueprint) { return UnspaghettiEd::GraphsOf(Blueprint); }
 FString UUnspaghettiLibrary::GetProgram(UBlueprint* Blueprint) { return UnspaghettiEd::Disassemble(Blueprint); }
 

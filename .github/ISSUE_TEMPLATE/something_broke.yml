@@ -1,0 +1,26 @@
+name: Something broke
+description: An error, a crash, a failed logic check, a build that does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: If a Blueprint changed in a way it should not, do not save it. Close it without saving, or use Undo.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you do before?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Message or log
+      description: The notification text, or the lines with LogUnspaghetti from Saved/Logs. Remove anything private.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Unreal version, plugin version, operating system
+      placeholder: 5.5.4, 0.1.0, Windows 11
+    validations:
+      required: true

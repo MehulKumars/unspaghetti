@@ -1,0 +1,116 @@
+graph
+node 240 200 160 66 e 0 -1 18	Event BeginPlay	
+node 990 330 200 114 e 2 -1 18	InputAction Interact	
+node 240 590 196 60 - 7 -1 18	Get Actor Rotation	
+node 990 200 184 90 - 7 -1 18	Set Start Rotation	set Start Rotation
+node 240 460 144 60 - 7 -1 18	Get Is Locked	
+node 740 590 175 90 - 7 -1 18	Branch	
+node 1490 200 96 60 - 7 -1 18	Get HUD	
+node 740 460 126 114 - 7 -1 18	Show Hint	
+node 1240 590 126 114 - 7 -1 18	Play Sound	
+node 490 330 128 60 - 7 -1 18	Get Is Open	
+node 1240 460 119 60 - 7 -1 18	NOT	
+node 490 200 128 90 - 7 -1 18	Set Is Open	set Is Open
+node 1240 330 126 114 - 7 -1 18	Play Sound	
+node 490 590 196 60 - 7 -1 18	Get Actor Location	
+node 1240 200 189 114 - 7 -1 18	Door Timeline	
+node 490 460 208 114 - 7 -1 18	Set Relative Rotation	
+node 990 590 144 60 - 7 -1 18	Get Door Mesh	
+node 240 330 161 108 - 7 -1 18	Lerp (Rotator)	
+node 990 460 184 60 - 7 -1 18	Get Start Rotation	
+node 1490 590 176 60 - 7 -1 18	Get Open Rotation	
+node 740 330 126 114 - 7 -1 18	Save Door	
+node 1490 460 168 60 - 7 -1 18	Get Save Manager	
+node 740 200 136 90 - 7 -1 18	Print String	
+node 1490 330 224 114 - 7 -1 18	Set Render Custom Depth	
+pin 0 ox 46	
+pin 1 ox 46	Pressed
+pin 1 ox 70	Released
+pin 1 o 94	Key
+pin 2 - 40	Target
+pin 2 o 40	Return Value
+pin 3 x 46	
+pin 3 - 70	Value
+pin 3 ox 46	
+pin 3 o 70	Out
+pin 4 o 40	Is Locked
+pin 5 x 46	
+pin 5 - 70	Condition
+pin 5 ox 46	True
+pin 5 ox 70	False
+pin 6 o 40	HUD
+pin 7 x 46	
+pin 7 - 70	Target
+pin 7 - 94	Text
+pin 7 ox 46	
+pin 8 x 46	
+pin 8 - 70	Sound
+pin 8 - 94	Location
+pin 8 ox 46	
+pin 9 o 40	Is Open
+pin 10 - 40	A
+pin 10 o 40	Result
+pin 11 x 46	
+pin 11 - 70	Value
+pin 11 ox 46	
+pin 11 o 70	Out
+pin 12 x 46	
+pin 12 - 70	Sound
+pin 12 - 94	Location
+pin 12 ox 46	
+pin 13 - 40	Target
+pin 13 o 40	Return Value
+pin 14 x 46	Play
+pin 14 x 70	Reverse
+pin 14 ox 46	Update
+pin 14 ox 70	Finished
+pin 14 o 94	Alpha
+pin 15 x 46	
+pin 15 - 70	Target
+pin 15 - 94	New Rotation
+pin 15 ox 46	
+pin 16 o 40	Door Mesh
+pin 17 - 40	A
+pin 17 - 64	B
+pin 17 - 88	Alpha
+pin 17 o 40	Return Value
+pin 18 o 40	Start Rotation
+pin 19 o 40	Open Rotation
+pin 20 x 46	
+pin 20 - 70	Target
+pin 20 - 94	Is Open
+pin 20 ox 46	
+pin 21 o 40	Save Manager
+pin 22 x 46	
+pin 22 - 70	In String
+pin 22 ox 46	
+pin 23 x 46	
+pin 23 - 70	Target
+pin 23 - 94	Value
+pin 23 ox 46	
+wire 0 6
+wire 1 11
+wire 13 16
+wire 19 20
+wire 14 27
+wire 29 31
+wire 34 37
+wire 39 42
+wire 40 61
+wire 64 53
+wire 5 7
+wire 10 12
+wire 15 17
+wire 24 25
+wire 26 28
+wire 36 33
+wire 36 22
+wire 46 43
+wire 46 62
+wire 51 47
+wire 52 48
+wire 41 49
+wire 50 44
+wire 57 54
+wire 30 55
+end

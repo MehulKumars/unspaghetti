@@ -7,3 +7,5 @@
 - Logic check around every tidy.
 - Save a picture of a whole graph.
 - Python functions and a command line.
+- Export a graph for a bug report, without the names of your project.
+- Documentation: how it works, architecture, options, limits compared with other tools, contributing.
