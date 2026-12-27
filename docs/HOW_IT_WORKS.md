@@ -101,7 +101,7 @@ A hand-made box round nodes of several events follows its nodes and keeps its ma
 
 ## Graphs without an execution line
 
-Materials, animation graphs, Niagara scripts and Sound Cues have no white line that says what comes first. They are read from the other end: from the result.
+Materials, animation graphs, Niagara scripts, Sound Cues and MetaSounds have no white line that says what comes first. They are read from the other end: from the result.
 
 ![A messy material](steps/material-before.svg)
 ![The same material, tidy](steps/material-after.svg)
@@ -122,8 +122,11 @@ Materials, animation graphs, Niagara scripts and Sound Cues have no white line t
 | Material, material function | yes | yes | no |
 | Niagara script | yes | no, its editor draws its own wires | no |
 | Sound Cue | yes | no, the same | no |
+| MetaSound | yes, while its editor is open | no, the same | no |
 
 In a material the logic check also compares the values and connections of every material expression, because that is where Unreal really keeps them.
+
+A MetaSound keeps everything in a document of its own, positions too. Unspaghetti does not write into it. It moves every node with the same call that runs when you drag one with the mouse, so the MetaSound editor stores the position itself, and undo works as it does for a drag. The logic check compares the whole document before and after, without the parts that only say how the graph looks. A preset has no graph of its own and is left alone.
 
 ## A larger example
 

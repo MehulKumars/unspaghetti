@@ -84,7 +84,7 @@ void TidySome(UEdGraph* Graph, bool bEvents)
 /** Materials, Niagara and sounds have no common way to ask for the open graph: it is the one that was clicked last. */
 bool HasOtherGraph(const UObject* Asset)
 {
-	for (const UClass* C = Asset ? Asset->GetClass() : nullptr; C; C = C->GetSuperClass()) for (const TCHAR* Name : {TEXT("Material"), TEXT("MaterialFunction"), TEXT("SoundCue"), TEXT("NiagaraScript")}) if (C->GetName() == Name) return true;
+	for (const UClass* C = Asset ? Asset->GetClass() : nullptr; C; C = C->GetSuperClass()) for (const TCHAR* Name : {TEXT("Material"), TEXT("MaterialFunction"), TEXT("SoundCue"), TEXT("NiagaraScript"), TEXT("MetaSoundPatch"), TEXT("MetaSoundSource")}) if (C->GetName() == Name) return true;
 	return false;
 }
 
@@ -162,7 +162,7 @@ private:
 	void AddMenus()
 	{
 		const FToolMenuOwnerScoped Owner(this);
-		for (const TCHAR* Name : {TEXT("AssetEditor.BlueprintEditor.ToolBar"), TEXT("AssetEditor.WidgetBlueprintEditor.ToolBar"), TEXT("AssetEditor.AnimationBlueprintEditor.ToolBar"), TEXT("AssetEditor.MaterialEditor.ToolBar"), TEXT("AssetEditor.SoundCueEditor.ToolBar"), TEXT("AssetEditor.NiagaraScriptEditor.ToolBar")})
+		for (const TCHAR* Name : {TEXT("AssetEditor.BlueprintEditor.ToolBar"), TEXT("AssetEditor.WidgetBlueprintEditor.ToolBar"), TEXT("AssetEditor.AnimationBlueprintEditor.ToolBar"), TEXT("AssetEditor.MaterialEditor.ToolBar"), TEXT("AssetEditor.SoundCueEditor.ToolBar"), TEXT("AssetEditor.NiagaraScriptEditor.ToolBar"), TEXT("AssetEditor.MetaSoundEditor.ToolBar")})
 		{
 			FToolMenuSection& Section = UToolMenus::Get()->ExtendMenu(Name)->FindOrAddSection("Unspaghetti");
 			Section.AddEntry(FToolMenuEntry::InitToolBarButton("UnspaghettiTidy", FToolUIActionChoice(FToolMenuExecuteAction::CreateLambda([](const FToolMenuContext& Context) { UBlueprint* Blueprint = BlueprintOf(Context); const FUnspaghettiReport R = Tidy(Blueprint ? FocusedGraphOf(Blueprint) : FLastGraph::Get().Find()); Say(R.Message, R.bTidied); })), LOCTEXT("Tidy", "Unspaghetti"), LOCTEXT("TidyTip", "Tidy the open graph (Ctrl+Alt+T). One Ctrl+Z takes it back."), FSlateIcon(FAppStyle::GetAppStyleSetName(), "GraphEditor.AlignNodesLeft")));

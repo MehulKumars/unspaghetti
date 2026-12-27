@@ -2,17 +2,24 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/EngineVersionComparison.h"
 
 class UEdGraph;
 class UEdGraphNode;
 
 namespace UnspaghettiEd
 {
-enum class EGraphKind : uint8 { None, Blueprint, Animation, Material, Niagara, Sound };
+#if UE_VERSION_OLDER_THAN(5, 6, 0)
+using FWirePoint = FVector2D;       // Slate went from double to float vectors in 5.6
+#else
+using FWirePoint = FVector2f;
+#endif
+
+enum class EGraphKind : uint8 { None, Blueprint, Animation, Material, Niagara, Sound, MetaSound };
 
 EGraphKind KindOf(const UEdGraph* Graph);
 
-/** The plugin can draw the wires of this graph on lanes. Niagara and Sound Cues draw theirs themselves. */
+/** The plugin can draw the wires of this graph on lanes. Niagara, Sound Cues and MetaSounds draw theirs themselves. */
 bool DrawsLanes(const UEdGraph* Graph);
 
 /** Everything in front of this node counts as used: the result of a material, an animation pose, a sound. */
@@ -21,8 +28,14 @@ bool IsOutput(const UEdGraphNode* Node);
 /** The object that holds the values of a node outside of the graph: a material expression, a sound node. Or nothing. */
 UObject* DataOf(const UEdGraphNode* Node);
 
-/** A material keeps its own copy of every position. Call it after a node was moved, inside the same transaction. */
+/** Why positions cannot be stored right now, or nothing. A MetaSound needs its open editor for that. */
+FString CannotStore(const UEdGraph* Graph);
+
+/** A material and a MetaSound keep their own copy of every position. Call it after a node was moved, inside the same transaction. */
 void StorePosition(UEdGraphNode* Node);
+
+/** The document of a MetaSound as text, without what only says how its graph looks. Empty for every other graph. */
+FString SoundOf(const UEdGraph* Graph);
 
 /** Names that stay the same when an editor builds its graph anew. */
 FString StableName(const UEdGraphNode* Node);

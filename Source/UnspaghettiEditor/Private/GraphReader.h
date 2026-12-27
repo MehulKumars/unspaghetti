@@ -14,7 +14,7 @@ class UUnspaghettiSettings;
 
 namespace UnspaghettiEd
 {
-/** Blueprints, animation graphs, materials, Niagara scripts and Sound Cues. Not the graphs in which positions carry a meaning (behaviour trees), nor those that store them in a way of their own (MetaSound, PCG). */
+/** Blueprints, animation graphs, materials, Niagara scripts, Sound Cues and MetaSounds. Not the graphs in which positions carry a meaning (behaviour trees), nor those that store them in a way of their own (PCG, Control Rig). */
 bool Supports(const UEdGraph* Graph);
 
 unspaghetti::Options ToOptions(const UUnspaghettiSettings& Settings);

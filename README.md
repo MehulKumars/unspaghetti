@@ -28,7 +28,7 @@
 |---|---|
 | **Places nodes** | Execution runs left to right in straight rows. Values stand under the step that reads them. Nothing overlaps. |
 | **Draws titled boxes** | One per event ("On start", "Every frame", "Player input"), one per output of a Sequence, a Switch or a Timeline, a red one for nodes that never run. |
-| **Knows more than Blueprints** | Materials, animation graphs, Niagara scripts and Sound Cues are read from their result and laid out in columns. [How](docs/HOW_IT_WORKS.md#graphs-without-an-execution-line) |
+| **Knows more than Blueprints** | Materials, animation graphs, Niagara scripts, Sound Cues and MetaSounds are read from their result and laid out in columns. [How](docs/HOW_IT_WORKS.md#graphs-without-an-execution-line) |
 | **Leads wires round nodes** | A wire that would run behind a node takes a free lane. Lanes are only drawn: nothing is added to your Blueprint. For colleagues without the plugin the same can be done with [real reroute nodes](docs/HOW_IT_WORKS.md#reroute-points-instead-of-lanes). |
 | **Keeps up while you work** | Switch it on, and every new wire tidies the event it belongs to. What is in the way makes room, the rest stays put. [How](docs/HOW_IT_WORKS.md#one-event-at-a-time) |
 | **Shows what belongs together** | Select a node: its wires stand out, all others fade. The outline lists every event, one click takes you there. |
@@ -70,7 +70,7 @@ It is an editor plugin. Nothing of it ends up in your packaged game.
 
 ## Use
 
-Open a Blueprint, a material, a Niagara script or a Sound Cue and press **Unspaghetti** in the toolbar. The arrow beside it opens the menu.
+Open a Blueprint, a material, a Niagara script, a Sound Cue or a MetaSound and press **Unspaghetti** in the toolbar. The arrow beside it opens the menu.
 
 | Action | Where |
 |---|---|
@@ -126,7 +126,7 @@ About 5 seconds for all of them, about 1 second for the largest (1,322 nodes). L
 
 ## Where it falls short
 
-Not tried in a running editor yet, no MetaSound or PCG, and some wires stay hidden in very dense graphs. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
+Not tried in a running editor yet, no PCG or Control Rig, and some wires stay hidden in very dense graphs. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
 
 ## Help
 

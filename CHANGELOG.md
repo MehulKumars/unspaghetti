@@ -7,7 +7,7 @@
 - Logic check around every tidy.
 - Outputs of a Timeline and of nodes that report back later, such as Play Montage, get titled boxes like those of a Sequence.
 - An output of a list can no longer reach back under the node it belongs to.
-- Materials, animation graphs, Niagara scripts and Sound Cues: a layout of their own, read from the result.
+- Materials, animation graphs, Niagara scripts, Sound Cues and MetaSounds: a layout of their own, read from the result.
 - Lanes as real reroute nodes, as an option, for people who open the Blueprint without the plugin.
 - Tidy one event: it keeps its place, the others only make room.
 - Tidy while you work, as an option: every new wire tidies the event it belongs to.
