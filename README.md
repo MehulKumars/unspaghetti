@@ -67,6 +67,7 @@ Open a Blueprint and press the **Unspaghetti** button in the toolbar. The arrow 
 | Check: a [score from 0 to 100](docs/SCORE.md), changes nothing | menu |
 | Outline: list of events and sections, click to jump there | menu |
 | Wires on lanes, on or off | Ctrl+Alt+L |
+| Save a picture of the whole graph as PNG | menu |
 | Put the old layout back | menu |
 
 Shortcuts can be changed in Editor Preferences > Keyboard Shortcuts.
@@ -100,7 +101,7 @@ UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Repor
 UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Apply -Deep -Save
 ```
 
-The first line only measures. The second tidies, compares the bytecode and saves the Blueprints that passed. The exit code is 1 when a check failed. Without a window the sizes of nodes are estimated, so the result is a little less exact than in the editor.
+`-Assets=` takes single assets and `-List=` a text file with one asset per line. The first line above only measures. The second tidies, compares the bytecode and saves the Blueprints that passed. The exit code is 1 when a check failed. Without a window the sizes of nodes are estimated, so the result is a little less exact than in the editor.
 
 ## Speed
 

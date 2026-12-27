@@ -9,6 +9,7 @@
 #include "LogicCheck.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Picture.h"
 #include "ScopedTransaction.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -234,6 +235,7 @@ FUnspaghettiReport UUnspaghettiLibrary::TidyNodes(UEdGraph* Graph, const TArray<
 TArray<FUnspaghettiReport> UUnspaghettiLibrary::TidyBlueprint(UBlueprint* Blueprint) { return UnspaghettiEd::TidyAll(Blueprint); }
 FUnspaghettiReport UUnspaghettiLibrary::CheckGraph(UEdGraph* Graph) { return UnspaghettiEd::Check(Graph); }
 bool UUnspaghettiLibrary::RestoreLayout(UEdGraph* Graph) { return UnspaghettiEd::RestoreLayout(Graph); }
+bool UUnspaghettiLibrary::SavePicture(UEdGraph* Graph, const FString& File, float Scale) { return UnspaghettiEd::SavePicture(Graph, File, Scale); }
 TArray<UEdGraph*> UUnspaghettiLibrary::GetGraphs(UBlueprint* Blueprint) { return UnspaghettiEd::GraphsOf(Blueprint); }
 FString UUnspaghettiLibrary::GetProgram(UBlueprint* Blueprint) { return UnspaghettiEd::Disassemble(Blueprint); }
 

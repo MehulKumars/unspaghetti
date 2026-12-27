@@ -14,9 +14,10 @@ UUnspaghettiCommandlet::UUnspaghettiCommandlet() { IsClient = false; IsServer = 
 
 int32 UUnspaghettiCommandlet::Main(const FString& Params)
 {
-	FString Path = TEXT("/Game"), Assets, ReportFile; FParse::Value(*Params, TEXT("Path="), Path); FParse::Value(*Params, TEXT("Assets="), Assets, false); FParse::Value(*Params, TEXT("Report="), ReportFile);
+	FString Path = TEXT("/Game"), Assets, ListFile, ReportFile; FParse::Value(*Params, TEXT("List="), ListFile); FParse::Value(*Params, TEXT("Path="), Path); FParse::Value(*Params, TEXT("Assets="), Assets, false); FParse::Value(*Params, TEXT("Report="), ReportFile);
 	const bool bApply = FParse::Param(*Params, TEXT("Apply")), bDeep = FParse::Param(*Params, TEXT("Deep")), bSave = FParse::Param(*Params, TEXT("Save")); TArray<FString> Names;
-	if (!Assets.IsEmpty()) Assets.ParseIntoArray(Names, TEXT(","));
+	if (!ListFile.IsEmpty()) { if (!FFileHelper::LoadFileToStringArray(Names, *ListFile)) { UE_LOG(LogUnspaghettiRun, Error, TEXT("%s could not be read"), *ListFile); return 2; } Names.RemoveAll([](const FString& N) { return N.TrimStartAndEnd().IsEmpty(); }); }
+	else if (!Assets.IsEmpty()) Assets.ParseIntoArray(Names, TEXT(","));
 	else
 	{
 		IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get(); Registry.SearchAllAssets(true); FARFilter Filter; Filter.PackagePaths.Add(*Path); Filter.bRecursivePaths = true; Filter.bRecursiveClasses = true; Filter.ClassPaths.Add(UBlueprint::StaticClass()->GetClassPathName());

@@ -9,6 +9,7 @@
 #include "GraphReader.h"
 #include "Misc/App.h"
 #include "Rendering/DrawElements.h"
+#include "SGraphNode.h"
 #include "SGraphPanel.h"
 #include "Styling/SlateBrush.h"
 #include "UnspaghettiSettings.h"
@@ -58,7 +59,10 @@ public:
 		const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const TSharedPtr<SGraphEditor> Editor = GraphObj ? SGraphEditor::FindGraphEditorForGraph(GraphObj) : nullptr; const SGraphPanel* Panel = Editor.IsValid() ? Editor->GetGraphPanel() : nullptr;
 		if (Panel)
 		{
-			Origin = FVector2f(Panel->GetPaintSpaceGeometry().LocalToAbsolute(FVector2D(Panel->GetViewOffset()) * -Panel->GetZoomAmount())); if (S.Lanes != EUnspaghettiLanes::Off) Lanes = FLaneKeeper::Get().Find(GraphObj);
+			Origin = FVector2f(Panel->GetPaintSpaceGeometry().LocalToAbsolute(FVector2D(Panel->GetViewOffset()) * -Panel->GetZoomAmount()));
+			// The nodes that are drawn right now know it better: the same graph can be open in two tabs.
+			for (int32 I = 0; I < Nodes.Num(); ++I) if (const UEdGraphNode* Node = StaticCastSharedRef<SGraphNode>(Nodes[I].Widget)->GetNodeObj()) { Origin = FVector2f(Nodes[I].Geometry.GetAbsolutePosition()) - FVector2f(float(Node->NodePosX), float(Node->NodePosY)) * ZoomFactor; break; }
+			if (S.Lanes != EUnspaghettiLanes::Off) Lanes = FLaneKeeper::Get().Find(GraphObj);
 			if (S.bFollowSelection) { Faded = S.FadedWires; for (UObject* O : Editor->GetSelectedNodes()) if (UEdGraphNode* Node = Cast<UEdGraphNode>(O)) if (!Node->IsA<UEdGraphNode_Comment>()) Followed.Add(Node); }
 		}
 		FKismetConnectionDrawingPolicy::Draw(Pins, Nodes);
@@ -167,20 +171,35 @@ bool FLaneKeeper::Tick(float)
 	return bWork;
 }
 
+static TMap<TPair<const UEdGraphPin*, const UEdGraphPin*>, FLane> Work(const FGraphCopy& C, const unspaghetti::Options& O, double Radius)
+{
+	TMap<TPair<const UEdGraphPin*, const UEdGraphPin*>, FLane> Found;
+	for (const unspaghetti::Route& R : unspaghetti::route(C.Core, O))
+	{
+		const unspaghetti::Wire& W = C.Core.wires[R.wire]; FLane Lane; const unspaghetti::Point A = unspaghetti::wireStart(C.Core, W), B = unspaghetti::wireEnd(C.Core, W);
+		if (O.wires == unspaghetti::Wires::Straight) { std::vector<unspaghetti::Point> P{A}; P.insert(P.end(), R.points.begin(), R.points.end()); P.push_back(B); Round(P, Radius, Lane.Line); }
+		else for (const unspaghetti::Point& P : unspaghetti::drawn(A, B, R.points, O.wires)) Lane.Line.Emplace(float(P.x), float(P.y));
+		for (const FVector2f& P : Lane.Line) Lane.Bounds += P;
+		Found.Add({C.Pins[W.from], C.Pins[W.to]}, MoveTemp(Lane));
+	}
+	return Found;
+}
+
+void FLaneKeeper::Now(UEdGraph* Graph)
+{
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (S.Lanes == EUnspaghettiLanes::Off || !Supports(Graph)) return;
+	TSharedPtr<FGraphLanes>& L = Graphs.FindOrAdd(Graph); if (!L.IsValid()) L = MakeShared<FGraphLanes>();
+	const uint64 State = StateOf(Graph, Revision); L->LastSeen = FPlatformTime::Seconds(); L->Wanted = State; if (L->Key == State) return;
+	L->Lanes = Work(Copy(Graph, nullptr, false), ToOptions(S), S.CornerRadius); L->Key = State;
+}
+
 void FLaneKeeper::Launch(UEdGraph* Graph, const TSharedPtr<FGraphLanes>& L)
 {
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); L->bRunning = true;
 	TSharedRef<FGraphCopy> C = MakeShared<FGraphCopy>(Copy(Graph, nullptr, false)); C->Nodes.Reset(); const unspaghetti::Options O = ToOptions(S); const double Radius = S.CornerRadius; const uint64 Key = L->Wanted; const TWeakObjectPtr<UEdGraph> Weak(Graph); const TWeakPtr<FGraphLanes> Target(L);
 	Async(EAsyncExecution::ThreadPool, [C, O, Radius, Key, Weak, Target]()
 	{
-		TMap<TPair<const UEdGraphPin*, const UEdGraphPin*>, FLane> Found;
-		for (const unspaghetti::Route& R : unspaghetti::route(C->Core, O))
-		{
-			const unspaghetti::Wire& W = C->Core.wires[R.wire]; FLane Lane; const unspaghetti::Point A = unspaghetti::wireStart(C->Core, W), B = unspaghetti::wireEnd(C->Core, W);
-			if (O.wires == unspaghetti::Wires::Straight) { std::vector<unspaghetti::Point> P{A}; P.insert(P.end(), R.points.begin(), R.points.end()); P.push_back(B); Round(P, Radius, Lane.Line); }
-			else for (const unspaghetti::Point& P : unspaghetti::drawn(A, B, R.points, O.wires)) Lane.Line.Emplace(float(P.x), float(P.y));
-			for (const FVector2f& P : Lane.Line) Lane.Bounds += P; Found.Add({C->Pins[W.from], C->Pins[W.to]}, MoveTemp(Lane));
-		}
+		TMap<TPair<const UEdGraphPin*, const UEdGraphPin*>, FLane> Found = Work(*C, O, Radius);
 		AsyncTask(ENamedThreads::GameThread, [Found = MoveTemp(Found), Key, Weak, Target]() mutable
 		{
 			const TSharedPtr<FGraphLanes> Lanes = Target.Pin(); if (!Lanes.IsValid()) return;
