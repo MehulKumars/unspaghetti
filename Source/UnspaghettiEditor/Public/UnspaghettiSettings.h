@@ -91,7 +91,7 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Wires", meta = (EditCondition = "Lanes == EUnspaghettiLanes::Straight"))
 	bool bEveryWireStraight = false;
 
-	/** Lanes in materials and animation graphs too, not only in Blueprints. Niagara and Sound Cues draw their wires themselves. */
+	/** Lanes in materials and animation graphs too, not only in Blueprints. Niagara, Sound Cues and MetaSounds draw their wires themselves. */
 	UPROPERTY(config, EditAnywhere, Category = "Wires")
 	bool bLanesInOtherGraphs = true;
 

@@ -12,7 +12,7 @@ Last updated 28 December 2026, version 0.1.0.
 | UE 5.0 to 5.4 and 5.6 to 5.8 | not built |
 | Mac and Linux editors | not built; the engine alone is tested on Linux |
 | Real node sizes | all numbers below use estimated sizes |
-| Materials, animation, Niagara, Sound Cues | the layout is tested on random graphs; **not one real material has been tidied yet** |
+| Materials, animation, Niagara, Sound Cues, MetaSounds | the layout is tested on random graphs; **not one real material or sound has been tidied yet** |
 | Tidying while you work | the layout is tested by adding nodes to random tidy graphs; how it feels in the editor is **not known** |
 
 Until the third line changes, use it on a copy of a project under version control.
@@ -38,9 +38,9 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 - **Reroute points can change an order that rarely matters.** Unreal follows connections in the order in which they were made. When one output feeds two values and both of them change something, for example two "Random Float in Range from Stream" on one stream, they can swap places. The same happens when you double-click a wire by hand. `-Deep` compares the bytecode and shows it.
 - **It does not make a graph smaller.** Nothing is moved into functions, no node is copied or removed. A graph that does too much still does too much.
 - **Titles are simple.** They name the event and the first few steps. They do not explain intent.
-- **Some graphs are refused.** Behavior Trees and state machines, because position or arrangement means something there. MetaSound, PCG and Control Rig, because they store positions in documents of their own.
-- **Niagara and Sound Cues get no lanes.** Their editors draw their own wires, so a long wire can still pass behind a node.
-- **The command line only handles Blueprints.** A material has to be open in its editor.
+- **Some graphs are refused.** Behavior Trees and state machines, because position or arrangement means something there. PCG and Control Rig, because they store positions in a way of their own.
+- **Niagara, Sound Cues and MetaSounds get no lanes.** Their editors draw their own wires, so a long wire can still pass behind a node.
+- **The command line only handles Blueprints.** A material or a MetaSound has to be open in its editor.
 - **Tidying while you work is only for Blueprints,** and only for the graph that you clicked last. In a graph of a material every change would move everything, because everything is connected.
 
 ## What others have and this does not
@@ -53,7 +53,7 @@ Taken from the tools' own pages on 28 December 2026. None of them was run for th
 | Materials | yes | yes | yes | no | yes | – |
 | Animation graphs | yes | – | yes | no | yes | – |
 | Niagara | scripts | – | yes | no | no | – |
-| Sound graphs | Sound Cue | Sound Cue | Sound Cue, MetaSound | – | no | – |
+| Sound graphs | Sound Cue, MetaSound | Sound Cue | Sound Cue, MetaSound | – | no | – |
 | Formats while you work | as an option, one event at a time | yes | – | on command | on command | – |
 | Creates and connects nodes by keyboard | **no** | yes | – | – | – | – |
 | Checks that the logic is unchanged | yes | – | yes | yes | – | – |
@@ -62,7 +62,7 @@ Taken from the tools' own pages on 28 December 2026. None of them was run for th
 | Command line | yes | – | yes | – | – | – |
 | Source | MIT | – | – | – | MIT | MIT |
 
-If you need MetaSound or PCG, or want to build nodes by keyboard, one of the others is the better choice today.
+If you need PCG, or want to build nodes by keyboard, one of the others is the better choice today.
 
 ## What comes next
 

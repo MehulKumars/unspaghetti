@@ -147,7 +147,7 @@ FString EventTitle(const UEdGraphNode* Node, unspaghetti::Rank R)
 }
 }
 
-bool IsReroute(const UEdGraphNode* Node) { return Node->IsA<UK2Node_Knot>() || HasClass(Node, TEXT("GraphNode_Knot")) || HasClass(Node, TEXT("NodeReroute")); }
+bool IsReroute(const UEdGraphNode* Node) { int32 In = 0, Out = 0; return Node->IsA<UK2Node_Knot>() || HasClass(Node, TEXT("GraphNode_Knot")) || HasClass(Node, TEXT("NodeReroute")) || Node->ShouldDrawNodeAsControlPointOnly(In, Out); }
 
 bool Supports(const UEdGraph* Graph)
 {

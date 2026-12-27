@@ -49,10 +49,10 @@ void Fill(FUnspaghettiReport& R, const unspaghetti::Metrics& A, const unspaghett
 FString Obstacle(const UEdGraph* Graph)
 {
 	if (!Graph) return TEXT("There is no graph.");
-	if (!Supports(Graph)) return TEXT("This kind of graph cannot be tidied. Blueprints, animation graphs, materials, Niagara scripts and Sound Cues can.");
+	if (!Supports(Graph)) return TEXT("This kind of graph cannot be tidied. Blueprints, animation graphs, materials, Niagara scripts, Sound Cues and MetaSounds can.");
 	if (GEditor && GEditor->PlayWorld) return TEXT("Stop Play first.");
 	if (!Graph->bEditable) return TEXT("This graph is read-only.");
-	return FString();
+	return CannotStore(Graph);
 }
 
 /** An event with everything that belongs to it: nothing outside is connected, so it may get its box. */

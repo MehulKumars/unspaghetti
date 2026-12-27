@@ -14,6 +14,7 @@ struct FLogicPrint
 {
 	TArray<FString> Nodes;     // one hash per node, in the order of the graph
 	TArray<FString> Names;
+	FString Sound;             // a MetaSound keeps nodes, values and connections in a document of its own
 	/** bThroughPoints: reroute points of this plugin are left out and the connections are followed through them. Then the order in which
 	 *  one output lists its connections does not count, because points that are shared change it. */
 	static FLogicPrint Take(const UEdGraph* Graph, bool bThroughPoints = false);

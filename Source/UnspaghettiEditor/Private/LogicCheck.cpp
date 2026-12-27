@@ -17,6 +17,8 @@
 
 namespace UnspaghettiEd
 {
+static FString HashOf(const FString& T) { return FMD5::HashAnsiString(*FString::FromInt(T.Len())) + FMD5::HashBytes(reinterpret_cast<const uint8*>(*T), uint64(T.Len()) * sizeof(TCHAR)); }
+
 FLogicPrint FLogicPrint::Take(const UEdGraph* Graph, bool bThroughPoints)
 {
 	static const TSet<FName> Looks = {TEXT("NodePosX"), TEXT("NodePosY"), TEXT("NodeWidth"), TEXT("NodeHeight"), TEXT("MaterialExpressionEditorX"), TEXT("MaterialExpressionEditorY")};
@@ -43,8 +45,9 @@ FLogicPrint FLogicPrint::Take(const UEdGraph* Graph, bool bThroughPoints)
 			if (bThroughPoints) { for (const UEdGraphPin* To : Links(Pin)) End(To); Ends.Sort(); } else for (const UEdGraphPin* To : Pin->LinkedTo) End(To);
 			for (const FString& Text : Ends) T += TEXT("\n  to ") + Text;
 		}
-		Print.Nodes.Add(FMD5::HashAnsiString(*FString::FromInt(T.Len())) + FMD5::HashBytes(reinterpret_cast<const uint8*>(*T), uint64(T.Len()) * sizeof(TCHAR))); Print.Names.Add(Node->GetName());
+		Print.Nodes.Add(HashOf(T)); Print.Names.Add(Node->GetName());
 	}
+	if (const FString Sound = SoundOf(Graph); !Sound.IsEmpty()) Print.Sound = HashOf(Sound);
 	return Print;
 }
 
@@ -52,7 +55,7 @@ FString FLogicPrint::Compare(const FLogicPrint& Other) const
 {
 	if (Nodes.Num() != Other.Nodes.Num()) return FString::Printf(TEXT("%d nodes became %d"), Nodes.Num(), Other.Nodes.Num());
 	for (int32 I = 0; I < Nodes.Num(); ++I) { if (Names[I] != Other.Names[I]) return FString::Printf(TEXT("%s stands where %s was"), *Other.Names[I], *Names[I]); if (Nodes[I] != Other.Nodes[I]) return FString::Printf(TEXT("%s is not the same as before"), *Names[I]); }
-	return FString();
+	return Sound == Other.Sound ? FString() : FString(TEXT("the sound is not the same as before"));
 }
 
 FString Disassemble(UBlueprint* Blueprint)

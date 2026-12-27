@@ -22,12 +22,6 @@ namespace UnspaghettiEd
 {
 namespace
 {
-#if UE_VERSION_OLDER_THAN(5, 6, 0)
-using FWirePoint = FVector2D;       // Slate went from double to float vectors in 5.6
-#else
-using FWirePoint = FVector2f;
-#endif
-
 uint64 StateOf(const UEdGraph* Graph, uint32 Revision)
 {
 	uint64 H = 14695981039346656037ull ^ Revision; auto Mix = [&H](uint64 V) { H = (H ^ V) * 1099511628211ull; H ^= H >> 29; };
