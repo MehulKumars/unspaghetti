@@ -60,6 +60,7 @@ struct Graph
 	std::vector<Node> nodes;
 	std::vector<Pin> pins;
 	std::vector<Wire> wires;
+	bool flow = false;       // no execution line: materials, animation, Niagara, sound. entry marks the outputs of the graph
 	UNSPAGHETTICORE_API int addNode(const Node& n);
 	UNSPAGHETTICORE_API int addPin(int node, bool out, bool exec, double y, const std::string& label = std::string());
 	UNSPAGHETTICORE_API int addWire(int from, int to);

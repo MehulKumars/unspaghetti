@@ -96,7 +96,7 @@ For a whole Blueprint all graphs share one undo step. If one of them fails the c
 
 ## How lanes are drawn
 
-Nothing is written into the graph. The editor asks a plugin whether it wants to draw the wires of a panel, and `WireLanes` says yes for Blueprint graphs. Working out lanes takes longer than one frame may take, so painting never waits for it.
+Nothing is written into the graph. The editor asks a plugin whether it wants to draw the wires of a panel, and `WireLanes` says yes for Blueprints, animation graphs and materials. Working out lanes takes longer than one frame may take, so painting never waits for it.
 
 ```mermaid
 stateDiagram-v2
@@ -109,6 +109,8 @@ stateDiagram-v2
     Measuring --> Routing : all sizes known
     Routing --> Drawn : worker thread is done
 ```
+
+In a material or an animation graph the plugin first asks the engine for the object that would have drawn the wires without it. Colours, thickness and arrows still come from there, only wires with a lane are drawn differently.
 
 While new lanes are being worked out the old ones stay on screen. A wire whose node has moved away from its lane is drawn as the editor's normal curve until the new lane is ready.
 
@@ -137,14 +139,16 @@ flowchart LR
 | `Public/Unspaghetti/Core.h` | the whole interface of the engine |
 | `Private/Layout.cpp` | reading order, rows, branches, value nodes |
 | `Private/Boxes.cpp` | `tidy()`: columns, titled boxes, your own comment boxes |
+| `Private/Flow.cpp` | `tidy()` for graphs without an execution line: materials, animation, Niagara, sound |
 | `Private/Lanes.cpp` | `route()`: ways for wires |
 | `Private/Measure.cpp` | `measure()`: the editor's curve, overlaps, hidden wires, crossings, score |
-| `Private/Internal.h` | small helpers shared by those four |
+| `Private/Internal.h` | small helpers shared by those five |
 | **UnspaghettiEditor** | |
 | `Public/UnspaghettiLibrary.h` | functions for Python and Blueprints |
 | `Public/UnspaghettiSettings.h` | every option with its default |
 | `Private/UnspaghettiEditorModule.cpp` | toolbar, menus, shortcuts, notifications |
 | `Private/GraphReader.cpp` | Unreal graph to plain copy, node sizes, titles |
+| `Private/GraphKinds.cpp` | what differs between Blueprints, materials, Niagara and the rest |
 | `Private/Tidier.cpp` | applies a result, undo, old layouts |
 | `Private/LogicCheck.cpp` | fingerprint of the logic, bytecode as text |
 | `Private/WireLanes.cpp` | lanes in the background, drawing, hovering |

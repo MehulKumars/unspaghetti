@@ -3,6 +3,7 @@
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraphNode_Comment.h"
+#include "GraphKinds.h"
 #include "Engine/Blueprint.h"
 #include "Engine/BlueprintGeneratedClass.h"
 #include "Kismet2/KismetEditorUtilities.h"
@@ -17,17 +18,21 @@ namespace UnspaghettiEd
 {
 FLogicPrint FLogicPrint::Take(const UEdGraph* Graph)
 {
-	static const TSet<FName> Looks = {TEXT("NodePosX"), TEXT("NodePosY"), TEXT("NodeWidth"), TEXT("NodeHeight")};
+	static const TSet<FName> Looks = {TEXT("NodePosX"), TEXT("NodePosY"), TEXT("NodeWidth"), TEXT("NodeHeight"), TEXT("MaterialExpressionEditorX"), TEXT("MaterialExpressionEditorY")};
 	FLogicPrint Print;
+	auto Values = [](const UObject* Object, FString& T)
+	{
+		T += Object->GetClass()->GetPathName();
+		for (TFieldIterator<FProperty> It(Object->GetClass()); It; ++It)
+		{
+			if (Looks.Contains(It->GetFName()) || It->HasAnyPropertyFlags(CPF_Transient)) continue;
+			for (int32 I = 0; I < It->ArrayDim; ++I) { FString Value; It->ExportText_InContainer(I, Value, Object, nullptr, nullptr, PPF_None); T += TEXT("\n") + It->GetName() + TEXT("=") + Value; }
+		}
+	};
 	for (const UEdGraphNode* Node : Graph->Nodes)
 	{
 		if (!Node || Node->IsA<UEdGraphNode_Comment>()) continue;
-		FString T = Node->GetClass()->GetPathName();
-		for (TFieldIterator<FProperty> It(Node->GetClass()); It; ++It)
-		{
-			if (Looks.Contains(It->GetFName()) || It->HasAnyPropertyFlags(CPF_Transient)) continue;
-			for (int32 I = 0; I < It->ArrayDim; ++I) { FString Value; It->ExportText_InContainer(I, Value, Node, nullptr, nullptr, PPF_None); T += TEXT("\n") + It->GetName() + TEXT("=") + Value; }
-		}
+		FString T; Values(Node, T); if (const UObject* Data = DataOf(Node)) { T += TEXT("\n"); Values(Data, T); }      // a material expression or a sound node carries the values and the real connections
 		for (const UEdGraphPin* Pin : Node->Pins)
 		{
 			const FEdGraphPinType& Type = Pin->PinType;

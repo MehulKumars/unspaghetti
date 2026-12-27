@@ -71,6 +71,32 @@ If anything differs, the tidy is undone and the message names the node. With `-D
 
 **Why positions do not matter to a Blueprint:** the compiler follows wires. In a few other graph types, such as Behavior Trees, children run in the order of their position. Those graphs are refused.
 
+## Graphs without an execution line
+
+Materials, animation graphs, Niagara scripts and Sound Cues have no white line that says what comes first. They are read from the other end: from the result.
+
+![A messy material](steps/material-before.svg)
+![The same material, tidy](steps/material-after.svg)
+
+46 nodes, 55 wires. Hidden wires 44 before, 0 after. Crossings 122 before, 13 after.
+
+1. **Columns.** The result stands on the right. Every node gets the column just left of its nearest reader.
+2. **Free strips.** A wire that passes several columns gets a strip of its own between the nodes, before the nodes are placed.
+3. **Order.** Within a column nodes change places until as few wires as possible cross.
+4. **Heights.** Every node moves to the height at which most of its wires are level.
+5. **Your comment boxes are laid out first, each as one piece,** and then placed like a big node. So a box always keeps every node it held. A node inside two boxes belongs to the smaller one.
+6. **What leads to no result** goes to the end, and the message says how many nodes that are.
+
+| | Positions | Wires on lanes | New boxes |
+|---|---|---|---|
+| Blueprint | yes | yes | yes |
+| Animation graph | yes | yes, except while an animation is being watched | only for unused nodes |
+| Material, material function | yes | yes | no |
+| Niagara script | yes | no, its editor draws its own wires | no |
+| Sound Cue | yes | no, the same | no |
+
+In a material the logic check also compares the values and connections of every material expression, because that is where Unreal really keeps them.
+
 ## A larger example
 
 91 nodes, 114 wires, a Tick with three jobs. Hidden wires 98 before, 0 after. Crossings 1,822 before, 43 after.

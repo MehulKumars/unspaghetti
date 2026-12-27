@@ -1,0 +1,237 @@
+graph flow
+node 2300 900 217 204 f 7 -1 18	M_WetRock	
+node 1680 1040 184 60 - 7 -1 18	Texture Coordinate	
+node 1220 1320 105 60 - 7 -1 18	Tiling	
+node 1680 900 119 84 - 7 -1 18	Multiply	
+node 720 400 120 156 - 7 -1 18	Rock Color	
+node 280 260 112 60 - 7 -1 18	Rock Tint	
+node 280 400 119 84 - 7 -1 18	Multiply	
+node 280 540 160 156 - 7 -1 18	Macro Variation	
+node 720 260 119 84 - 7 -1 18	Multiply	
+node 940 400 120 60 - 7 -1 18	Macro Size	
+node 500 260 152 60 - 7 -1 18	Macro Strength	
+node 500 400 119 108 - 7 -1 18	Lerp	
+node 500 540 119 84 - 7 -1 18	Multiply	
+node 940 260 105 60 - 7 -1 18	1	
+node 1480 400 168 60 - 7 -1 18	Vertex Normal WS	
+node 1260 260 105 60 - 7 -1 18	Mask (B)	
+node 1920 260 152 60 - 7 -1 18	Moss Sharpness	
+node 1920 400 140 84 - 7 -1 18	Power	
+node 1700 260 105 60 - 7 -1 18	Saturate	
+node 1700 400 120 156 - 7 -1 18	Moss Color	
+node 1480 260 128 60 - 7 -1 18	Moss Amount	
+node 1260 400 119 84 - 7 -1 18	Multiply	
+node 500 1240 105 60 - 7 -1 18	Wetness	
+node 720 960 224 60 - 7 -1 18	Absolute World Position	
+node 940 1100 128 60 - 7 -1 18	Water Level	
+node 280 960 144 60 - 7 -1 18	Edge Softness	
+node 500 1100 133 108 - 7 -1 18	SmoothStep	
+node 720 1240 144 60 - 7 -1 18	Wet Darkening	
+node 940 960 119 108 - 7 -1 18	Lerp	
+node 280 1240 144 60 - 7 -1 18	Wet Roughness	
+node 500 960 119 108 - 7 -1 18	Lerp	
+node 720 1100 105 60 - 7 -1 18	Mask (B)	
+node 940 1240 119 84 - 7 -1 18	Multiply	
+node 280 1100 119 84 - 7 -1 18	Add	
+node 1910 1040 119 108 - 7 -1 18	Lerp	
+node 1450 1320 119 84 - 7 -1 18	Multiply	
+node 1910 900 105 60 - 7 -1 18	1	
+node 1450 1180 128 156 - 7 -1 18	Rock Normal	
+node 1680 1320 128 156 - 7 -1 18	Moss Normal	
+node 1220 1040 119 108 - 7 -1 18	Lerp	
+node 1680 1180 128 60 - 7 -1 18	Flat Normal	
+node 1910 1320 119 108 - 7 -1 18	Lerp	
+node 1450 1040 112 156 - 7 -1 18	Rock ORM	
+node 1910 1180 152 156 - 7 -1 18	Old Rock Color	
+node 1450 900 105 60 - 7 -1 18	Old Tint	
+node 1220 1180 119 84 - 7 -1 18	Multiply	
+node 240 200 960 570 c 7 -1 18	Rock	
+node 1220 200 960 410 c 7 -1 18	Moss on top	
+node 240 900 960 570 c 7 -1 18	Wet below the water line	
+pin 0 - 40	Base Color
+pin 0 - 64	Metallic
+pin 0 - 88	Specular
+pin 0 - 112	Roughness
+pin 0 - 136	Normal
+pin 0 - 160	Ambient Occlusion
+pin 0 - 184	World Position Offset
+pin 1 o 40	UV
+pin 2 o 40	Value
+pin 3 - 40	A
+pin 3 - 64	B
+pin 3 o 40	Result
+pin 4 - 40	UVs
+pin 4 o 40	RGB
+pin 4 o 64	R
+pin 4 o 88	G
+pin 4 o 112	B
+pin 4 o 136	A
+pin 5 o 40	Value
+pin 6 - 40	A
+pin 6 - 64	B
+pin 6 o 40	Result
+pin 7 - 40	UVs
+pin 7 o 40	RGB
+pin 7 o 64	R
+pin 7 o 88	G
+pin 7 o 112	B
+pin 7 o 136	A
+pin 8 - 40	A
+pin 8 - 64	B
+pin 8 o 40	Result
+pin 9 o 40	Value
+pin 10 o 40	Value
+pin 11 - 40	A
+pin 11 - 64	B
+pin 11 - 88	Alpha
+pin 11 o 40	Result
+pin 12 - 40	A
+pin 12 - 64	B
+pin 12 o 40	Result
+pin 13 o 40	Value
+pin 14 o 40	Normal
+pin 15 - 40	In
+pin 15 o 40	Out
+pin 16 o 40	Value
+pin 17 - 40	Base
+pin 17 - 64	Exp
+pin 17 o 40	Result
+pin 18 - 40	In
+pin 18 o 40	Out
+pin 19 - 40	UVs
+pin 19 o 40	RGB
+pin 19 o 64	R
+pin 19 o 88	G
+pin 19 o 112	B
+pin 19 o 136	A
+pin 20 o 40	Value
+pin 21 - 40	A
+pin 21 - 64	B
+pin 21 o 40	Result
+pin 22 o 40	Value
+pin 23 o 40	XYZ
+pin 24 o 40	Value
+pin 25 o 40	Value
+pin 26 - 40	Min
+pin 26 - 64	Max
+pin 26 - 88	Value
+pin 26 o 40	Result
+pin 27 o 40	Value
+pin 28 - 40	A
+pin 28 - 64	B
+pin 28 - 88	Alpha
+pin 28 o 40	Result
+pin 29 o 40	Value
+pin 30 - 40	A
+pin 30 - 64	B
+pin 30 - 88	Alpha
+pin 30 o 40	Result
+pin 31 - 40	In
+pin 31 o 40	Out
+pin 32 - 40	A
+pin 32 - 64	B
+pin 32 o 40	Result
+pin 33 - 40	A
+pin 33 - 64	B
+pin 33 o 40	Result
+pin 34 - 40	A
+pin 34 - 64	B
+pin 34 - 88	Alpha
+pin 34 o 40	Result
+pin 35 - 40	A
+pin 35 - 64	B
+pin 35 o 40	Result
+pin 36 o 40	Value
+pin 37 - 40	UVs
+pin 37 o 40	RGB
+pin 37 o 64	R
+pin 37 o 88	G
+pin 37 o 112	B
+pin 37 o 136	A
+pin 38 - 40	UVs
+pin 38 o 40	RGB
+pin 38 o 64	R
+pin 38 o 88	G
+pin 38 o 112	B
+pin 38 o 136	A
+pin 39 - 40	A
+pin 39 - 64	B
+pin 39 - 88	Alpha
+pin 39 o 40	Result
+pin 40 o 40	Value
+pin 41 - 40	A
+pin 41 - 64	B
+pin 41 - 88	Alpha
+pin 41 o 40	Result
+pin 42 - 40	UVs
+pin 42 o 40	RGB
+pin 42 o 64	R
+pin 42 o 88	G
+pin 42 o 112	B
+pin 42 o 136	A
+pin 43 - 40	UVs
+pin 43 o 40	RGB
+pin 43 o 64	R
+pin 43 o 88	G
+pin 43 o 112	B
+pin 43 o 136	A
+pin 44 o 40	Value
+pin 45 - 40	A
+pin 45 - 64	B
+pin 45 o 40	Result
+wire 7 9
+wire 8 10
+wire 11 12
+wire 13 19
+wire 18 20
+wire 7 28
+wire 31 29
+wire 30 22
+wire 40 33
+wire 24 34
+wire 32 35
+wire 21 37
+wire 36 38
+wire 41 42
+wire 43 57
+wire 56 58
+wire 59 48
+wire 49 45
+wire 44 46
+wire 11 50
+wire 61 78
+wire 62 64
+wire 62 83
+wire 63 84
+wire 85 65
+wire 79 66
+wire 67 80
+wire 60 81
+wire 68 70
+wire 82 71
+wire 73 75
+wire 82 76
+wire 39 86
+wire 51 87
+wire 47 88
+wire 93 69
+wire 89 90
+wire 72 91
+wire 92 0
+wire 11 94
+wire 11 100
+wire 11 115
+wire 95 106
+wire 101 107
+wire 47 108
+wire 109 111
+wire 110 112
+wire 82 113
+wire 114 4
+wire 117 5
+wire 118 74
+wire 119 1
+wire 77 3
+wire 122 128
+wire 127 129
+end

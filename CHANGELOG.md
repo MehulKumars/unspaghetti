@@ -5,6 +5,7 @@
 - Layout engine: rows, value nodes, titled boxes, columns, lanes for wires, score.
 - Editor plugin: tidy a graph, a selection, one event or a whole Blueprint; check; outline; lanes drawn without reroute nodes; follow the selection; old layouts can be put back.
 - Logic check around every tidy.
+- Materials, animation graphs, Niagara scripts and Sound Cues: a layout of their own, read from the result.
 - Save a picture of a whole graph.
 - Python functions and a command line.
 - Export a graph for a bug report, without the names of your project.
