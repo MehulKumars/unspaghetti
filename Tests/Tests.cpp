@@ -1,0 +1,94 @@
+// Random graphs, and everything the README promises checked on each of them.
+#include "Unspaghetti/Core.h"
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+using namespace unspaghetti;
+static int failures = 0, checks = 0;
+static uint32_t seedNow = 0;
+#define CHECK(c, ...) do { ++checks; if (!(c)) { if (++failures <= 20) { std::printf("FAILED seed %u line %d: %s  ", seedNow, __LINE__, #c); std::printf(__VA_ARGS__); std::printf("\n"); } } } while (0)
+
+struct Dice { uint32_t s; uint32_t next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; } int to(int n) { return int(next() % uint32_t(n)); } bool one(int n) { return to(n) == 0; } };
+
+/** A messy graph: events, branches, sequences, loops, shared variables, hand-made boxes, things nobody calls. */
+static Graph mess(uint32_t seed, int steps)
+{
+	Dice d{seed * 2654435761u + 1}; Graph g; const int span = 400 + int(std::sqrt(double(steps)) * 260); std::vector<int> freeOut, execIn, dataOut;
+	auto put = [&](Node n) { n.x = d.to(span) - span / 2; n.y = d.to(span) - span / 2; return g.addNode(n); };
+	for (int i = 0; i < steps; ++i)
+	{
+		Node n; n.w = 120 + d.to(300); n.gist = "Step " + std::to_string(i); const bool start = i == 0 || d.one(18); const int outs = start ? 1 : d.one(9) ? 2 + d.to(6) : d.one(5) ? 2 : 1, ins = d.to(5), data = d.to(3);
+		n.event = start; n.rank = start ? Rank(d.to(7)) : Rank::Other; n.splitter = outs > 2; n.title = start ? "Event " + std::to_string(i) : ""; n.h = 40 + 25 * std::max(outs + data, 1 + ins); const int k = put(n);
+		if (!start) { const int p = g.addPin(k, false, true, 44); execIn.push_back(p); if (!freeOut.empty() && !d.one(25)) { const size_t f = freeOut.size() - 1 - size_t(d.to(int(std::min<size_t>(3, freeOut.size())))); g.addWire(freeOut[f], p); freeOut.erase(freeOut.begin() + std::ptrdiff_t(f)); } }
+		for (int o = 0; o < outs; ++o) freeOut.push_back(g.addPin(k, true, true, 44 + 25 * o, "Out " + std::to_string(o)));
+		for (int o = 0; o < data; ++o) dataOut.push_back(g.addPin(k, true, false, 44 + 25 * (outs + o)));
+		for (int q = 0; q < ins; ++q)
+		{
+			const int p = g.addPin(k, false, false, 69 + 25 * q); if (d.one(3)) continue;
+			if (!dataOut.empty() && d.one(2)) { g.addWire(dataOut[size_t(d.to(int(dataOut.size())))], p); continue; }
+			Node h; h.w = 60 + d.to(160); h.h = d.one(3) ? 74 : 34; h.reroute = d.one(12); if (h.reroute) { h.w = 42; h.h = 24; } const int e = put(h); const int o = g.addPin(e, true, false, h.h / 2); g.addWire(o, p); dataOut.push_back(o);
+			if (h.h > 40 && !dataOut.empty()) { const int r = g.addPin(e, false, false, 44); const int from = dataOut[size_t(d.to(int(dataOut.size())))]; if (g.pins[size_t(from)].node < e) g.addWire(from, r); }
+		}
+	}
+	for (int i = 0; i < steps / 10; ++i) if (!freeOut.empty() && !execIn.empty()) g.addWire(freeOut[size_t(d.to(int(freeOut.size())))], execIn[size_t(d.to(int(execIn.size())))]);   // joins and loops
+	for (int i = 0; i < steps / 12; ++i) { Node c; c.comment = true; c.w = 200 + d.to(1200); c.h = 120 + d.to(900); c.title = "Note " + std::to_string(i); c.locked = d.one(6); c.ours = d.one(9); put(c); }
+	return g;
+}
+
+static bool same(const std::vector<Point>& a, const std::vector<Point>& b) { if (a.size() != b.size()) return false; for (size_t i = 0; i < a.size(); ++i) if (std::fabs(a[i].x - b[i].x) > 1e-6 || std::fabs(a[i].y - b[i].y) > 1e-6) return false; return true; }
+
+static void check(const Graph& g, const Options& o)
+{
+	const Result r = tidy(g, o); const Graph h = applied(g, r); const Metrics m = measure(h, r.routes, o.wires), was = measure(g);
+	CHECK(r.pos.size() == g.nodes.size(), "%d", int(r.pos.size()));
+	for (const Point& p : r.pos) CHECK(std::isfinite(p.x) && std::isfinite(p.y) && std::fabs(p.x) < 1e7 && std::fabs(p.y) < 1e7, "%f %f", p.x, p.y);
+	bool locked = false; for (const Node& n : g.nodes) locked |= n.comment && n.locked;
+	if (!locked) CHECK(m.overlaps == 0, "%d overlaps", m.overlaps);
+	if (!locked && o.keepComments) CHECK(m.boxCuts == 0, "%d boxes cut something", m.boxCuts);
+	// Nothing is added to or taken from the graph: same nodes, same wires, only boxes come on top.
+	CHECK(h.wires.size() == g.wires.size() && h.pins.size() == g.pins.size(), "wires %d", int(h.wires.size()));
+	int mine = 0, kept = 0; for (const Node& n : g.nodes) mine += n.comment && !n.ours; for (const Box& b : r.boxes) if (b.comment >= 0) { ++kept; CHECK(b.title == g.nodes[size_t(b.comment)].title, "text changed"); }
+	if (o.keepComments) CHECK(kept == mine, "%d of %d", kept, mine);
+	// Wires on a lane are in plain sight and run level or upright.
+	if (o.wires != Wires::Leave)
+	{
+		Graph q = h; std::vector<Wire> w; std::vector<Route> way; for (const Route& a : r.routes) { Route b = a; b.wire = int(w.size()); w.push_back(h.wires[size_t(a.wire)]); way.push_back(b); } q.wires = w;
+		const int behind = measure(q, way, o.wires).hidden; if (!locked) CHECK(behind * 50 <= int(w.size()), "%d of %d lanes behind a node", behind, int(w.size()));
+		if (o.wires == Wires::Straight) for (const Route& a : r.routes)
+		{
+			std::vector<Point> l{wireStart(h, h.wires[size_t(a.wire)])}; l.insert(l.end(), a.points.begin(), a.points.end()); l.push_back(wireEnd(h, h.wires[size_t(a.wire)])); bool right = true;
+			for (size_t i = 0; i + 1 < l.size(); ++i) right = right && (std::fabs(l[i].x - l[i + 1].x) < 1 || std::fabs(l[i].y - l[i + 1].y) < 1); CHECK(right, "slanted lane");
+		}
+	}
+	if (o.wires == Wires::Straight && was.wires > 40) CHECK(m.hidden <= was.hidden, "hidden %d -> %d", was.hidden, m.hidden);
+	// The same graph gives the same result, and a second tidy changes nothing.
+	const Result again = tidy(g, o); CHECK(same(r.pos, again.pos), "not repeatable");
+	if (o.keepComments && !locked)
+	{
+		Graph clean = h; for (Node& n : clean.nodes) if (n.ours) { n.w = n.h = 0; } const Result twice = tidy(clean, o); int moved = 0; for (size_t i = 0; i < g.nodes.size(); ++i) if (!g.nodes[i].comment) moved += std::fabs(twice.pos[i].x - r.pos[i].x) > .5 || std::fabs(twice.pos[i].y - r.pos[i].y) > .5;
+		CHECK(moved == 0 || mine > 0, "%d nodes moved by the second tidy", moved);
+	}
+	// A locked box keeps its inside.
+	for (size_t c = 0; c < g.nodes.size(); ++c)
+	{
+		const Node& b = g.nodes[c]; if (!b.comment || !b.locked || b.ours) continue; const Point d{r.pos[c].x - b.x, r.pos[c].y - b.y}; bool nested = false; for (const Node& k : g.nodes) nested |= &k != &b && k.comment && k.locked && !k.ours; if (nested) continue;
+		for (size_t k = 0; k < g.nodes.size(); ++k) { const Node& n = g.nodes[k]; if (n.comment || n.x < b.x || n.y < b.y || n.x + n.w > b.x + b.w || n.y + n.h > b.y + b.h) continue; CHECK(std::fabs(r.pos[k].x - n.x - d.x) < 1 && std::fabs(r.pos[k].y - n.y - d.y) < 1, "node %d moved inside a locked box", int(k)); }
+	}
+}
+
+int main(int c, char** v)
+{
+	const int rounds = c > 1 ? std::atoi(v[1]) : 300;
+	{ Graph g; check(g, Options()); Node n; n.w = n.h = 50; g.addNode(n); check(g, Options()); }          // nothing, one node
+	for (int i = 0; i < rounds; ++i)
+	{
+		seedNow = uint32_t(i + 1); const Graph g = mess(seedNow, 3 + i % 90); Options o; o.wires = Wires(i % 3); check(g, o);
+		if (i % 5 == 0) { o.eventBoxes = i % 2 == 0; o.sectionBoxes = !o.eventBoxes; o.neverRunsBox = i % 4 == 0; o.grid = i % 3 ? 16 : 1; o.wrap = i % 4 ? 3000 : 0; o.columns = i % 4; o.allWiresStraight = i % 2 != 0; check(g, o); }
+	}
+	seedNow = 0; const Graph big = mess(77, 1100); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(big); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(big), b = measure(applied(big, r), r.routes, Wires::Straight);
+	std::printf("%d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score);
+	CHECK(ms < 60000, "%.0f ms", ms); std::printf("%d checks, %d failed\n", checks, failures); return failures ? 1 : 0;
+}

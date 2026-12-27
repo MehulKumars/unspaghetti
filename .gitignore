@@ -1,0 +1,8 @@
+/build/
+/Binaries/
+/Intermediate/
+/Saved/
+/Package/
+*.user
+.vs/
+.vscode/

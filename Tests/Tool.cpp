@@ -1,0 +1,53 @@
+// unspaghetti_tool <file> [wires=leave|curves|straight] [all] [quiet] [again] [svg=<folder>]    measures every graph of a file before and after a tidy.
+#include "GraphFile.h"
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+
+using namespace unspaghetti;
+static void svg(const std::string& path, const Graph& g, const std::vector<Route>& routes, Wires style)
+{
+	std::ofstream f(path); const Metrics m = measure(g, routes, style); const double p = 200;
+	f << "<svg xmlns='http://www.w3.org/2000/svg' viewBox='" << m.bounds.x0 - p << " " << m.bounds.y0 - p << " " << m.bounds.w() + 2 * p << " " << m.bounds.h() + 2 * p << "' style='background:#1b1c1e'>\n";
+	for (const Node& n : g.nodes) if (n.comment && n.w > 0) f << "<rect x='" << n.x << "' y='" << n.y << "' width='" << n.w << "' height='" << n.h << "' fill='#8aa' fill-opacity='.12' stroke='#8aa' stroke-width='2'/>\n";
+	std::vector<const Route*> way(g.wires.size(), nullptr); for (const Route& r : routes) way[size_t(r.wire)] = &r;
+	for (size_t i = 0; i < g.wires.size(); ++i)
+	{
+		const std::vector<Point> l = drawn(wireStart(g, g.wires[i]), wireEnd(g, g.wires[i]), way[i] ? way[i]->points : std::vector<Point>(), way[i] ? style : Wires::Leave);
+		f << "<polyline fill='none' stroke='" << (g.pins[size_t(g.wires[i].from)].exec ? "#fff" : way[i] ? "#fb5" : "#6af") << "' stroke-width='" << (g.pins[size_t(g.wires[i].from)].exec ? 4 : 2.5) << "' points='"; for (const Point& q : l) f << int(q.x) << "," << int(q.y) << " "; f << "'/>\n";
+	}
+	auto esc = [](const std::string& s) { std::string o; for (char c : s) o += c == '<' ? std::string("&lt;") : c == '&' ? std::string("&amp;") : std::string(1, c); return o; };
+	for (const Node& n : g.nodes)
+	{
+		if (n.comment) { if (n.w > 0) f << "<text x='" << n.x + 10 << "' y='" << n.y + n.font * 1.33 + 4 << "' font-size='" << n.font * 1.33 << "' font-family='Roboto,Arial' font-weight='700' fill='#dfe6ea'>" << esc(n.title) << "</text>\n"; continue; }
+		f << "<rect x='" << n.x << "' y='" << n.y << "' width='" << n.w << "' height='" << n.h << "' rx='6' fill='" << (n.event ? "#7a2f2f" : "#2f3b48") << "' stroke='#0a0a0a'/><text x='" << n.x + 8 << "' y='" << n.y + 20 << "' font-size='14' font-family='Arial' fill='#eee'>" << esc(n.gist.empty() ? n.title : n.gist).substr(0, 60) << "</text>\n";
+	}
+	f << "</svg>\n";
+}
+
+int main(int c, char** v)
+{
+	if (c < 2) { std::printf("unspaghetti_tool <file> [wires=leave|curves|straight] [all] [quiet] [again] [svg=<folder>]\n"); return 2; }
+	Options o; bool quiet = false, again = false; int unstable = 0, moved = 0; std::string folder;
+	for (int i = 2; i < c; ++i) { const std::string a = v[i]; if (a == "wires=leave") o.wires = Wires::Leave; else if (a == "wires=curves") o.wires = Wires::Curves; else if (a == "all") o.allWiresStraight = true; else if (a == "quiet") quiet = true; else if (a == "again") again = true; else if (a.rfind("svg=", 0) == 0) folder = a.substr(4); }
+	std::ifstream in(v[1]); Graph g; Metrics A, B; double ms = 0, worst = 0; int graphs = 0, kept = 0, partly = 0, own = 0, lanes = 0, points = 0; size_t big = 0;
+	auto sum = [](Metrics& t, const Metrics& m) { t.nodes += m.nodes; t.wires += m.wires; t.overlaps += m.overlaps; t.hidden += m.hidden; t.crossings += m.crossings; t.backwards += m.backwards; t.boxCuts += m.boxCuts; t.wireLength += m.wireLength; t.score += m.score; };
+	auto show = [](const char* t, const Metrics& m) { std::printf("  %-7s overlap %5d hidden %5d cross %6d back %5d cuts %4d length %8.0f size %6.0fx%-6.0f score %d\n", t, m.overlaps, m.hidden, m.crossings, m.backwards, m.boxCuts, m.wireLength / (m.wires ? m.wires : 1), m.bounds.w(), m.bounds.h(), m.score); };
+	while (readGraph(in, g))
+	{
+		const auto t0 = std::chrono::steady_clock::now(); const Result r = tidy(g, o); const double t = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+		const Graph h = applied(g, r); const Metrics a = measure(g), b = measure(h, r.routes, o.wires); sum(A, a); sum(B, b); ms += t; if (t > worst) { worst = t; big = g.nodes.size(); } ++graphs; kept += r.commentsKept; partly += r.commentsPartly;
+		for (const Node& n : g.nodes) own += n.comment; lanes += int(r.routes.size()); for (const Route& q : r.routes) points += int(q.points.size());
+		if (!quiet) { std::printf("%d nodes %d wires %.1f ms\n", a.nodes, a.wires, t); show("before", a); show("after", b); }
+		if (again)      // a second tidy must not move anything
+		{
+			const Result q = tidy(h, o); int k = 0; for (size_t i = 0; i < g.nodes.size(); ++i) if (!g.nodes[i].comment) k += q.pos[i].x != r.pos[i].x || q.pos[i].y != r.pos[i].y;
+			if (k) { ++unstable; moved += k; std::printf("graph %d: a second tidy moves %d of %d nodes\n", graphs, k, a.nodes); }
+		}
+		if (!folder.empty()) { svg(folder + "/" + std::to_string(graphs) + "_before.svg", g, {}, Wires::Leave); svg(folder + "/" + std::to_string(graphs) + "_after.svg", h, r.routes, o.wires); }
+	}
+	if (again) std::printf("second tidy: %d graphs change, %d nodes\n", unstable, moved);
+	A.score /= graphs ? graphs : 1; B.score /= graphs ? graphs : 1;
+	std::printf("%d graphs, %d nodes, %d wires, %.0f ms in all, slowest %.0f ms (%d nodes), own boxes kept %d of %d (%d partly), lanes %d with %d points\n", graphs, A.nodes, A.wires, ms, worst, int(big), kept, own, partly, lanes, points); show("before", A); show("after", B);
+	return 0;
+}
