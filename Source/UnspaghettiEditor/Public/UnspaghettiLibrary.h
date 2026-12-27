@@ -53,6 +53,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FUnspaghettiReport CheckGraph(UEdGraph* Graph);
 	/** Puts back the layout from before the last tidy that is still kept in Saved/Unspaghetti. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static bool RestoreLayout(UEdGraph* Graph);
+	/** Draws the whole graph into an image file (.png or .jpg) without opening a window. Scale 1 = one pixel per unit, at most 8192 pixels wide or high. */
+	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static bool SavePicture(UEdGraph* Graph, const FString& File, float Scale = 1.0f);
 	/** The graphs of a Blueprint that can be tidied, nested ones included. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static TArray<UEdGraph*> GetGraphs(UBlueprint* Blueprint);
 	/** Compiles the Blueprint and returns its bytecode as text: the same text before and after a tidy means the same program. */

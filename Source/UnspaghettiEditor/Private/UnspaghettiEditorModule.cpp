@@ -16,6 +16,7 @@
 #include "ISettingsModule.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Modules/ModuleManager.h"
+#include "Picture.h"
 #include "SUnspaghettiOutline.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "Tidier.h"
@@ -39,6 +40,7 @@ void FUnspaghettiCommands::RegisterCommands()
 	UI_COMMAND(CheckGraph, "Check graph", "Score the graph from 0 to 100 without changing it.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(RestoreLayout, "Put the old layout back", "Return to the layout from before the last tidy, even days later. Your changes to the logic stay.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(ToggleLanes, "Wires on lanes", "Lead wires round the nodes instead of behind them. Only drawn, nothing is added to the Blueprint.", EUserInterfaceActionType::ToggleButton, FInputChord(EModifierKey::Control | EModifierKey::Alt, EKeys::L));
+	UI_COMMAND(SavePicture, "Save a picture", "Draw the whole graph into a PNG file in Saved/Unspaghetti/Pictures.", EUserInterfaceActionType::Button, FInputChord());
 	UI_COMMAND(OpenOutline, "Outline", "A list of all events and sections. Click one to go there.", EUserInterfaceActionType::Button, FInputChord());
 }
 
@@ -58,9 +60,10 @@ UEdGraph* FocusedGraphOf(UBlueprint* Blueprint)
 	const TSharedPtr<IBlueprintEditor> Editor = FKismetEditorUtilities::GetIBlueprintEditorForObject(Blueprint, false); return Editor.IsValid() ? Editor->GetFocusedGraph() : nullptr;
 }
 
-void Say(const FString& Text, bool bGood, float Seconds = 6)
+void Say(const FString& Text, bool bGood, float Seconds = 6, const FString& File = FString())
 {
 	UE_LOG(LogUnspaghetti, Log, TEXT("%s"), *Text); FNotificationInfo Info(FText::FromString(Text)); Info.ExpireDuration = Seconds; Info.bUseLargeFont = false; Info.WidthOverride = 460.0f;
+	if (!File.IsEmpty()) { Info.Hyperlink = FSimpleDelegate::CreateLambda([File] { FPlatformProcess::ExploreFolder(*File); }); Info.HyperlinkText = LOCTEXT("ShowFile", "Show the file"); }
 	if (const TSharedPtr<SNotificationItem> Item = FSlateNotificationManager::Get().AddNotification(Info)) Item->SetCompletionState(bGood ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
 }
 
@@ -112,6 +115,7 @@ void Bind(const TSharedRef<FUICommandList>& List, const TWeakObjectPtr<UBlueprin
 		static EUnspaghettiLanes Last = EUnspaghettiLanes::Straight; UUnspaghettiSettings* S = GetMutableDefault<UUnspaghettiSettings>(); if (S->Lanes == EUnspaghettiLanes::Off) S->Lanes = Last; else { Last = S->Lanes; S->Lanes = EUnspaghettiLanes::Off; }
 		S->SaveConfig(); FLaneKeeper::Get().Forget();
 	}), FCanExecuteAction(), FIsActionChecked::CreateLambda([] { return GetDefault<UUnspaghettiSettings>()->Lanes != EUnspaghettiLanes::Off; }));
+	List->MapAction(C.SavePicture, FExecuteAction::CreateLambda([Graph] { UEdGraph* G = Graph(); const FString File = PictureFile(G); const bool bDone = SavePicture(G, File, 1); Say(bDone ? TEXT("Picture saved.") : TEXT("The picture could not be saved."), bDone, 10, bDone ? File : FString()); }), FCanExecuteAction::CreateLambda(Ready));
 	List->MapAction(C.OpenOutline, FExecuteAction::CreateLambda([] { FGlobalTabmanager::Get()->TryInvokeTab(OutlineTab); }));
 }
 
@@ -121,7 +125,7 @@ void FillMenu(UToolMenu* Menu)
 {
 	const TSharedRef<FUICommandList> List = MakeShared<FUICommandList>(); Bind(List, BlueprintOf(Menu->Context)); const FUnspaghettiCommands& C = FUnspaghettiCommands::Get();
 	FToolMenuSection& Do = Menu->AddSection("Tidy", LOCTEXT("TidySection", "Tidy")); for (const TSharedPtr<FUICommandInfo>& I : {C.TidyGraph, C.TidySelection, C.TidyEvent, C.TidyBlueprint}) Do.AddMenuEntryWithCommandList(I, List);
-	FToolMenuSection& Look = Menu->AddSection("Look", LOCTEXT("LookSection", "Look")); for (const TSharedPtr<FUICommandInfo>& I : {C.CheckGraph, C.OpenOutline, C.ToggleLanes}) Look.AddMenuEntryWithCommandList(I, List);
+	FToolMenuSection& Look = Menu->AddSection("Look", LOCTEXT("LookSection", "Look")); for (const TSharedPtr<FUICommandInfo>& I : {C.CheckGraph, C.OpenOutline, C.ToggleLanes, C.SavePicture}) Look.AddMenuEntryWithCommandList(I, List);
 	FToolMenuSection& Back = Menu->AddSection("Back", LOCTEXT("BackSection", "Undo and options")); Back.AddMenuEntryWithCommandList(C.RestoreLayout, List);
 	Back.AddMenuEntry("Options", LOCTEXT("Options", "Options..."), LOCTEXT("OptionsTip", "Spacing, boxes, colours, wires, safety."), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([] { FModuleManager::LoadModuleChecked<ISettingsModule>("Settings").ShowViewer("Editor", "Plugins", GetDefault<UUnspaghettiSettings>()->GetSectionName()); })));
 }

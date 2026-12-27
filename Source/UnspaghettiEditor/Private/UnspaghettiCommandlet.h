@@ -7,6 +7,7 @@
 /**
  * Checks or tidies many Blueprints without opening the editor.
  *   UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints [-Report=C:/out.csv]     scores only, changes nothing
+ *   ... -Assets=/Game/A,/Game/B   or   -List=C:/names.txt     only these, one asset per line in the file
  *   ... -Apply              tidies in memory and runs the logic check
  *   ... -Apply -Deep        also compiles before and after and compares the bytecode
  *   ... -Apply -Save        writes the assets

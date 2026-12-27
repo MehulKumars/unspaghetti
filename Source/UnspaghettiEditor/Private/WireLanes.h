@@ -31,6 +31,8 @@ public:
 	/** Lanes of a graph as far as they are ready. Asking keeps them up to date. */
 	TSharedPtr<const FGraphLanes> Find(UEdGraph* Graph);
 	void Forget();
+	/** Works out the lanes at once instead of in the background. */
+	void Now(UEdGraph* Graph);
 	void Stop();
 
 private:
