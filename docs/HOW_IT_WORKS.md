@@ -90,7 +90,7 @@ If anything differs, the tidy is undone and the message names the node.
 With `-Deep` on the command line, or `get_program` and `compare_program` in Python, the Blueprint is also compiled before and after. Comparing the bytecode as text would be too strict: [a new comment box alone](LIMITS.md#by-design) can make the compiler put a block in another place. So the two programs are followed step by step, from every event and over every jump:
 
 1. Steps and temporary values get their number when they are met, so it does not matter where a block lies.
-2. Neighbouring calculations that do not need each other may change places. Everything else keeps its order: actions, values that are stored, random numbers, and functions that are called pure but change something.
+2. Neighbouring calculations that do not need each other may change places. Everything else keeps its order: actions, values that are stored, random numbers, and functions that are called pure but change something. To know which calculation is which when several look the same, each one is told apart by where its values come from and what they are used for.
 3. Input events have to be bound in the same order. When two inputs come in the same frame, that order decides which one is handled first.
 
 | Answer | Meaning |

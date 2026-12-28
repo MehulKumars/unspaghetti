@@ -22,7 +22,7 @@ static Made make(Dice& d)
 	for (int i = 0; i < n; ++i)
 	{
 		Step s; s.id = i; s.quiet = d.one(3); const int k = 1 + d.to(6);
-		for (int c = 0; c < k; ++c) { Calc x; x.kind = d.one(4) ? 1 : d.one(4) ? 2 : d.one(6) ? 3 : 0; x.number = i * 100 + c; if (x.kind == 0 || x.kind == 2) for (int q = 0; q < 2; ++q) if (c && d.one(2)) x.from.push_back(d.to(c)); s.calcs.push_back(x); }
+		for (int c = 0; c < k; ++c) { Calc x; x.kind = d.one(4) ? 1 : d.one(4) ? 2 : d.one(6) ? 3 : 0; x.number = d.one(2) ? i * 100 + c : d.to(3); if (x.kind == 0 || x.kind == 2) for (int q = 0; q < 2; ++q) if (c && d.one(2)) x.from.push_back(d.to(c)); s.calcs.push_back(x); }
 		for (int c = 0; c < k; ++c) s.args.push_back(c);
 		s.kind = i + 1 >= n ? 3 : d.one(4) ? 1 : d.one(5) ? 2 : d.one(8) ? 3 : 0; for (int q = 0; q < 2; ++q) s.next[q] = i + 1 < n ? i + 1 + d.to(std::min(4, n - i - 1)) : i;
 		m.steps.push_back(s);
@@ -93,7 +93,7 @@ int main(int c, char** v)
 			if (kind == 0) { s.calcs[size_t(d.to(int(s.calcs.size())))].number += 7; is = true; }                                                                                        // a value
 			if (kind == 1 && s.kind != 3 && x.steps.size() > 2) { int& to = s.next[s.kind ? d.to(2) : 0]; const int old = to; to = d.to(int(x.steps.size())); is = to != old; }            // a jump
 			if (kind == 2 && !s.quiet) { const size_t p = size_t(d.to(int(s.args.size()))); const int old = s.args[p]; s.args[p] = d.to(int(s.calcs.size())); is = s.args[p] != old; }                  // a value from somewhere else
-			if (kind == 3) { std::vector<size_t> r; for (size_t q = 0; q < s.calcs.size(); ++q) if (s.calcs[q].kind == 1) r.push_back(q); if (r.size() > 1) { std::swap(s.calcs[r[0]].number, s.calcs[r[1]].number); is = true; } }      // two random numbers change places
+			if (kind == 3) { std::vector<size_t> r; for (size_t q = 0; q < s.calcs.size(); ++q) if (s.calcs[q].kind == 1) r.push_back(q); if (r.size() > 1 && s.calcs[r[0]].number != s.calcs[r[1]].number) { std::swap(s.calcs[r[0]].number, s.calcs[r[1]].number); is = true; } }      // two random numbers change places
 			if (kind == 4 && run.size() > 1) { Step& o = x.steps[size_t(run[size_t(d.to(int(run.size())))])]; is = &o != &s && !o.quiet && !s.quiet; std::swap(o.id, s.id); }                                        // two actions change places
 			if (kind == 5) { int& e = x.events[size_t(d.to(int(x.events.size())))]; const int old = e; e = run[size_t(d.to(int(run.size())))]; is = e != old; }                                // an event starts somewhere else
 			if (!is) continue; ++planted[kind]; const bool caught = comparePrograms(a, print(x, d, i % 2 == 0, i % 3 == 0, false), pure).same == Sameness::Different; found[kind] += caught; CHECK(caught, "round %d, fault %d", i, kind);
@@ -111,6 +111,7 @@ int main(int c, char** v)
 	const List first = {{jump, 6}, {jump, 7}, {look, 9}, {touch, 1}}, renamed = {{jump, 12}, {jump, 13}, {look, 11}, {touch, 3}}, swapped = {{look, 11}, {jump, 12}, {jump, 13}, {touch, 3}}, twice = {{jump, 13}, {jump, 12}, {look, 11}, {touch, 3}}; const std::string old = inputs(first, first);
 	CHECK(comparePrograms(old, inputs(renamed, renamed), pure).same == Sameness::Text, "other numbers"); CHECK(comparePrograms(old, inputs(swapped, renamed), pure).same == Sameness::Different, "two actions bound in another order"); CHECK(comparePrograms(old, inputs(twice, renamed), pure).same == Sameness::Different, "one action bound in another order");
 	CHECK(comparePrograms(old.substr(0, old.find("== inputs")), inputs(swapped, renamed), pure).same != Sameness::Different, "a listing from before inputs were listed");
+	CHECK(comparePrograms(old, "nothing that can be read", pure).same == Sameness::Different, "no functions");
 	std::printf("faults found: value %d of %d, jump %d of %d, source %d of %d, random numbers %d of %d, actions %d of %d, events %d of %d\n", found[0], planted[0], found[1], planted[1], found[2], planted[2], found[3], planted[3], found[4], planted[4], found[5], planted[5]);
 	std::printf("%d checks, %d failed\n", checks, failures); return failures ? 1 : 0;
 }
