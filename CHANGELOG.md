@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.1.0 (not released)
+## 0.1.0 beta 3, 28 December 2026
 
-### Fixed after the first run inside the editor
+### Fixed since beta 2
 
-Beta 1 and 2 have all of these. Please do not use them.
+Beta 1 and 2 had all of these and are no longer offered. If you have one of them, replace it with beta 3.
 
 - **The editor closed at every start,** because the plugin asked for the Blueprint editor too early.
 - **A key without a value lost its step.** Measuring a node wrote the text "None" into empty key pins, and the compiler then left out the step that sets the key. The logic check did not see it, because its first fingerprint was taken after measuring. Now measuring puts everything back, the fingerprint is taken first, and it knows the values that Unreal fills in by itself.
@@ -12,9 +12,9 @@ Beta 1 and 2 have all of these. Please do not use them.
 - Pictures were empty, and pictures of very big graphs left out nodes.
 - Old layouts were not kept for graphs whose name ends with a space, and for graphs deep inside others when the whole path got longer than Windows allows. Now long names are cut, and the message says so when an old layout cannot be saved.
 
-### New since the first run
+### New since beta 2
 
-- Tested in UE 5.9 on 518 Blueprints that ship with it, one part of them saved and loaded again. See [where it falls short](docs/LIMITS.md).
+- Tested in UE 5.9 on 518 Blueprints that ship with it, one part of them saved and loaded again. See [tests and limits](docs/LIMITS.md).
 - A wire that has a large event in its way finds the way round the outside, and a lane that a box title blocks no longer takes the place of one that can be used. In 759 real graphs 297 instead of 379 wires stay hidden, with 10% fewer crossings.
 - **Wires on lanes in the materials of UE 5.9.** They were drawn as normal curves behind the nodes, although the message said that none is hidden: the material editor of 5.9 starts before ordinary plugins, and Unreal takes the first one that offers to draw wires. In UE 5.5 it worked.
 - **Wires on lanes in animation graphs.** They had been left out while an animation is being watched, and Unreal watches the preview from the moment the editor opens. Now they are drawn, and still show the weight of every pose by their thickness and the dots that run along them.
