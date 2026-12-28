@@ -22,7 +22,7 @@
 **Tested on 594 Blueprints:** 76 from a real game in UE 5.5 and 518 that ship with UE 5.9. After the tidy, every node, value and connection was the same in all of them. [The results](docs/LIMITS.md)
 
 > [!TIP]
-> Commit or copy your Blueprints before the first big tidy. Then you, or your AI agent, can compare them with the originals afterwards.
+> Commit or copy your Blueprints before the first big tidy. Then you, or your AI agent, can compare them with the originals afterwards. [A prompt for your agent](#let-your-ai-agent-do-it)
 
 ## What it does
 
@@ -95,7 +95,26 @@ Open a Blueprint, a material, a Niagara script, a Sound Cue or a MetaSound and p
 
 Shortcuts can be changed in Editor Preferences > Keyboard Shortcuts. Spacing, boxes, colours, wires and safety: [all options](docs/OPTIONS.md).
 
-### From a script, an AI tool or a build server
+### Let your AI agent do it
+
+Close the editor, change the two paths and paste this into Claude Code, Codex, Cursor or any other agent that can run commands:
+
+```
+Tidy my Blueprints with the Unspaghetti plugin.
+Project: C:/MyProject/MyProject.uproject    Folder: /Game/Blueprints
+
+1. Make a save point first: commit the project, or copy its Content folder to a place outside the project.
+2. Run UnrealEditor-Cmd.exe from Engine/Binaries/Win64 of the Unreal version that the project uses:
+   UnrealEditor-Cmd.exe <project> -run=Unspaghetti -Path=<folder> -Apply -Deep -Save -Report=C:/Reports/unspaghetti.csv
+   It moves nodes, compares every Blueprint and its compiled program with the state before,
+   and saves only those that passed.
+3. Read the report and the log. Tell me the score, overlaps and hidden wires before and after,
+   and name every Blueprint with the line "is not saved" and the reason.
+4. Compare the Content folder with the save point: only the Blueprints that were tidied may have changed.
+Do not edit any Blueprint yourself.
+```
+
+### From a script or a build server
 
 ```python
 import unreal
@@ -105,7 +124,7 @@ for report in unreal.UnspaghettiLibrary.tidy_blueprint(bp):
 ```
 
 ```
-UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Report=C:/scores.csv
+UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Report=C:/Reports/scores.csv
 UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Apply -Deep -Save
 ```
 
