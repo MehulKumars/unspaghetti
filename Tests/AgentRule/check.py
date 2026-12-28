@@ -11,7 +11,7 @@ sys.path.insert(0, HERE)
 import fake_editor as fake
 
 RULE = os.path.join(HERE, "..", "..", "Agents", "unspaghetti.md")
-EDITS = ("add_node", "connect", "remove_node")
+EDITS = ("add_node", "connect", "disconnect", "remove_node")
 
 
 def judge(data):
@@ -53,10 +53,13 @@ def main():
     with contextlib.redirect_stdout(out): fake.execute_python(project, changed)
     done = project.data["log"][-1]
     assert done["what"] == "tidy_events" and done["nodes"] == ["K2Node_CallFunction_3", "K2Node_IfThenElse_0"], done
-    assert "logic same: True" in out.getvalue() and "NOT FOUND" not in out.getvalue(), out.getvalue()
+    assert "logic same: True" in out.getvalue() and "not found: []" in out.getvalue(), out.getvalue()
     out = io.StringIO()
     with contextlib.redirect_stdout(out): fake.execute_python(project, changed.replace("K2Node_IfThenElse_0", "K2Node_Gone_7"))
-    assert "NOT FOUND in EventGraph 1" in out.getvalue() and project.data["log"][-1]["nodes"] == ["K2Node_CallFunction_3"], out.getvalue()
+    assert "not found: ['K2Node_Gone_7']" in out.getvalue() and project.data["log"][-1]["nodes"] == ["K2Node_CallFunction_3"], out.getvalue()
+    try: fake.execute_python(project, changed.replace('"EventGraph"', '"EventGraf"'))
+    except KeyError: pass
+    else: raise AssertionError("a graph that does not exist has to be noticed")
     with contextlib.redirect_stdout(io.StringIO()): fake.execute_python(project, created)
     assert project.data["log"][-1]["what"] == "tidy_blueprint"
 

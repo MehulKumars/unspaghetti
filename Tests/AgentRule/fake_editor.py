@@ -9,10 +9,13 @@ call that the plugin does not have fails here too. It does not lay anything out:
     python fake_editor.py create /Game/Blueprints/BP_Lamp
     python fake_editor.py add_node <blueprint> <graph> <type> <title> [x y]        types: Event CustomEvent CallFunction IfThenElse VariableGet VariableSet
     python fake_editor.py connect <blueprint> <graph> <node> <pin> <node> <pin>
+    python fake_editor.py disconnect <blueprint> <graph> <node> <node>
     python fake_editor.py remove_node <blueprint> <graph> <node>
     python fake_editor.py compile <blueprint>
     python fake_editor.py execute_python <file.py>              runs in the "editor", with the module unreal
     python fake_editor.py save <blueprint>
+
+There are no values of pins and no variables: write them into the title. In Git Bash on Windows set MSYS_NO_PATHCONV=1, or it changes /Game/...
 """
 import json, os, re, sys, types
 
@@ -81,6 +84,11 @@ class Project:
             if n not in g["nodes"]: raise SystemExit("no node %s in %s" % (n, graph))
         g["wires"].append([a, pin_a, b, pin_b])
         self.log("connect", blueprint=blueprint, graph=graph, nodes=[a, b])
+
+    def disconnect(self, blueprint, graph, a, b):
+        g = self.graph(blueprint, graph)
+        g["wires"] = [w for w in g["wires"] if {w[0], w[2]} != {a, b}]
+        self.log("disconnect", blueprint=blueprint, graph=graph, nodes=[a, b])
 
     def remove_node(self, blueprint, graph, node):
         g = self.graph(blueprint, graph)
@@ -179,7 +187,7 @@ def main(args):
         elif what in ("compile", "save"): project.log(what, blueprint=rest[0]); print(what, "ok, 0 errors")
         elif what == "add_node": print("nodeName", project.add_node(*rest))
         elif what == "execute_python": execute_python(project, open(rest[0], encoding="utf-8").read(), rest[0])
-        elif what in ("create", "connect", "remove_node"): getattr(project, what)(*rest); print("ok")
+        elif what in ("create", "connect", "disconnect", "remove_node"): getattr(project, what)(*rest); print("ok")
         else: raise SystemExit("unknown command: " + what)
     with open(STATE, "w", encoding="utf-8") as f: json.dump(project.data, f, indent=1)
 
