@@ -31,6 +31,7 @@ FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 FString LayoutFolder(const UEdGraph* Graph)
 {
 	FString Path = StableName(Graph); for (TCHAR& C : Path) if (!FChar::IsAlnum(C) && C != TEXT('_')) C = TEXT('.');
+	Path += TEXT('_');      // Windows drops a dot at the end of a folder name, and graph names may end with a space
 	return FPaths::ProjectSavedDir() / TEXT("Unspaghetti") / Path;
 }
 TArray<FString> OldLayouts(const UEdGraph* Graph) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(LayoutFolder(Graph) / TEXT("*.json")), true, false); Files.Sort(); return Files; }

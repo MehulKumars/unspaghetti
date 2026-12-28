@@ -9,6 +9,7 @@
 #include "ImageUtils.h"
 #include "Misc/Paths.h"
 #include "RenderingThread.h"
+#include "SGraphPanel.h"
 #include "Slate/WidgetRenderer.h"
 #include "TextureResource.h"
 #include "UObject/StrongObjectPtr.h"
@@ -38,9 +39,11 @@ bool SavePicture(UEdGraph* Graph, const FString& File, float Scale)
 	Box = Box.ExpandBy(60); const FVector2D Size = Box.GetSize(); Scale = float(FMath::Clamp(double(Scale), 0.02, 8192.0 / FMath::Max(Size.X, Size.Y))); const FIntPoint Pixels(FMath::Max(1, FMath::FloorToInt32(Size.X * Scale)), FMath::Max(1, FMath::FloorToInt32(Size.Y * Scale)));
 	FLaneKeeper::Get().Now(Graph);
 
-	const FUntouched Guard(Graph); const TSharedRef<SGraphEditor> Editor = SNew(SGraphEditor).GraphToEdit(Graph).IsEditable(true).ShowGraphStateOverlay(false); LookAt(*Editor, FVector2f(Box.Min), 0);
+	const FUntouched Guard(Graph); const TSharedRef<SGraphEditor> Editor = SNew(SGraphEditor).GraphToEdit(Graph).IsEditable(true).ShowGraphStateOverlay(false);
+	SGraphPanel* Panel = Editor->GetGraphPanel(); if (!Panel) return false;
+	Panel->Update(); LookAt(*Editor, FVector2f(Box.Min), 0);      // a new panel is empty until it is told to look at its graph
 	FWidgetRenderer Painter(true, true); const TStrongObjectPtr<UTextureRenderTarget2D> Target(FWidgetRenderer::CreateTargetFor(FVector2D(Pixels), TF_Bilinear, true)); if (!Target.IsValid()) return false;
-	// The first rounds create the node widgets and lay them out, the last one has everything in place.
+	// The first rounds lay the nodes out, the last one has everything in place.
 	for (int32 I = 0; I < 4; ++I) { Painter.DrawWidget(Target.Get(), Editor, Scale, FVector2D(Pixels), 0.1f); FlushRenderingCommands(); }
 	TArray<FColor> Colours; FTextureRenderTargetResource* Resource = Target->GameThread_GetRenderTargetResource(); if (!Resource || !Resource->ReadPixels(Colours) || Colours.Num() != Pixels.X * Pixels.Y) return false;
 	for (FColor& P : Colours) P.A = 255;
