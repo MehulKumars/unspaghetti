@@ -19,7 +19,7 @@ struct FUnspaghettiReport
 
 	/** The graph was changed and the logic check passed. False for a check without changes, and when a tidy was taken back. */
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") bool bTidied = false;
-	/** The graph is neat enough already and keeps its layout, see the option Smallest Gain. */
+	/** The graph is empty, or neat enough already and keeps its layout, see the option Smallest Gain. */
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") bool bLeftAlone = false;
 	/** Nodes, pins, values and connections are the same as before. */
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") bool bLogicSame = true;
@@ -73,6 +73,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static UEdGraph* GetOpenGraph();
 	/** Compiles the Blueprint and returns its bytecode as text. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FString GetProgram(UBlueprint* Blueprint);
-	/** Compiles the Blueprint and compares it with an earlier text of GetProgram by what runs after what. Says in what way it is the same, or starts with DIFFERENT and says where. */
+	/** Compiles the Blueprint and compares it with an earlier text of GetProgram by what runs after what. Says in what way it is the same, or starts with DIFFERENT and says where. NOT COMPARED: the Blueprint does not compile. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FString CompareProgram(UBlueprint* Blueprint, const FString& Before);
 };

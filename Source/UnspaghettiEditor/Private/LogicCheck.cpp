@@ -6,6 +6,7 @@
 #include "GraphKinds.h"
 #include "Engine/Blueprint.h"
 #include "Engine/BlueprintGeneratedClass.h"
+#include "Engine/InputDelegateBinding.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Misc/SecureHash.h"
 #include "ReroutePoints.h"
@@ -71,6 +72,14 @@ FString Disassemble(UBlueprint* Blueprint)
 	Functions.Sort([](const UFunction& A, const UFunction& B) { return A.GetName() < B.GetName(); });
 	FStringOutputDevice Out; Out.SetAutoEmitLineTerminator(true); FKismetBytecodeDisassembler Reader(Out);
 	for (UFunction* F : Functions) { Out.Logf(TEXT("== %s, %d bytes"), *F->GetName(), F->Script.Num()); if (F->Script.Num()) Reader.DisassembleStructure(F); }
+	// Two inputs of the same frame are handled in the order in which they were bound.
+	Out.Logf(TEXT("== inputs in this order, 0 bytes"));
+	if (const UBlueprintGeneratedClass* Made = Cast<UBlueprintGeneratedClass>(Class)) for (const UDynamicBlueprintBinding* Binding : Made->DynamicBindingObjects) if (Binding && Binding->IsA<UInputDelegateBinding>())
+		for (TFieldIterator<FArrayProperty> It(Binding->GetClass()); It; ++It)
+		{
+			FScriptArrayHelper Array(*It, It->ContainerPtrToValuePtr<void>(Binding));
+			for (int32 I = 0; I < Array.Num(); ++I) { FString Text; It->Inner->ExportTextItem_Direct(Text, Array.GetRawPtr(I), nullptr, nullptr, PPF_None); Out.Logf(TEXT("     %s %s"), *It->GetName(), *Text); }
+		}
 	return MoveTemp(Out);
 }
 
@@ -121,7 +130,8 @@ bool GivesRandomNumbers(const UFunction* Function)
 
 FProgramCheck ComparePrograms(const UBlueprint* Blueprint, const FString& Before, const FString& After)
 {
-	if (!Blueprint || Before.IsEmpty() || After.IsEmpty()) return {false, TEXT("DIFFERENT: there is no program to compare")};
+	if (!Blueprint || Before.IsEmpty() || After.IsEmpty()) return {false, TEXT("NOT COMPARED: there is no program")};
+	if (Blueprint->Status == BS_Error) return {false, TEXT("NOT COMPARED: the Blueprint does not compile")};
 	FFunctions Functions(Blueprint->GeneratedClass); const unspaghetti::ProgramCheck C = unspaghetti::comparePrograms(TCHAR_TO_UTF8(*Before), TCHAR_TO_UTF8(*After), [&Functions](const std::string& Name) { return Functions.Ask(Name); });
 	auto Short = [](const std::string& T) { FString S(UTF8_TO_TCHAR(T.c_str())); S.ReplaceInline(TEXT("\n"), TEXT(" ")); while (S.ReplaceInline(TEXT("  "), TEXT(" "))) {} return S.TrimStartAndEnd().Left(400); };
 	switch (C.same)

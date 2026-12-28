@@ -16,6 +16,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 
 - A graph in which a new box could make two random numbers change places gets no new boxes.
 - `-Deep` follows the program instead of comparing text, so a Blueprint in which only blocks have moved is no longer refused. In Python: `compare_program`.
+- `-Deep` also compares the order in which input events are bound, and says so when a Blueprint does not compile. Blueprints without any nodes no longer count as a problem.
 - An option and `-Gain=` on the command line: a graph that is neat already keeps its layout.
 
 ### What it can do
