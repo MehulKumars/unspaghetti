@@ -28,7 +28,8 @@ enum class Does : uint8_t
 	Random         // the same, but every call gives another result, so such calls keep their order among each other
 };
 
-/** Asked for every function: "Class::Function", "self::Function" for one of the Blueprint itself, "::Function" when only the name is known. */
+/** Asked for every function: "Class::Function", "self::Function" for one of the Blueprint itself, "Class*::Function" when it is called on an object of this class
+ *  or of one made from it, "::Function" when only the name is known. */
 using WhatDoes = std::function<Does(const std::string&)>;
 
 /** Both listings: "== name, 123 bytes" before every function, then what FKismetBytecodeDisassembler prints. "== inputs in this order, 0 bytes" stands before the events

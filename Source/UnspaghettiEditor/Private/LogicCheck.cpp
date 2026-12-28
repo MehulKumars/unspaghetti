@@ -94,11 +94,14 @@ public:
 		const FString Text(UTF8_TO_TCHAR(Name.c_str())); FString Class, Function; if (!Text.Split(TEXT("::"), &Class, &Function)) return EDoes::Act;
 		if (Class == TEXT("self")) return Self ? Ask(Self->FindFunctionByName(*Function)) : EDoes::Act;
 		if (const EDoes* Found = Names.Find(Text)) return *Found;
-		// Only the name is known, or the class without its path: then the worst function of that name counts.
+		// Only the name is known, or the class without its path: then the worst function of that name counts. Of an object we know the class it is declared with:
+		// the function comes from that class, from one above it, from one made from it, or from an interface.
+		TArray<const UClass*> Types; const bool bObject = Class.RemoveFromEnd(TEXT("*")); if (bObject) for (TObjectIterator<UClass> It; It; ++It) if (It->GetName() == Class) Types.Add(*It);
+		auto Fits = [&](const UClass* Owner) { return Class.IsEmpty() || (bObject && !Types.Num()) || (bObject ? Types.ContainsByPredicate([Owner](const UClass* T) { return Owner->IsChildOf(T) || T->IsChildOf(Owner) || T->ImplementsInterface(Owner); }) : Owner->GetName() == Class); };
 		const FName Wanted(*Function); bool bAny = false, bAct = false, bRandom = false;
 		for (TObjectIterator<UFunction> It; It && !bAct; ++It)
 		{
-			const UClass* Owner = It->GetFName() == Wanted ? It->GetOwnerClass() : nullptr; if (!Owner || Owner->HasAnyClassFlags(CLASS_NewerVersionExists) || FKismetEditorUtilities::IsClassABlueprintSkeleton(Owner) || (!Class.IsEmpty() && Owner->GetName() != Class)) continue;
+			const UClass* Owner = It->GetFName() == Wanted ? It->GetOwnerClass() : nullptr; if (!Owner || Owner->HasAnyClassFlags(CLASS_NewerVersionExists) || FKismetEditorUtilities::IsClassABlueprintSkeleton(Owner) || !Fits(Owner)) continue;
 			const EDoes One = Ask(*It); bAny = true; bAct = One == EDoes::Act; bRandom |= One == EDoes::Random;
 		}
 		return Names.Add(Text, !bAny || bAct ? EDoes::Act : bRandom ? EDoes::Random : EDoes::Calculate);

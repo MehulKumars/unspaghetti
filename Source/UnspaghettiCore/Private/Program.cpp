@@ -106,6 +106,20 @@ std::string callOf(const std::string& t)
 	return std::string();
 }
 
+/** A virtual function is listed by its name only. When it is called on an object, the class of that object stands a few lines above: "LightComponent*", or nothing. */
+std::string objectOf(const std::vector<Line>& above, const std::string& call)
+{
+	auto depth = [](const std::string& t) { return t.find_first_not_of(' '); };
+	size_t i = above.size(), d = depth(call); while (i && depth(above[i - 1].text) >= d) --i;
+	if (!i || above[i - 1].text.find("ContextExpression:") == std::string::npos) return std::string();
+	d = depth(above[--i].text); while (i && !(depth(above[i - 1].text) == d && above[i - 1].text.find("ObjectExpression:") != std::string::npos)) if (depth(above[--i].text) < d) return std::string();
+	if (!i) return std::string();
+	const std::string& t = above[i].text; size_t a = t.find(" of type "); if (a == std::string::npos) return std::string();
+	a += 9; const bool wrapped = starts(t, a, "TObjectPtr<"); if (wrapped) a += 11;
+	size_t e = a; while (e < t.size() && isWord(t[e])) ++e;
+	return e > a + 1 && e < t.size() && (t[a] == 'U' || t[a] == 'A') && t[e] == (wrapped ? '>' : '*') ? t.substr(a + 1, e - a - 1) + "*" : std::string();
+}
+
 /** What stands behind "$F: " in a line. */
 std::string say(const Line& l) { size_t b = l.text.find_first_not_of(' '); if (b == std::string::npos) return std::string(); if (l.text[b] == '$') { const size_t c = l.text.find(": ", b); b = c == std::string::npos ? b : c + 2; } return l.text.substr(b); }
 bool isLocal(const std::string& t) { return starts(t, 0, "Local variable ") || starts(t, 0, "Local out variable "); }
@@ -169,7 +183,7 @@ Program read(const std::string& text, const WhatDoes& does)
 		if (p.back().name == Inputs) { p.back().inputs.push_back(l); continue; }
 		if (starts(l, 0, "Label_0x")) { close(); p.back().steps.emplace_back(); now = &p.back().steps.back(); now->at = std::strtol(l.c_str() + 8, nullptr, 16); continue; }
 		if (!now) continue;
-		const std::string c = callOf(l); if (!c.empty()) now->calls.push_back(c);
+		std::string c = callOf(l); if (starts(c, 0, "::")) c = objectOf(now->lines, l) + c; if (!c.empty()) now->calls.push_back(c);
 		// The number that an event hands to the event graph is the place where it starts.
 		if (now->lines.size() && now->calls.size() && now->calls.back().find("::ExecuteUbergraph_") != std::string::npos && callOf(now->lines.back().text) == now->calls.back())
 		{
