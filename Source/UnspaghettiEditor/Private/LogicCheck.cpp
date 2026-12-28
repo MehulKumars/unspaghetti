@@ -112,6 +112,13 @@ private:
 	TMap<const UFunction*, EDoes> Known;
 };
 
+bool GivesRandomNumbers(const UFunction* Function)
+{
+	// A node knows the function of the skeleton class, which has no code.
+	const UClass* Class = Function ? Function->GetOwnerClass() : nullptr; if (Class) Class = const_cast<UClass*>(Class)->GetAuthoritativeClass();
+	return Class && FFunctions(Class).Ask(Class->FindFunctionByName(Function->GetFName())) == EDoes::Random;
+}
+
 FProgramCheck ComparePrograms(const UBlueprint* Blueprint, const FString& Before, const FString& After)
 {
 	if (!Blueprint || Before.IsEmpty() || After.IsEmpty()) return {false, TEXT("DIFFERENT: there is no program to compare")};

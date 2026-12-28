@@ -5,6 +5,7 @@
 
 class UBlueprint;
 class UEdGraph;
+class UFunction;
 
 namespace UnspaghettiEd
 {
@@ -28,4 +29,7 @@ FString Disassemble(UBlueprint* Blueprint);
 /** Whether two texts of Disassemble() are the same program, and in words what is different or in what way they are the same. */
 struct FProgramCheck { bool bSame = false; FString Text; };
 FProgramCheck ComparePrograms(const UBlueprint* Blueprint, const FString& Before, const FString& After);
+
+/** A pure function that gives another result with every call. A function made of nodes is read for that. */
+bool GivesRandomNumbers(const UFunction* Function);
 }

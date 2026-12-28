@@ -14,6 +14,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Picture.h"
+#include "RandomOrder.h"
 #include "ReroutePoints.h"
 #include "ScopedTransaction.h"
 #include "Serialization/JsonReader.h"
@@ -173,12 +174,17 @@ bool Apply(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, c
 	return bChanged;
 }
 
+/** No new boxes here, because one could make random numbers change places. */
+const TCHAR* const NoBoxes = TEXT(" No new boxes: a step reads two random numbers, and a box could swap them.");
+bool KeepsRandomOrder(const UEdGraph* Graph, const UUnspaghettiSettings& S) { return S.bKeepRandomOrder && (S.bEventBoxes || S.bStepBoxes || S.bNeverRunsBox) && KindOf(Graph) == EGraphKind::Blueprint && BoxCouldSwapRandomNumbers(Graph); }
+
 /** Options for this graph. New boxes are only drawn in Blueprints: materials, Niagara and sounds keep their comments in objects of their own. */
-unspaghetti::Options OptionsFor(const UEdGraph* Graph, const UUnspaghettiSettings& S)
+unspaghetti::Options OptionsFor(const UEdGraph* Graph, const UUnspaghettiSettings& S, bool bBoxes = true)
 {
 	unspaghetti::Options O = ToOptions(S); if (!Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) O.neverRunsBox = false; if (!DrawsLanes(Graph)) O.wires = unspaghetti::Wires::Leave;
 	// A graph that has points already gets new ones: somebody without the plugin may count on them.
 	if (KindOf(Graph) != EGraphKind::Blueprint) { if (O.wires == unspaghetti::Wires::Points) O.wires = unspaghetti::Wires::Leave; } else if (HasOurPoints(Graph)) O.wires = unspaghetti::Wires::Points;
+	if (!bBoxes) O.eventBoxes = O.sectionBoxes = O.neverRunsBox = false;
 	return O;
 }
 
@@ -207,10 +213,10 @@ TArray<UEdGraph*> GraphsOf(UBlueprint* Blueprint)
 FUnspaghettiReport Check(UEdGraph* Graph)
 {
 	FUnspaghettiReport Report; if (!Graph || !Supports(Graph)) { Report.Message = Obstacle(Graph); return Report; }
-	const double Start = FPlatformTime::Seconds(); const FGraphCopy C = Copy(Graph); const unspaghetti::Options O = OptionsFor(Graph, *GetDefault<UUnspaghettiSettings>()); unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (O.wires == unspaghetti::Wires::Points) OnlyPossible(C, R.routes);
+	const double Start = FPlatformTime::Seconds(); const FGraphCopy C = Copy(Graph); const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const bool bBoxes = !KeepsRandomOrder(Graph, S); const unspaghetti::Options O = OptionsFor(Graph, S, bBoxes); unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (O.wires == unspaghetti::Wires::Points) OnlyPossible(C, R.routes);
 	Fill(Report, unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
 	Report.Graph = Graph->GetName(); Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: score %d of 100, %d after a tidy. %d nodes, %d overlapping, %d of %d wires hidden behind nodes.%s"), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, Report.Nodes, Report.OverlapsBefore, Report.HiddenWiresBefore, Report.Wires, *IdleText(C, Report.NeverRuns));
+	Report.Message = FString::Printf(TEXT("%s: score %d of 100, %d after a tidy. %d nodes, %d overlapping, %d of %d wires hidden behind nodes.%s"), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, Report.Nodes, Report.OverlapsBefore, Report.HiddenWiresBefore, Report.Wires, *IdleText(C, Report.NeverRuns)); if (!bBoxes) Report.Message += NoBoxes;
 	return Report;
 }
 
@@ -249,7 +255,7 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Se
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName(); const FLogicPrint Before = Fingerprint(Graph, S);
 	const TSet<UEdGraphNode*> Only = Selected ? WithOwnBoxes(Graph, *Selected) : TSet<UEdGraphNode*>(); const FGraphCopy C = Copy(Graph, Selected ? &Only : nullptr); if (!C.Nodes.Num()) { Report.Message = TEXT("There is nothing to tidy."); return Report; }
-	unspaghetti::Options O = OptionsFor(Graph, S); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Selected) { const bool bWhole = IsWholeEvent(Only, C); O.part = bWhole && HasOthers(Graph, Only); O.eventBoxes &= bWhole; O.neverRunsBox = false; O.columns = 1; }
+	const bool bBoxes = !KeepsRandomOrder(Graph, S); unspaghetti::Options O = OptionsFor(Graph, S, bBoxes); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Selected) { const bool bWhole = IsWholeEvent(Only, C); O.part = bWhole && HasOthers(Graph, Only); O.eventBoxes &= bWhole; O.neverRunsBox = false; O.columns = 1; }
 	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (bPoints) OnlyPossible(C, R.routes); if (Selected) StandFree(Graph, C, R);
 	if (!Compare(Report, C, R, O, Selected ? 0 : S.SmallestGain))
 	{
@@ -258,7 +264,7 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Se
 	if (S.bKeepOldLayouts) SaveLayout(Graph);
 	if (!PutIn(Graph, C, R, O, Selected ? EPart::Selection : EPart::Whole, bInAll, Before, Report)) return Report;
 	Report.bTidied = true; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints);
+	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints); if (!bBoxes) Report.Message += NoBoxes;
 	return Report;
 }
 
@@ -267,14 +273,14 @@ FUnspaghettiReport TidyEvents(UEdGraph* Graph, const TSet<UEdGraphNode*>& Nodes,
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName(); const FLogicPrint Before = Fingerprint(Graph, S);
 	const FGraphCopy C = Copy(Graph); const std::vector<int> From = IndicesOf(C, Nodes); if (From.empty()) { Report.Message = TEXT("Select a node first."); return Report; }
-	unspaghetti::Options O = OptionsFor(Graph, S); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Working && !bPoints) O.wires = unspaghetti::Wires::Leave;      // nobody asks for the score, and lanes are worked out when they are drawn
+	const bool bBoxes = !KeepsRandomOrder(Graph, S); unspaghetti::Options O = OptionsFor(Graph, S, bBoxes); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Working && !bPoints) O.wires = unspaghetti::Wires::Leave;      // nobody asks for the score, and lanes are worked out when they are drawn
 	unspaghetti::Result R = unspaghetti::tidyEvents(C.Core, From, O); if (bPoints) OnlyPossible(C, R.routes);
 	if (!R.again) { Report.Message = TEXT("Nothing to tidy: no event leads to these nodes, or a locked box holds them."); return Report; }
 	if (Working && R.again > Working->Largest) { Report.Message = FString::Printf(TEXT("%s: %d nodes are more than the options allow while you work."), *Report.Graph, R.again); return Report; }
 	if (!Working) Compare(Report, C, R, O); if (S.bKeepOldLayouts && (!Working || Working->bSave)) SaveLayout(Graph);
 	if (!PutIn(Graph, C, R, O, EPart::Events, false, Before, Report)) return Report;
 	Report.bTidied = true; Report.Nodes = R.again; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes tidied in %.2f s, the others only made room."), *Report.Graph, R.again, Report.Seconds); if (!Working) Report.Message += TEXT(" Whole graph: ") + Scores(Report);
+	Report.Message = FString::Printf(TEXT("%s: %d nodes tidied in %.2f s, the others only made room."), *Report.Graph, R.again, Report.Seconds); if (!Working) Report.Message += TEXT(" Whole graph: ") + Scores(Report) + (bBoxes ? TEXT("") : NoBoxes);
 	return Report;
 }
 
