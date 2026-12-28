@@ -129,7 +129,7 @@ FString Gist(const UEdGraphNode* Node)
 {
 	if (const UK2Node_VariableSet* Set = Cast<UK2Node_VariableSet>(Node)) return TEXT("set ") + FName::NameToDisplayString(Set->GetVarNameString(), false);
 	if (!Node->IsA<UK2Node_CallFunction>() && !Node->IsA<UK2Node_MacroInstance>()) return FString();
-	const FString T = ShortTitle(Node);
+	FString T = ShortTitle(Node); if (!T.Contains(TEXT(" "))) T = FName::NameToDisplayString(T, false);      // SetVisibility -> Set Visibility, as it stands on the node
 	for (const TCHAR* W : {TEXT("Get "), TEXT("Is Valid"), TEXT("For "), TEXT("Delay"), TEXT("Do Once"), TEXT("Gate"), TEXT("Flip Flop"), TEXT("Print "), TEXT("While "), TEXT("Branch"), TEXT("Parent:"), TEXT("Add to Viewport"), TEXT("Set Visibility")}) if (T.StartsWith(W)) return FString();
 	return T.Left(28);
 }
