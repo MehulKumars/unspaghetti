@@ -67,12 +67,12 @@ It waits as long as a mouse button is down, a menu is open or you are typing in 
 |---|---|
 | `-Path=/Game/Folder` | every Blueprint in a folder and below; default `/Game` |
 | `-Assets=/Game/A,/Game/B` | only these |
-| `-List=C:/names.txt` | only those in the file, one per line |
+| `-List=C:/Reports/names.txt` | only those in the file, one per line |
 | `-Apply` | tidy in memory; without it nothing is changed |
 | `-Gain=3` | the option Smallest Gain for this run: neat graphs stay as they are, and a Blueprint without a tidied graph is not saved |
 | `-Deep` | with `-Apply`: compile before and after and [compare the programs](HOW_IT_WORKS.md#the-same-program) |
 | `-Save` | with `-Apply`: save the Blueprints that passed |
-| `-Report=C:/out.csv` | one line per graph: size, score, overlaps, hidden wires, logic, and what was done |
+| `-Report=C:/Reports/out.csv` | one line per graph: size, score, overlaps, hidden wires, logic, and what was done |
 
 The exit code is 1 when a check failed.
 
