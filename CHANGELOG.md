@@ -15,6 +15,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 ### New since the first run
 
 - Tested in UE 5.9 on 518 Blueprints that ship with it, one part of them saved and loaded again. See [where it falls short](docs/LIMITS.md).
+- A wire that has a large event in its way finds the way round the outside, and a lane that a box title blocks no longer takes the place of one that can be used. In 759 real graphs 297 instead of 379 wires stay hidden, with 10% fewer crossings.
 - The toolbar button no longer shows a neat graph that keeps its layout as a failure.
 - `-Report` names every Blueprint with its folder, because two can have the same name. Names of graphs are in quotes, because a function can have a comma in its name.
 - A check after a tidy shows the same score as the tidy. Before, it measured the graph without the lanes that are drawn in it.

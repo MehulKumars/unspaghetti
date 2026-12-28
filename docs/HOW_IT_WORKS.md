@@ -54,6 +54,7 @@ Most wires are fine now and keep the editor's own curve. A wire takes a lane whe
 3. The cheapest ways are tried first. A way that touches another lane slides sideways in steps of 14 units, then 7, then 3.5.
 4. Wires of one output pin share a lane, because they carry the same value. Using a lane the pin already has costs less than half.
 5. If nothing fits and the wire would stay hidden, a wider search may use any number of corridors.
+6. If that fails too, every corridor of the graph is tried, also the ones outside. That is the way round a large event that stands in between.
 
 Lanes keep 8 units away from nodes and do not run over box titles.
 
@@ -61,7 +62,7 @@ Lanes keep 8 units away from nodes and do not run over box titles.
 
 Lanes are drawn by the plugin. Someone without it sees normal curves. For them the same ways can be built from real reroute nodes, with the menu or as an option.
 
-![The larger example below with 42 reroute points](steps/points.svg)
+![The larger example below with 41 reroute points](steps/points.svg)
 
 Every point is one more node, so there should be few:
 
@@ -69,7 +70,7 @@ Every point is one more node, so there should be few:
 2. Every point without which the wire is still in plain sight is left out.
 3. Wires of one output pin share their points, and a wire may branch off a point that is already there.
 
-Here that makes 42 points for 26 wires. Every tidy takes the old points out and puts new ones in; reroute nodes that you placed yourself are left alone. The points carry the type of their connection, so no other node is told to rebuild itself. Unreal removes reroute nodes when it compiles.
+Here that makes 41 points for 26 wires. Every tidy takes the old points out and puts new ones in; reroute nodes that you placed yourself are left alone. The points carry the type of their connection, so no other node is told to rebuild itself. Unreal removes reroute nodes when it compiles.
 
 ## 6. Check
 
@@ -150,7 +151,7 @@ A MetaSound keeps everything in a document of its own, positions too. Unspaghett
 
 ## A larger example
 
-91 nodes, 114 wires, a Tick with three jobs. Hidden wires 98 before, 0 after. Crossings 1,822 before, 43 after.
+91 nodes, 114 wires, a Tick with three jobs. Hidden wires 98 before, 0 after. Crossings 1,822 before, 41 after.
 
 ![Before](before.svg)
 ![After](after.svg)
