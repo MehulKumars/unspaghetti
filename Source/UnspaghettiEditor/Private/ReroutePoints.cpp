@@ -3,9 +3,11 @@
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraphSchema_K2.h"
+#include "Engine/Blueprint.h"
 #include "GraphKinds.h"
 #include "GraphReader.h"
 #include "K2Node_Knot.h"
+#include "Kismet2/BlueprintEditorUtils.h"
 
 namespace UnspaghettiEd
 {
@@ -89,6 +91,10 @@ int32 PutPointsIn(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Graph
 	}
 	// Last, because an execution pin has room for one connection only.
 	for (int32 I = 0; I < Made.Num(); ++I) if (K.points[I].before < 0) C.Pins[K.points[I].pin]->MakeLinkTo(Made[I]->GetInputPin());
+	// The compiler takes reroute nodes out again and closes each gap with the last node of its list. At the end of that list a gap moves nothing that has an order.
+	// It turns the list of a graph round, except that of a function, so there the end is the start (CompileOrder.h).
+	const UBlueprint* Blueprint = FBlueprintEditorUtils::FindBlueprintForGraph(Graph);
+	if (!Blueprint || !Blueprint->FunctionGraphs.Contains(Graph)) { Graph->Nodes.RemoveAll([](const UEdGraphNode* Node) { return IsOurPoint(Node); }); for (int32 I = 0; I < Made.Num(); ++I) Graph->Nodes.Insert(Made[I], I); }
 	return Made.Num();
 }
 }
