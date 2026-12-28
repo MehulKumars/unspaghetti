@@ -121,6 +121,10 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "While you work", meta = (ClampMin = 2, ClampMax = 5000, EditCondition = "bTidyWhileIWork"))
 	int32 LargestEventWhileIWork = 300;
 
+	/** A whole graph keeps its layout when a tidy would raise its score by fewer points than this, unless nodes lie on top of each other. 0 = always tidy. */
+	UPROPERTY(config, EditAnywhere, Category = "Safety", meta = (ClampMin = 0, ClampMax = 100))
+	int32 SmallestGain = 0;
+
 	/** Compare every node, pin, value and connection before and after a tidy, and take the tidy back if anything differs. */
 	UPROPERTY(config, EditAnywhere, Category = "Safety")
 	bool bCheckLogic = true;

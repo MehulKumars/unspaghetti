@@ -191,6 +191,10 @@ int main(int c, char** v)
 		const Graph h = applied(g, tidy(g, o)); const Result r = tidyEvents(h, {k}, o); int moved = 0; for (size_t q = 0; q < g.nodes.size(); ++q) moved += !g.nodes[q].comment && (std::fabs(r.pos[q].x - h.nodes[q].x) > .5 || std::fabs(r.pos[q].y - h.nodes[q].y) > .5); CHECK(moved == 0, "%d nodes of a tidy graph moved", moved);
 	}
 	{ const Graph m = messFlow(9, 900); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(m); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(m), b = measure(applied(m, r), r.routes, Wires::Straight); std::printf("flow: %d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score); }
+	{
+		Metrics a, b; a.score = 80; b.score = 82; CHECK(worthIt(a, b, 0) && worthIt(a, b, 2) && !worthIt(a, b, 3), "points"); a.overlaps = 1; CHECK(worthIt(a, b, 3), "an overlap is gone"); b.hidden = 1; CHECK(!worthIt(a, b, 1) && worthIt(a, b, 0), "a wire more is hidden");
+		const Graph g = mess(5, 60), h = applied(g, tidy(g)), again = applied(h, tidy(h)); CHECK(worthIt(measure(g), measure(h), 3), "a mess is worth it"); CHECK(!worthIt(measure(h), measure(again), 1), "a tidy graph is not");
+	}
 	seedNow = 0; const Graph big = mess(77, 1100); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(big); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(big), b = measure(applied(big, r), r.routes, Wires::Straight);
 	std::printf("%d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score);
 	CHECK(ms < 60000, "%.0f ms", ms); std::printf("%d checks, %d failed\n", checks, failures); return failures ? 1 : 0;

@@ -232,9 +232,12 @@ static bool PutIn(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Resul
 	const bool bBack = GEditor && GEditor->UndoTransaction(false) && Before.Compare(FLogicPrint::Take(Graph, bPoints)).IsEmpty(); Report.Message += bBack ? TEXT(" The tidy was taken back, nothing has changed.") : TEXT(" Taking it back failed: close the Blueprint without saving."); return false;
 }
 
-static void Compare(FUnspaghettiReport& Report, const FGraphCopy& C, const unspaghetti::Result& R, const unspaghetti::Options& O)
+/** Fills in the numbers of a report. False: the new layout is not worth moving everything. */
+static bool Compare(FUnspaghettiReport& Report, const FGraphCopy& C, const unspaghetti::Result& R, const unspaghetti::Options& O, int32 Gain = 0)
 {
-	Fill(Report, unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
+	const unspaghetti::Metrics Before = unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), After = unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires);
+	Fill(Report, Before, After); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
+	return unspaghetti::worthIt(Before, After, Gain);
 }
 static FString Scores(const FUnspaghettiReport& R)
 {
@@ -248,7 +251,11 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Se
 	const TSet<UEdGraphNode*> Only = Selected ? WithOwnBoxes(Graph, *Selected) : TSet<UEdGraphNode*>(); const FGraphCopy C = Copy(Graph, Selected ? &Only : nullptr); if (!C.Nodes.Num()) { Report.Message = TEXT("There is nothing to tidy."); return Report; }
 	unspaghetti::Options O = OptionsFor(Graph, S); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Selected) { const bool bWhole = IsWholeEvent(Only, C); O.part = bWhole && HasOthers(Graph, Only); O.eventBoxes &= bWhole; O.neverRunsBox = false; O.columns = 1; }
 	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (bPoints) OnlyPossible(C, R.routes); if (Selected) StandFree(Graph, C, R);
-	Compare(Report, C, R, O); if (S.bKeepOldLayouts) SaveLayout(Graph);
+	if (!Compare(Report, C, R, O, Selected ? 0 : S.SmallestGain))
+	{
+		Report.bLeftAlone = true; Report.Seconds = float(FPlatformTime::Seconds() - Start); Report.Message = FString::Printf(TEXT("%s: left as it is. A tidy would change its score from %d to %d, and the options ask for %d points more."), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, S.SmallestGain); return Report;
+	}
+	if (S.bKeepOldLayouts) SaveLayout(Graph);
 	if (!PutIn(Graph, C, R, O, Selected ? EPart::Selection : EPart::Whole, bInAll, Before, Report)) return Report;
 	Report.bTidied = true; Report.Seconds = float(FPlatformTime::Seconds() - Start);
 	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints);
@@ -300,8 +307,9 @@ TArray<FUnspaghettiReport> TidyAll(UBlueprint* Blueprint)
 	TArray<FLogicPrint> Before; for (const UEdGraph* G : Graphs) Before.Add(FLogicPrint::Take(G));
 	bool bGood = true;
 	{
-		const FScopedTransaction Transaction(LOCTEXT("TidyAll", "Tidy whole Blueprint"));
+		FScopedTransaction Transaction(LOCTEXT("TidyAll", "Tidy whole Blueprint"));
 		for (UEdGraph* G : Graphs) { Reports.Add(TidyOne(G, nullptr, true)); if (!Reports.Last().bLogicSame) { bGood = false; break; } }
+		if (bGood && !Reports.ContainsByPredicate([](const FUnspaghettiReport& R) { return R.bTidied; })) Transaction.Cancel();      // nothing to undo
 	}
 	if (bGood) return Reports;
 	bool bBack = GEditor && GEditor->UndoTransaction(false); for (int32 I = 0; I < Graphs.Num(); ++I) bBack &= Before[I].Compare(FLogicPrint::Take(Graphs[I])).IsEmpty();
