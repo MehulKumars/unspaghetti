@@ -9,7 +9,7 @@ public class UnspaghettiEditor : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new[]
 		{
 			"ApplicationCore", "AssetRegistry", "BlueprintGraph", "GraphEditor", "ImageCore", "InputCore", "Json", "Kismet", "Projects", "RenderCore", "RHI",
-			"ScriptDisassembler", "Slate", "SlateCore", "ToolMenus", "UMG", "UnrealEd", "UnspaghettiCore"
+			"ScriptDisassembler", "Slate", "SlateCore", "ToolMenus", "UMG", "UnrealEd", "UnspaghettiCore", "UnspaghettiWires"
 		});
 	}
 }

@@ -13,6 +13,7 @@
 	"IsBetaVersion": true,
 	"Installed": false,
 	"Modules": [
+		{ "Name": "UnspaghettiWires", "Type": "Editor", "LoadingPhase": "PostConfigInit" },
 		{ "Name": "UnspaghettiCore", "Type": "Editor", "LoadingPhase": "Default" },
 		{ "Name": "UnspaghettiEditor", "Type": "Editor", "LoadingPhase": "Default" }
 	]

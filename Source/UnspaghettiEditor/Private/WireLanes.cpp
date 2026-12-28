@@ -174,14 +174,16 @@ private:
 };
 }
 
+TWeakObjectPtr<UEdGraph> FWireFactory::LastDrawn;
+
 FConnectionDrawingPolicy* FWireFactory::CreateConnectionPolicy(const UEdGraphSchema* Schema, int32 BackLayer, int32 FrontLayer, float Zoom, const FSlateRect& Clip, FSlateWindowElementList& Elements, UEdGraph* Graph) const
 {
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (bAskingEngine || (!S.AreLanesDrawn() && !S.bFollowSelection) || !DrawsLanes(Graph) || Graph->GetSchema() != Schema) return nullptr;
-	const EGraphKind Kind = KindOf(Graph); if (Kind == EGraphKind::Blueprint) return new TWires<FKismetConnectionDrawingPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph);
+	const EGraphKind Kind = KindOf(Graph); if (Kind == EGraphKind::Blueprint) { LastDrawn = Graph; return new TWires<FKismetConnectionDrawingPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph); }
 	if (!S.bLanesInOtherGraphs) return nullptr;
 	// While an animation runs, its own editor shows the weight of every pose on the wires. That is worth more than a lane.
 	if (Kind == EGraphKind::Animation) if (const UBlueprint* Blueprint = FBlueprintEditorUtils::FindBlueprintForGraph(Graph)) if (Blueprint->GetObjectBeingDebugged()) return nullptr;
-	return new TWires<FBorrowedPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph);
+	LastDrawn = Graph; return new TWires<FBorrowedPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph);
 }
 
 FLaneKeeper& FLaneKeeper::Get() { static FLaneKeeper K; return K; }
