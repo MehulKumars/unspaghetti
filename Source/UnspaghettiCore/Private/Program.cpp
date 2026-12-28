@@ -1,7 +1,7 @@
 // A listing is read into statements. From every place where something can start, the program is followed: over jumps, and into everything a
 // statement points at. Steps and temporary values are numbered in the order they are met, so it does not matter where a block lies or which
 // number the compiler gave to a value. For the last comparison, neighbouring calculations are first put into an order that follows from
-// what they work out, not from the order they came in.
+// what they work out and what it is used for, not from the order they came in.
 #include "Unspaghetti/Program.h"
 #include <algorithm>
 #include <cctype>
@@ -187,23 +187,34 @@ Program read(const std::string& text, const WhatDoes& does)
 
 bool isEventGraph(const Function& f) { return starts(f.name, 0, "ExecuteUbergraph"); }
 
-/** Every statement of a run only works something out. They are sorted by what they work out, as far as they do not need each other. The places stay, the contents move. */
-void settle(const std::vector<Statement*>& s)
+using Marks = std::unordered_map<std::string, uint64_t>;
+uint64_t mix(uint64_t h, uint64_t v) { h ^= v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2); h *= 0xff51afd7ed558ccdull; return h ^ (h >> 33); }
+uint64_t mix(uint64_t h, const std::string& s) { uint64_t v = 1469598103934665603ull; for (char c : s) { v ^= static_cast<unsigned char>(c); v *= 1099511628211ull; } return mix(h, v); }
+uint64_t markOf(const Statement& s, const Marks& marks) { uint64_t h = s.lines.size(); for (const Line& l : s.lines) { h = mix(h, l.text); if (!l.value.empty()) h = mix(h, marks.find(l.value)->second); } return h; }
+
+/** A mark for every temporary value that says what fills it and what reads it, and what fills and reads those, and so on. Two values with the same name, apart
+ *  from the number, get the same mark only when nothing tells them apart. It does not matter in which order the statements stand. */
+Marks marksOf(const Function& f)
 {
-	const size_t n = s.size(); if (n < 2) return; std::vector<std::vector<char>> need(n, std::vector<char>(n, 0)); std::vector<std::string> key(n); std::vector<size_t> dice; const std::hash<std::string> hash;
+	Marks marks; for (const Statement& s : f.steps) for (const Line& l : s.lines) if (!l.value.empty()) marks.emplace(l.value, mix(0, plain(l.value)));
+	size_t kinds = 0;
+	for (int round = 0; round < 64; ++round)
+	{
+		Marks sum; for (const Statement& s : f.steps) { const uint64_t h = markOf(s, marks); for (size_t i = 0; i < s.lines.size(); ++i) if (!s.lines[i].value.empty()) sum[s.lines[i].value] += mix(h, i); }
+		std::set<uint64_t> all; for (auto& m : marks) { m.second = mix(m.second, sum[m.first]); all.insert(m.second); } if (all.size() == kinds) break; kinds = all.size();
+	}
+	return marks;
+}
+
+/** Every statement of a run only works something out. They are sorted by their marks, as far as they do not need each other. The places stay, the contents move. */
+void settle(const std::vector<Statement*>& s, const Marks& marks)
+{
+	const size_t n = s.size(); if (n < 2) return; std::vector<std::vector<char>> need(n, std::vector<char>(n, 0)); std::vector<uint64_t> key(n); std::vector<size_t> dice;
 	auto both = [](const std::vector<std::string>& a, const std::vector<std::string>& b) { for (const std::string& x : a) if (std::binary_search(b.begin(), b.end(), x)) return true; return false; };
 	for (size_t j = 0; j < n; ++j)
 	{
 		const Statement& S = *s[j]; for (size_t i = 0; i < j; ++i) need[j][i] = both(s[i]->writes, S.reads) || both(s[i]->writes, S.writes) || both(s[i]->reads, S.writes);
-		std::string k;
-		if (S.random) { for (size_t i : dice) need[j][i] = 1; k = "random " + std::to_string(dice.size()) + " "; dice.push_back(j); }      // one random number after another: their order counts
-		for (const Line& l : S.lines)
-		{
-			k.append(l.text, 0, l.gap);
-			if (!l.value.empty()) { if (std::binary_search(S.reads.begin(), S.reads.end(), l.value)) for (size_t i = j; i-- > 0;) if (std::binary_search(s[i]->writes.begin(), s[i]->writes.end(), l.value)) { k += '{' + key[i] + '}'; break; } k += plain(l.value); }
-			k.append(l.text, l.gap, std::string::npos); k += '\n';
-		}
-		key[j] = k.size() < 200 ? k : std::to_string(k.size()) + "." + std::to_string(hash(k));
+		key[j] = markOf(S, marks); if (S.random) { for (size_t i : dice) need[j][i] = 1; dice.push_back(j); }      // one random number after another: their order counts
 	}
 	std::vector<Statement> out; std::vector<char> used(n, 0);
 	for (size_t round = 0; round < n; ++round)
@@ -225,9 +236,9 @@ void loosen(Program& p)
 		auto next = [&](size_t i) { return isEnd(S[i]) || i + 1 >= S.size() ? none : real(S[i + 1].at); };
 		++ways[real(S[0].at)]; if (isEventGraph(f)) for (const Function& e : p) if (e.entry >= 0) ++ways[real(e.entry)];
 		for (size_t i = 0; i < S.size(); ++i) if (!isJump(S[i])) { ++ways[next(i)]; for (const Line& l : S[i].lines) if (l.target >= 0) ++ways[real(l.target)]; }
-		std::vector<char> inside(S.size() + 1, 0); auto joins = [&](size_t i, size_t n) { return n != none && n != i && S[i].calm && S[n].calm && ways[n] == 1; };      // there is no other way to n
+		const Marks marks = marksOf(f); std::vector<char> inside(S.size() + 1, 0); auto joins = [&](size_t i, size_t n) { return n != none && n != i && S[i].calm && S[n].calm && ways[n] == 1; };      // there is no other way to n
 		for (size_t i = 0; i < S.size(); ++i) if (!isJump(S[i]) && joins(i, next(i))) inside[next(i)] = 1;
-		for (size_t i = 0; i < S.size(); ++i) if (S[i].calm && !inside[i]) { std::vector<Statement*> run = {&S[i]}; for (size_t k = i, n = next(i); joins(k, n) && run.size() < S.size(); k = n, n = next(k)) run.push_back(&S[n]); settle(run); }
+		for (size_t i = 0; i < S.size(); ++i) if (S[i].calm && !inside[i]) { std::vector<Statement*> run = {&S[i]}; for (size_t k = i, n = next(i); joins(k, n) && run.size() < S.size(); k = n, n = next(k)) run.push_back(&S[n]); settle(run, marks); }
 	}
 }
 
@@ -304,7 +315,8 @@ bool sameSteps(const Program& a, const Program& b, ProgramCheck& r)
 ProgramCheck comparePrograms(const std::string& before, const std::string& after, const WhatDoes& does)
 {
 	ProgramCheck r; const std::string x = steady(before), y = steady(after); if (x == y) return r;
-	Program a = read(x, does), b = read(y, does); if (sameSteps(a, b, r)) { r.same = Sameness::Steps; return r; }
+	Program a = read(x, does), b = read(y, does); if (a.empty() || b.empty()) { r.same = Sameness::Different; r.before = a.empty() ? "no functions" : "functions"; r.after = b.empty() ? "no functions" : "functions"; return r; }
+	if (sameSteps(a, b, r)) { r.same = Sameness::Steps; return r; }
 	loosen(a); loosen(b); ProgramCheck l; if (sameSteps(a, b, l)) { l.same = Sameness::Values; return l; }
 	l.same = Sameness::Different; return l;
 }
