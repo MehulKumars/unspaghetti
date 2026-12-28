@@ -33,6 +33,14 @@ The downloads, one zip per Unreal version, from the last commit:
 powershell -ExecutionPolicy Bypass -File Scripts\Package.ps1 -Engine 5.5,5.9
 ```
 
+The rule for AI agents, against a stand-in for the editor that is one Python file, so without Unreal:
+
+```
+python Tests/AgentRule/check.py
+```
+
+To see what a real agent makes of the rule, give it `Agents/unspaghetti.md`, `Tests/AgentRule/fake_editor.py` as its editor and a task, then run `check.py fake_project.json`.
+
 ## See what a change does
 
 ```
