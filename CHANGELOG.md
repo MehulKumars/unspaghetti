@@ -14,6 +14,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 
 ### New since the first run
 
+- Tests inside the editor: shortcuts, toolbar and every command of the menu.
 - Long comments round small nodes stay readable: their box gets wider or higher. Before, a node covered the second line of the text.
 - New boxes are put where the compiler does not notice them. In 9 of 230 Blueprints of Epic's templates they had changed the order in which input events are bound.
 - A graph in which a new box could still make two random numbers or two input events change places gets no new boxes.

@@ -178,6 +178,7 @@ flowchart LR
 | `Private/SUnspaghettiOutline.cpp` | the outline tab |
 | `Private/Picture.cpp` | whole graph into a PNG |
 | `Private/UnspaghettiCommandlet.cpp` | command line |
+| `Private/EditorTest.cpp` | tests with real editor windows and the real shortcuts |
 | **Tests** | |
 | `Tests/Tests.cpp` | random graphs, rules that must always hold |
 | `Tests/Tool.cpp` | measures and draws graphs from text files |
