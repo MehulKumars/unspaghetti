@@ -28,13 +28,17 @@
 #include "Kismet2/KismetEditorUtilities.h"
 #include "LogicCheck.h"
 #include "Misc/App.h"
+#include "Misc/PackageName.h"
 #include "Picture.h"
 #include "ReroutePoints.h"
+#include "SGraphPanel.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "Tidier.h"
 #include "ToolMenus.h"
+#include "Toolkits/AssetEditorToolkit.h"
 #include "UnspaghettiCommands.h"
 #include "UnspaghettiSettings.h"
+#include "UObject/UObjectIterator.h"
 
 namespace UnspaghettiEd
 {
@@ -126,6 +130,47 @@ bool FUnspaghettiCommandsTest::RunTest(const FString&)
 	if (FApp::CanEverRender()) { TestTrue(TEXT("picture"), Do(C.SavePicture)); TestTrue(TEXT("the picture is there"), Files.FileSize(*Picture) > 0); Files.Delete(*Picture); }
 	TestTrue(TEXT("outline"), Do(C.OpenOutline)); const TSharedPtr<SDockTab> Tab = FGlobalTabmanager::Get()->FindExistingLiveTab(FTabId(TEXT("UnspaghettiOutline"))); if (TestTrue(TEXT("the outline is open"), Tab.IsValid())) Tab->RequestCloseTab();
 	SameProgram(TEXT("everything")); return true;
+}
+
+/** UE 5.9 logs an error whenever a change in a material function is undone, also when somebody cut one wire by hand. Its data is still there. */
+class FTestWithoutMaterialLog : public FAutomationTestBase
+{
+public:
+	using FAutomationTestBase::FAutomationTestBase;
+	virtual bool ShouldCaptureLogCategory(const FName& Category) const override { return Category != TEXT("LogMaterial"); }
+};
+
+/** Graphs without a Blueprint, from the engine's own content: materials, sounds, Niagara modules, MetaSounds. Each one is opened in its editor, tidied with the shortcut and put back. */
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FUnspaghettiOtherGraphsTest, FTestWithoutMaterialLog, "Unspaghetti.Editor.OtherGraphs", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FUnspaghettiOtherGraphsTest::RunTest(const FString&)
+{
+	using namespace UnspaghettiEd;
+	UAssetEditorSubsystem* Editors = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>(); TSet<EGraphKind> Kinds; TSet<const UEdGraph*> Seen;
+	for (const TCHAR* Path : {TEXT("/Engine/EngineSky/M_Sky_Panning_Clouds2"), TEXT("/Engine/MapTemplates/Sky/M_Procedural_Sky_MASTER02"), TEXT("/Engine/OpenWorldTemplate/LandscapeMaterial/M_ProcGrid"), TEXT("/Engine/Functions/Engine_MaterialFunctions01/Texturing/WorldAlignedTexture"), TEXT("/Engine/Functions/Engine_MaterialFunctions01/Texturing/ParallaxOcclusionMapping"),
+		TEXT("/Engine/Functions/Engine_MaterialFunctions02/Texturing/FlipBook"), TEXT("/Engine/EditorSounds/GamePreview/StartPlayInEditor_Cue"), TEXT("/Engine/EditorSounds/Notifications/CompileSuccess_Cue"), TEXT("/Niagara/Modules/Solvers/SolveForcesAndVelocity"), TEXT("/Niagara/Modules/Spawn/Location/CurlNoiseLocation"), TEXT("/Metasound/DefaultAssets/Sources/MSS_PlayRandom_Loop")})
+	{
+		const FString Name = FPackageName::GetShortName(Path); UObject* Asset = FPackageName::DoesPackageExist(Path) ? LoadObject<UObject>(nullptr, *(FString(Path) + TEXT(".") + Name)) : nullptr; if (!Asset) { AddInfo(Name + TEXT(" is not in this engine")); continue; }
+		auto Is = [&](const TCHAR* What) { return FString::Printf(TEXT("%s: %s"), *Name, What); };
+		const bool bWasDirty = Asset->GetPackage()->IsDirty(); Editors->OpenEditorForAsset(Asset); IAssetEditorInstance* Open = Editors->FindEditorForAsset(Asset, false); if (!TestNotNull(Is(TEXT("its editor opens")), Open)) continue;
+		// The material editor works on a copy of the material, so its graph is found by the window that shows it. (The default materials of the engine are not in the list: Unreal asks a question before it opens one.)
+		UEdGraph* Graph = nullptr; TSharedPtr<SGraphEditor> View; for (TObjectIterator<UEdGraph> It; It && !Graph; ++It) if (IsValid(*It) && !Seen.Contains(*It) && KindOf(*It) != EGraphKind::Blueprint && Supports(*It)) if ((View = SGraphEditor::FindGraphEditorForGraph(*It)).IsValid()) Graph = *It;
+		if (TestNotNull(Is(TEXT("its graph is open")), Graph))
+		{
+			Seen.Add(Graph); Kinds.Add(KindOf(Graph)); FSlateApplication::Get().Tick(); FSlateApplication::Get().SetKeyboardFocus(StaticCastSharedRef<SWidget>(View->GetGraphPanel()->AsShared())); TestTrue(Is(TEXT("the graph that was clicked last")), FLastGraph::Get().Find() == Graph);
+			const FUnspaghettiReport Now = Check(Graph); const FPlaces Was = PlacesOf(Graph); const TSharedRef<FUICommandList> Keys = static_cast<FAssetEditorToolkit*>(Open)->GetToolkitCommands();
+			TestTrue(Is(TEXT("Ctrl+Alt+T is known")), Keys->ProcessCommandBindings(EKeys::T, FModifierKeysState(false, false, true, false, true, false, false, false, false), false));
+			const FPlaces Tidy1 = PlacesOf(Graph); const FUnspaghettiReport Then = Check(Graph); AddInfo(FString::Printf(TEXT("%s: %d nodes, score %d -> %d, overlaps %d -> %d, hidden wires %d -> %d"), *Name, Now.Nodes, Now.ScoreBefore, Then.ScoreBefore, Now.OverlapsBefore, Then.OverlapsBefore, Now.HiddenWiresBefore, Then.HiddenWiresBefore));
+			TestEqual(Is(TEXT("nodes on top of each other")), Then.OverlapsBefore, 0); TestEqual(Is(TEXT("nodes")), Tidy1.Num(), Was.Num()); TestEqual(Is(TEXT("wires")), Then.Wires, Now.Wires); TestTrue(Is(TEXT("the score is hardly worse")), Then.ScoreBefore + 5 >= Now.ScoreBefore);
+			if (!Same(Was, Tidy1))
+			{
+				// A frame in between, as when somebody presses the keys: an undo builds the nodes on the screen anew, and a MetaSound can only be moved by them.
+				TestTrue(Is(TEXT("undo")), GEditor->UndoTransaction() && Same(PlacesOf(Graph), Was)); FSlateApplication::Get().Tick(); TestTrue(Is(TEXT("redo")), GEditor->RedoTransaction() && Same(PlacesOf(Graph), Tidy1)); FSlateApplication::Get().Tick();
+				TestTrue(Is(TEXT("the old layout can be put back")), RestoreLayout(Graph)); TestTrue(Is(TEXT("the old layout")), Same(PlacesOf(Graph), Was)); TestEqual(Is(TEXT("boxes after that")), BoxesIn(Graph), 0);
+			}
+		}
+		Asset->GetPackage()->SetDirtyFlag(bWasDirty); Open->CloseWindow(EAssetEditorCloseReason::AssetForceDeleted);
+	}
+	TestTrue(TEXT("materials were tidied"), Kinds.Contains(EGraphKind::Material)); TestTrue(TEXT("sounds were tidied"), Kinds.Contains(EGraphKind::Sound)); return true;
 }
 
 #endif
