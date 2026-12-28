@@ -6,3 +6,5 @@
 *.user
 .vs/
 .vscode/
+__pycache__/
+fake_project.json
