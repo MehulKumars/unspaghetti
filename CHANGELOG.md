@@ -14,6 +14,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 
 ### New since the first run
 
+- `-Report` names every Blueprint with its folder, because two can have the same name. Names of graphs are in quotes, because a function can have a comma in its name.
 - A check after a tidy shows the same score as the tidy. Before, it measured the graph without the lanes that are drawn in it.
 - Niagara scripts, Sound Cues and MetaSounds, whose wires Unreal draws: long wires are kept level and get more room, and of four layouts the one with the best score is taken. In the 955 graphs of the Niagara scripts of UE 5.9, 4,687 of 64,636 wires pass behind a node instead of 8,090 (8,611 before a tidy).
 - Tests inside the editor: shortcuts, toolbar and every command of the menu, and a tidy, undo, redo and the way back for real materials, sounds, Niagara modules and a MetaSound.
