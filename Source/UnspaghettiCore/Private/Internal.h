@@ -53,6 +53,8 @@ inline double gridUp(double v, int grid) { return grid > 1 ? std::ceil(v / grid)
 /** Longest line and number of lines of a comment text. Counts letters, not bytes. */
 struct TextSize { int longest = 0, lines = 1; };
 TextSize textSize(const std::string& s);
+/** Lines that the text takes in a box of this width, where long lines are broken. */
+int textLines(const std::string& s, double width, double font);
 /** Height of the title bar of a comment box. */
 inline double barHeight(double font, int lines = 1) { return font * 1.33 * lines + 14; }
 Rect titleBar(const Node& box);

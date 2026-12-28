@@ -11,12 +11,14 @@ TextSize textSize(const std::string& s)
 	return t;
 }
 
-Rect titleBar(const Node& box)
+int textLines(const std::string& s, double width, double font)
 {
-	const TextSize t = textSize(box.title); const double room = std::max(40.0, box.w - 20);
-	const int lines = std::max(t.lines, int(std::ceil(t.longest * box.font * .74 / room)));
-	return Rect{box.x, box.y, box.x + box.w, box.y + std::min(box.h, barHeight(box.font, std::max(1, lines)))};
+	const double room = std::max(40.0, width - 20); int lines = 0;
+	for (size_t a = 0; a <= s.size();) { const size_t e = std::min(s.find('\n', a), s.size()); lines += std::max(1, int(std::ceil(textSize(s.substr(a, e - a)).longest * font * .74 / room - .01))); a = e + 1; }
+	return lines;
 }
+
+Rect titleBar(const Node& box) { return Rect{box.x, box.y, box.x + box.w, box.y + std::min(box.h, barHeight(box.font, textLines(box.title, box.w, box.font)))}; }
 
 Point wireStart(const Graph& g, const Wire& w) { const Pin& p = g.pins[size_t(w.from)]; const Node& n = g.nodes[size_t(p.node)]; return Point{n.x + n.w, n.y + p.y}; }
 Point wireEnd(const Graph& g, const Wire& w) { const Pin& p = g.pins[size_t(w.to)]; const Node& n = g.nodes[size_t(p.node)]; return Point{n.x, n.y + p.y}; }

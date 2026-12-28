@@ -38,7 +38,7 @@ The graph is copied into plain data: nodes with their size, pins with their heig
 - Every event gets a box with a title in plain words. A custom event also says who calls it.
 - Large outputs of such a list get a smaller box inside, titled with the first few things they do.
 - The blocks are filled into columns, as many as give the best shape for a screen. The first event stays where it was, so your view does not jump.
-- **Your own comment boxes** are fitted round the same nodes again, smallest first, text unchanged. If no clean rectangle exists that holds all of them, the box takes as many neighbouring steps as it can. If there is no room at all, it moves to a row of notes above the graph.
+- **Your own comment boxes** are fitted round the same nodes again, smallest first, text unchanged. A text that is longer than its nodes are wide gets a wider box when there is room on the right, otherwise a higher one with more lines. If no clean rectangle exists that holds all of them, the box takes as many neighbouring steps as it can. If there is no room at all, it moves to a row of notes above the graph.
 - A box with `[Lock]` in its text moves as one piece with everything inside.
 
 ## 5. Lead wires

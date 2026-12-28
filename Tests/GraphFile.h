@@ -5,6 +5,8 @@
 //   wire from to
 #pragma once
 #include "Unspaghetti/Core.h"
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 
@@ -44,4 +46,19 @@ inline void writeGraph(std::ostream& out, const unspaghetti::Graph& g)
 	for (const unspaghetti::Pin& p : g.pins) out << "pin " << p.node << " " << (p.out || p.exec || p.hidden ? std::string(p.out ? "o" : "") + (p.exec ? "x" : "") + (p.hidden ? "h" : "") : "-") << " " << p.y << "\t" << p.label << "\n";
 	for (const unspaghetti::Wire& w : g.wires) out << "wire " << w.from << " " << w.to << "\n";
 	out << "end\n";
+}
+
+/** Comments of which a node hides a part of the text. */
+inline int coveredTexts(const unspaghetti::Graph& g)
+{
+	int covered = 0;
+	for (const unspaghetti::Node& c : g.nodes) if (c.comment && !c.title.empty() && c.w > 0)
+	{
+		int longest = 0, letters = 0, lines = 0; const double room = std::max(40.0, c.w - 20), wide = c.font * .74; auto close = [&] { lines += std::max(1, int(std::ceil(letters * wide / room))); longest = std::max(longest, letters); letters = 0; };
+		for (unsigned char l : c.title) { if (l == '\n') close(); else if (l != '\r' && (l & 0xC0) != 0x80) ++letters; } close();
+		const double right = c.x + 10 + std::min(room, longest * wide), bottom = c.y + 7 + lines * c.font * 1.33; bool hit = false;
+		for (const unspaghetti::Node& k : g.nodes) hit = hit || (!k.comment && k.x < right && c.x + 10 < k.x + k.w && k.y < bottom && c.y + 7 < k.y + k.h);
+		covered += hit;
+	}
+	return covered;
 }
