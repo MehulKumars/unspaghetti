@@ -14,6 +14,7 @@
 #include "Misc/EngineVersionComparison.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/SecureHash.h"
 #include "Picture.h"
 #include "ReroutePoints.h"
 #include "ScopedTransaction.h"
@@ -29,11 +30,18 @@ namespace
 {
 FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
+/** Windows stops at 260 characters for a whole path, and the names of collapsed graphs get long. So a long name is cut and gets a checksum. */
 FString LayoutFolder(const UEdGraph* Graph)
 {
 	FString Path = StableName(Graph); for (TCHAR& C : Path) if (!FChar::IsAlnum(C) && C != TEXT('_')) C = TEXT('.');
 	Path += TEXT('_');      // Windows drops a dot at the end of a folder name, and graph names may end with a space
-	return FPaths::ProjectSavedDir() / TEXT("Unspaghetti") / Path;
+	const FString All = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Unspaghetti"));
+	if (Path.Len() > 72 && !IFileManager::Get().DirectoryExists(*(All / Path)))      // folders from before names were cut stay in use
+	{
+		const FTCHARToUTF8 Name(*StableName(Graph)); uint8 Sum[16]; FMD5 Hash; Hash.Update(reinterpret_cast<const uint8*>(Name.Get()), Name.Length()); Hash.Final(Sum);
+		Path = BytesToHex(Sum, 8) + TEXT(".") + Path.Right(48);
+	}
+	return All / Path;
 }
 TArray<FString> OldLayouts(const UEdGraph* Graph) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(LayoutFolder(Graph) / TEXT("*.json")), true, false); Files.Sort(); return Files; }
 
@@ -264,6 +272,8 @@ static FString Scores(const FUnspaghettiReport& R)
 	return FString::Printf(TEXT("Score %d -> %d. Overlaps %d -> %d, hidden wires %d -> %d.%s"), R.ScoreBefore, R.ScoreAfter, R.OverlapsBefore, R.OverlapsAfter, R.HiddenWiresBefore, R.HiddenWiresAfter, GetDefault<UUnspaghettiSettings>()->bCheckLogic ? TEXT(" Logic unchanged.") : TEXT(""));
 }
 
+static const TCHAR* const NotKept = TEXT(" The old layout could not be saved in Saved/Unspaghetti, so only undo brings it back.");
+
 static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Selected, bool bInAll)
 {
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
@@ -275,10 +285,10 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Se
 	{
 		Report.bLeftAlone = true; Report.Seconds = float(FPlatformTime::Seconds() - Start); Report.Message = FString::Printf(TEXT("%s: left as it is. A tidy would change its score from %d to %d, and the options ask for %d points more."), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, S.SmallestGain); return Report;
 	}
-	if (S.bKeepOldLayouts) SaveLayout(Graph);
+	const bool bKept = !S.bKeepOldLayouts || SaveLayout(Graph);
 	if (!PutIn(Graph, C, R, O, Selected ? EPart::Selection : EPart::Whole, bInAll, Before, Report)) return Report;
 	Report.bTidied = true; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints); Report.Message += NoBoxes;
+	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints); Report.Message += NoBoxes; if (!bKept) Report.Message += NotKept;
 	return Report;
 }
 
@@ -291,10 +301,10 @@ FUnspaghettiReport TidyEvents(UEdGraph* Graph, const TSet<UEdGraphNode*>& Nodes,
 	unspaghetti::Result R; const TCHAR* const NoBoxes = Solve(Graph, C, S, O, R, [&C, &From](const unspaghetti::Options& Now) { return unspaghetti::tidyEvents(C.Core, From, Now); }); if (bPoints) OnlyPossible(C, R.routes);
 	if (!R.again) { Report.Message = TEXT("Nothing to tidy: no event leads to these nodes, or a locked box holds them."); return Report; }
 	if (Working && R.again > Working->Largest) { Report.Message = FString::Printf(TEXT("%s: %d nodes are more than the options allow while you work."), *Report.Graph, R.again); return Report; }
-	if (!Working) Compare(Report, C, R, O); if (S.bKeepOldLayouts && (!Working || Working->bSave)) SaveLayout(Graph);
+	if (!Working) Compare(Report, C, R, O); const bool bKept = !S.bKeepOldLayouts || (Working && !Working->bSave) || SaveLayout(Graph);
 	if (!PutIn(Graph, C, R, O, EPart::Events, false, Before, Report)) return Report;
 	Report.bTidied = true; Report.Nodes = R.again; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes tidied in %.2f s, the others only made room."), *Report.Graph, R.again, Report.Seconds); if (!Working) Report.Message += TEXT(" Whole graph: ") + Scores(Report) + NoBoxes;
+	Report.Message = FString::Printf(TEXT("%s: %d nodes tidied in %.2f s, the others only made room."), *Report.Graph, R.again, Report.Seconds); if (!Working) Report.Message += TEXT(" Whole graph: ") + Scores(Report) + NoBoxes; if (!bKept) Report.Message += NotKept;
 	return Report;
 }
 

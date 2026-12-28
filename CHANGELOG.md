@@ -10,7 +10,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 - **A key without a value lost its step.** Measuring a node wrote the text "None" into empty key pins, and the compiler then left out the step that sets the key. The logic check did not see it, because its first fingerprint was taken after measuring. Now measuring puts everything back, the fingerprint is taken first, and it knows the values that Unreal fills in by itself.
 - Undo left nodes behind that a script or an AI tool had made. They were not marked for undo.
 - Pictures were empty, and pictures of very big graphs left out nodes.
-- Old layouts were not kept for graphs whose name ends with a space.
+- Old layouts were not kept for graphs whose name ends with a space, and for graphs deep inside others when the whole path got longer than Windows allows. Now long names are cut, and the message says so when an old layout cannot be saved.
 
 ### New since the first run
 
