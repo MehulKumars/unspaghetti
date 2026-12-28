@@ -7,17 +7,17 @@
 <img src="https://img.shields.io/badge/state-beta-e0a030" alt="State: beta">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3c8c5a" alt="MIT license"></a>
 </p>
-<p align="center"><a href="#install">Install</a> · <a href="#use">Use</a> · <a href="docs/HOW_IT_WORKS.md">How it works</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/OPTIONS.md">Options</a> · <a href="docs/LIMITS.md">Where it falls short</a></p>
+<p align="center"><a href="#install">Install</a> · <a href="#use">Use</a> · <a href="docs/EXAMPLES.md">Examples</a> · <a href="docs/HOW_IT_WORKS.md">How it works</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/OPTIONS.md">Options</a> · <a href="docs/LIMITS.md">Where it falls short</a></p>
 
-**Before:** 24 nodes placed in a grid, the way scripts and AI tools do it. 22 wires run behind nodes.
+**Before:** 25 nodes placed in a grid, the way scripts and AI tools do it. 26 of 28 wires run behind nodes.
 
-![A door Blueprint, nodes in a grid, wires everywhere](docs/steps/0-before.svg)
+![A door Blueprint, nodes in a grid, wires everywhere](docs/images/door-before.png)
 
 **After:** one box per event, straight rows, no wire behind a node. Same nodes, same connections.
 
-![The same door Blueprint, tidy](docs/steps/3-lanes.svg)
+![The same door Blueprint, tidy](docs/images/door-after.png)
 
-<sub>Drawn by the test tool in this repository from an <a href="Tests/Examples/make_example.py">invented example</a>. These are not screenshots of the editor.</sub>
+<sub>Pictures from UE 5.9, made with the plugin's own "Save a picture". The door is invented, and you can <a href="docs/EXAMPLES.md#a-door">paste it into your own project</a>. More: <a href="docs/EXAMPLES.md">a player character with 90 nodes, a material, nodes added later</a>.</sub>
 
 > [!WARNING]
 > **Beta.** It has tidied one real project in UE 5.5.4 (76 Blueprints, 14,804 nodes) and 518 Blueprints that ship with UE 5.9. All were checked for the same logic afterwards. Nobody but its makers has used it yet, so keep your project under version control. [Exact state](docs/LIMITS.md)
@@ -58,6 +58,8 @@ flowchart LR
 2. Unpack it into the `Plugins` folder of your project (make one if there is none), so that you get `YourProject/Plugins/Unspaghetti/Unspaghetti.uplugin`.
 3. Start Unreal. It works in Blueprint-only and in C++ projects.
 
+Beta 1 and 2 close the editor at every start. Please use beta 3 or later. Until it is on the page, build it yourself:
+
 **Any other version, or your own build**
 
 Copy this repository to `YourProject/Plugins/Unspaghetti`. A C++ project builds it when you open it. For a Blueprint-only project build it once, with Visual Studio and its C++ workload installed:
@@ -71,6 +73,8 @@ It is an editor plugin. Nothing of it ends up in your packaged game.
 ## Use
 
 Open a Blueprint, a material, a Niagara script, a Sound Cue or a MetaSound and press **Unspaghetti** in the toolbar. The arrow beside it opens the menu.
+
+![The Blueprint editor with the menu of the plugin open](docs/images/editor.png)
 
 | Action | Where |
 |---|---|
@@ -126,7 +130,7 @@ About 2 seconds for all of them, 0.4 seconds for the largest (1,322 nodes). Layi
 
 ## Where it falls short
 
-Not tried in a running editor yet, no PCG or Control Rig, and some wires stay hidden in very dense graphs. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
+Only UE 5.5 and 5.9 on Windows are tested, there is no PCG or Control Rig, and some wires stay hidden in very dense graphs. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
 
 ## Help
 

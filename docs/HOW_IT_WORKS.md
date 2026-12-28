@@ -1,6 +1,6 @@
 # How it works
 
-The whole way from a tangle to a readable graph, on a small invented door Blueprint with 24 nodes. All pictures are drawn by `unspaghetti_tool` in this repository.
+The whole way from a tangle to a readable graph, on a small invented door Blueprint with 24 nodes. All pictures on this page are drawn by `unspaghetti_tool` in this repository, because it can stop after every step. What it looks like in Unreal: [EXAMPLES.md](EXAMPLES.md).
 
 ```mermaid
 flowchart LR

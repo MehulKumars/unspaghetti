@@ -16,7 +16,7 @@ Last updated 28 December 2026, version 0.1.0.
 | Mac and Linux editors | not built; the engine alone is tested on Linux |
 | Real node sizes | used in the editor; the command line and the numbers of the 759 graphs below use estimated sizes |
 | Materials, Niagara, Sound Cues, MetaSounds | tidied in their own editors by an automatic test: 6 materials, 2 Niagara modules, 2 Sound Cues, 1 MetaSound (only in 5.9). The 955 graphs of the Niagara scripts of UE 5.9 are measured in the layout engine |
-| Animation Blueprints | tidied on the command line in UE 5.9, together with the others |
+| Animation Blueprints | tidied on the command line in UE 5.9, together with the others. That their wires are drawn on lanes is checked in the editor of 5.5.4 and 5.9, on one small graph |
 | Tidying while you work | an automatic test in the editor adds a step, waits and undoes; whether it is pleasant over a whole working day is **not known** |
 
 Use it on a project under version control.
@@ -102,6 +102,5 @@ If you need PCG, or want to build nodes by keyboard, one of the others is the be
 
 ## What comes next
 
-1. Real screenshots.
-2. UE 5.6, 5.7 and 5.8, then the older versions.
-3. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.
+1. UE 5.6, 5.7 and 5.8, then the older versions.
+2. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.
