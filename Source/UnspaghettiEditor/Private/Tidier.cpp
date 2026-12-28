@@ -9,6 +9,7 @@
 #include "GraphKinds.h"
 #include "GraphReader.h"
 #include "HAL/FileManager.h"
+#include "K2Node_MathExpression.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "LogicCheck.h"
 #include "Misc/EngineVersionComparison.h"
@@ -56,10 +57,14 @@ void Fill(FUnspaghettiReport& R, const unspaghetti::Metrics& A, const unspaghett
 }
 
 /** Why a graph cannot be tidied right now, or nothing. */
+/** The inside of a Math Expression node. Unreal builds it from the formula, with new nodes every time. */
+bool IsFormula(const UEdGraph* Graph) { return Graph && Graph->GetTypedOuter<UK2Node_MathExpression>() != nullptr; }
+
 FString Obstacle(const UEdGraph* Graph)
 {
 	if (!Graph) return TEXT("There is no graph.");
 	if (!Supports(Graph)) return TEXT("This kind of graph cannot be tidied. Blueprints, animation graphs, materials, Niagara scripts, Sound Cues and MetaSounds can.");
+	if (IsFormula(Graph)) return TEXT("Unreal builds this graph from the formula of its Math Expression node and builds it anew by itself, so a layout would not last.");
 	if (GEditor && GEditor->PlayWorld) return TEXT("Stop Play first.");
 	if (!Graph->bEditable) return TEXT("This graph is read-only.");
 	return CannotStore(Graph);
@@ -246,7 +251,7 @@ FString IdleText(const FGraphCopy& C, int32 Count) { return !Count ? FString() :
 TArray<UEdGraph*> GraphsOf(UBlueprint* Blueprint)
 {
 	TArray<UEdGraph*> All, Good; if (!Blueprint) return Good;
-	Blueprint->GetAllGraphs(All); for (UEdGraph* G : All) if (Supports(G) && G->bEditable) Good.Add(G);
+	Blueprint->GetAllGraphs(All); for (UEdGraph* G : All) if (Supports(G) && G->bEditable && !IsFormula(G)) Good.Add(G);
 	return Good;
 }
 

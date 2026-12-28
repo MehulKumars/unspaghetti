@@ -71,6 +71,7 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 - **`-Deep` is a check of its own, not part of every tidy,** because compiling a big Blueprint takes seconds.
 - **It does not make a graph smaller.** Nothing is moved into functions, no node is copied or removed. A graph that does too much still does too much.
 - **Titles are simple.** They name the event and the first few steps. They do not explain intent.
+- **The inside of a Math Expression node is left alone.** Unreal builds it from the formula and builds it anew by itself.
 - **Some graphs are refused.** Behavior Trees and state machines, because position or arrangement means something there. PCG and Control Rig, because they store positions in a way of their own.
 - **Niagara, Sound Cues and MetaSounds get no lanes.** Their editors draw their own wires, so a long wire can still pass behind a node: 7 of 100 wires in the Niagara scripts of UE 5.9, 13 of 100 before a tidy. In 51 of these 955 graphs the score is lower after a tidy than before, by 20 points at most. Undo or **Put the old layout back** returns to the old one, and the option **Smallest Gain** leaves such graphs alone.
 - **The command line only handles Blueprints.** A material or a MetaSound has to be open in its editor.
