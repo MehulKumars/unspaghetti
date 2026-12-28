@@ -9,7 +9,6 @@
 #include "GraphEditorSettings.h"
 #include "GraphKinds.h"
 #include "GraphReader.h"
-#include "Kismet2/BlueprintEditorUtils.h"
 #include "Misc/App.h"
 #include "NodeFactory.h"
 #include "Rendering/DrawElements.h"
@@ -63,10 +62,23 @@ public:
 
 	virtual void Draw(TMap<TSharedRef<SWidget>, FArrangedWidget>& Pins, FArrangedChildren& Nodes) override
 	{
+		// Once with nothing to draw: that is where an animation graph works out the weight of every pose, which it shows as the thickness of the wire.
+		if (Own.IsValid()) { TMap<TSharedRef<SWidget>, FArrangedWidget> NoPins; FArrangedChildren NoNodes(EVisibility::Visible); Own->Draw(NoPins, NoNodes); }
 		if (Own.IsValid()) { Of(&FBorrowedPolicy::HoveredPins) = HoveredPins; Of(&FBorrowedPolicy::LastHoverTimeEvent) = LastHoverTimeEvent; Of(&FBorrowedPolicy::PinGeometries) = &Pins; (Own.Get()->*&FBorrowedPolicy::BuildPinToPinWidgetMap)(Pins); }
 		FConnectionDrawingPolicy::Draw(Pins, Nodes);
 	}
 	virtual void DetermineWiringStyle(UEdGraphPin* Out, UEdGraphPin* In, FConnectionParams& Params) override { if (Own.IsValid()) Own->DetermineWiringStyle(Out, In, Params); else FConnectionDrawingPolicy::DetermineWiringStyle(Out, In, Params); }
+	/** A wire without a lane. The editor may draw more than the line itself, such as the attributes of a pose beside it. */
+	virtual void DrawConnection(int32 Layer, const FWirePoint& Start, const FWirePoint& End, const FConnectionParams& Params) override
+	{
+		if (!Own.IsValid()) { FConnectionDrawingPolicy::DrawConnection(Layer, Start, End, Params); return; }
+#if UE_VERSION_OLDER_THAN(5, 8, 0)
+		Of(&FBorrowedPolicy::LocalMousePosition) = LocalMousePosition;
+#else
+		Of(&FBorrowedPolicy::AbsoluteMousePosition) = AbsoluteMousePosition;
+#endif
+		Of(&FBorrowedPolicy::SplineOverlapResult) = SplineOverlapResult; Own->DrawConnection(Layer, Start, End, Params); SplineOverlapResult = Of(&FBorrowedPolicy::SplineOverlapResult);
+	}
 	virtual TSharedPtr<IToolTip> GetConnectionToolTip(const SGraphPanel& Panel, const FGraphSplineOverlapResult& Overlap) const override { return Own.IsValid() ? Own->GetConnectionToolTip(Panel, Overlap) : FConnectionDrawingPolicy::GetConnectionToolTip(Panel, Overlap); }
 
 protected:
@@ -181,8 +193,6 @@ FConnectionDrawingPolicy* FWireFactory::CreateConnectionPolicy(const UEdGraphSch
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); if (bAskingEngine || (!S.AreLanesDrawn() && !S.bFollowSelection) || !DrawsLanes(Graph) || Graph->GetSchema() != Schema) return nullptr;
 	const EGraphKind Kind = KindOf(Graph); if (Kind == EGraphKind::Blueprint) { LastDrawn = Graph; return new TWires<FKismetConnectionDrawingPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph); }
 	if (!S.bLanesInOtherGraphs) return nullptr;
-	// While an animation runs, its own editor shows the weight of every pose on the wires. That is worth more than a lane.
-	if (Kind == EGraphKind::Animation) if (const UBlueprint* Blueprint = FBlueprintEditorUtils::FindBlueprintForGraph(Graph)) if (Blueprint->GetObjectBeingDebugged()) return nullptr;
 	LastDrawn = Graph; return new TWires<FBorrowedPolicy>(BackLayer, FrontLayer, Zoom, Clip, Elements, Graph);
 }
 

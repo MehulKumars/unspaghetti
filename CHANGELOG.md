@@ -17,6 +17,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 - Tested in UE 5.9 on 518 Blueprints that ship with it, one part of them saved and loaded again. See [where it falls short](docs/LIMITS.md).
 - A wire that has a large event in its way finds the way round the outside, and a lane that a box title blocks no longer takes the place of one that can be used. In 759 real graphs 297 instead of 379 wires stay hidden, with 10% fewer crossings.
 - **Wires on lanes in the materials of UE 5.9.** They were drawn as normal curves behind the nodes, although the message said that none is hidden: the material editor of 5.9 starts before ordinary plugins, and Unreal takes the first one that offers to draw wires. In UE 5.5 it worked.
+- **Wires on lanes in animation graphs.** They had been left out while an animation is being watched, and Unreal watches the preview from the moment the editor opens. Now they are drawn, and still show the weight of every pose by their thickness and the dots that run along them.
 - The toolbar button no longer shows a neat graph that keeps its layout as a failure.
 - `-Report` names every Blueprint with its folder, because two can have the same name. Names of graphs are in quotes, because a function can have a comma in its name.
 - A check after a tidy shows the same score as the tidy. Before, it measured the graph without the lanes that are drawn in it.

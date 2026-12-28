@@ -178,6 +178,22 @@ bool FUnspaghettiOtherGraphsTest::RunTest(const FString&)
 	TestTrue(TEXT("materials were tidied"), Kinds.Contains(EGraphKind::Material)); TestTrue(TEXT("sounds were tidied"), Kinds.Contains(EGraphKind::Sound)); return true;
 }
 
+/** The lanes of an animation graph. Unreal watches the preview in it from the start, and shows the weight of every pose on the wires. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnspaghettiAnimationTest, "Unspaghetti.Editor.Animation", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FUnspaghettiAnimationTest::RunTest(const FString&)
+{
+	using namespace UnspaghettiEd;
+	UBlueprint* Blueprint = LoadObject<UBlueprint>(nullptr, TEXT("/Engine/Tutorial/SubEditors/TutorialAssets/Character/TutorialTPP_AnimBlueprint.TutorialTPP_AnimBlueprint")); if (!Blueprint) { AddInfo(TEXT("this engine has no animation Blueprint of its own")); return true; }
+	UAssetEditorSubsystem* Editors = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>(); const bool bWasDirty = Blueprint->GetPackage()->IsDirty(); Editors->OpenEditorForAsset(Blueprint);
+	TArray<UEdGraph*> Graphs; Blueprint->GetAllGraphs(Graphs); UEdGraph** Graph = Graphs.FindByPredicate([](const UEdGraph* G) { return KindOf(G) == EGraphKind::Animation && Supports(G); });
+	if (const TSharedPtr<IBlueprintEditor> Editor = FKismetEditorUtilities::GetIBlueprintEditorForObject(Blueprint, false); TestTrue(TEXT("its editor opens"), Editor.IsValid()) && TestNotNull(TEXT("an animation graph"), Graph))
+	{
+		StaticCastSharedPtr<FBlueprintEditor>(Editor)->OpenGraphAndBringToFront(*Graph, true); FWireFactory::LastDrawn = nullptr; FSlateApplication::Get().Tick();
+		AddInfo(FString::Printf(TEXT("%s: %d nodes, being watched: %s"), *(*Graph)->GetName(), (*Graph)->Nodes.Num(), *GetNameSafe(Blueprint->GetObjectBeingDebugged()))); TestTrue(TEXT("wires on lanes"), FWireFactory::LastDrawn.Get() == *Graph);
+	}
+	Blueprint->GetPackage()->SetDirtyFlag(bWasDirty); Editors->CloseAllEditorsForAsset(Blueprint); return true;
+}
+
 /** Tidy while I work, with real time passing: a wire sets it off after a moment of rest, a node without a wire and an undo do not. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnspaghettiWhileYouWorkTest, "Unspaghetti.Editor.WhileYouWork", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FUnspaghettiWhileYouWorkTest::RunTest(const FString&)

@@ -139,7 +139,7 @@ Where the editor draws the wires itself, a wire does not follow its free strip. 
 | | Positions | Wires on lanes | New boxes |
 |---|---|---|---|
 | Blueprint | yes | yes | yes |
-| Animation graph | yes | yes, except while an animation is being watched | only for unused nodes |
+| Animation graph | yes | yes, and they still show the weight of every pose | only for unused nodes |
 | Material, material function | yes | yes | no |
 | Niagara script | yes | no, its editor draws its own wires | no |
 | Sound Cue | yes | no, the same | no |
