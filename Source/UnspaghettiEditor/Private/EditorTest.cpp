@@ -32,6 +32,7 @@
 #include "Picture.h"
 #include "ReroutePoints.h"
 #include "SGraphPanel.h"
+#include "ScopedTransaction.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "Tidier.h"
 #include "ToolMenus.h"
@@ -171,6 +172,37 @@ bool FUnspaghettiOtherGraphsTest::RunTest(const FString&)
 		Asset->GetPackage()->SetDirtyFlag(bWasDirty); Open->CloseWindow(EAssetEditorCloseReason::AssetForceDeleted);
 	}
 	TestTrue(TEXT("materials were tidied"), Kinds.Contains(EGraphKind::Material)); TestTrue(TEXT("sounds were tidied"), Kinds.Contains(EGraphKind::Sound)); return true;
+}
+
+/** Tidy while I work, with real time passing: a wire sets it off after a moment of rest, a node without a wire and an undo do not. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnspaghettiWhileYouWorkTest, "Unspaghetti.Editor.WhileYouWork", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FUnspaghettiWhileYouWorkTest::RunTest(const FString&)
+{
+	using namespace UnspaghettiEd;
+	struct FState { FTestBlueprint Test{4}; bool bWas = GetDefault<UUnspaghettiSettings>()->bTidyWhileIWork; FPlaces Tidy, Added, Again; FString Program; ~FState() { GetMutableDefault<UUnspaghettiSettings>()->bTidyWhileIWork = bWas; } };
+	const TSharedRef<FState> State = MakeShared<FState>(); UEdGraph* Graph = State->Test.Graph; if (!TestNotNull(TEXT("event graph"), Graph) || !TestTrue(TEXT("the Blueprint editor opens"), State->Test.Open().IsValid())) return false;
+	const TSharedPtr<SGraphEditor> View = SGraphEditor::FindGraphEditorForGraph(Graph); if (!TestTrue(TEXT("a view of the graph"), View.IsValid())) return false;
+	TestTrue(TEXT("the graph is tidy at the start"), UnspaghettiEd::Tidy(Graph).bTidied); State->Tidy = PlacesOf(Graph); FSlateApplication::Get().Tick(); FSlateApplication::Get().SetKeyboardFocus(StaticCastSharedRef<SWidget>(View->GetGraphPanel()->AsShared()));
+	TestTrue(TEXT("the graph that was clicked last"), FLastGraph::Get().Find() == Graph); GetMutableDefault<UUnspaghettiSettings>()->bTidyWhileIWork = true; const float Rest = GetDefault<UUnspaghettiSettings>()->RestBeforeTidy + 1.5f;
+	auto Then = [this](float Seconds, TFunction<void()> Do) { AddCommand(new FDelayedFunctionLatentCommand(MoveTemp(Do), Seconds)); };
+
+	// A node without a wire says nothing about where it belongs.
+	Then(1, [this, State, Graph] { const FScopedTransaction Transaction(INVTEXT("a new node")); Graph->Modify(); State->Test.Call(UKismetSystemLibrary::StaticClass(), TEXT("GetGameName")); State->Added = PlacesOf(Graph); });
+	Then(Rest, [this, State, Graph]
+	{
+		TestTrue(TEXT("a node without a wire sets nothing off"), Same(PlacesOf(Graph), State->Added));
+		// One more step at the end of the event: three nodes that all start at 0, 0.
+		{ const FScopedTransaction Transaction(INVTEXT("a new step")); Graph->Modify(); State->Test.Last->Modify(); State->Test.AddStep(State->Test.Last->GetThenPin()); } State->Added = PlacesOf(Graph); State->Program = Disassemble(State->Test.Blueprint);
+	});
+	Then(Rest, [this, State, Graph]
+	{
+		State->Again = PlacesOf(Graph); TestFalse(TEXT("the new step is tidied by itself"), Same(State->Again, State->Added)); TestTrue(TEXT("the first node of the event stays"), State->Again.FindRef(State->Test.Event) == State->Tidy.FindRef(State->Test.Event));
+		TestTrue(TEXT("the new step has left its first place"), State->Again.FindRef(State->Test.Last) != State->Added.FindRef(State->Test.Last)); TestTrue(TEXT("it stands right of the event"), State->Again.FindRef(State->Test.Last).X > State->Again.FindRef(State->Test.Event).X);
+		const FProgramCheck R = ComparePrograms(State->Test.Blueprint, State->Program, Disassemble(State->Test.Blueprint)); TestTrue(FString::Printf(TEXT("the program: %s"), *R.Text), R.bSame);
+		TestTrue(TEXT("undo"), GEditor->UndoTransaction()); TestTrue(TEXT("one undo takes the tidy back"), Same(PlacesOf(Graph), State->Added));
+	});
+	Then(Rest, [this, State, Graph] { TestTrue(TEXT("and it does not come back by itself"), Same(PlacesOf(Graph), State->Added)); GetMutableDefault<UUnspaghettiSettings>()->bTidyWhileIWork = State->bWas; State->Test.Close(); });
+	return true;
 }
 
 #endif
