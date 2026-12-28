@@ -53,6 +53,7 @@ It waits as long as a mouse button is down, a menu is open or you are typing in 
 
 | Option | Default | What it does |
 |---|---|---|
+| Smallest Gain | 0 | a whole graph keeps its layout when a tidy would raise its score by fewer points than this, unless nodes lie on top of each other; 0 = always tidy. 3 is a good value for a whole project |
 | Check Logic | on | compare before and after, undo if anything differs |
 | Keep Old Layouts | on | keep the layout from before every tidy in `Saved/Unspaghetti` |
 | Old Layouts Per Graph | 20 | the oldest ones are removed |
@@ -67,9 +68,10 @@ It waits as long as a mouse button is down, a menu is open or you are typing in 
 | `-Assets=/Game/A,/Game/B` | only these |
 | `-List=C:/names.txt` | only those in the file, one per line |
 | `-Apply` | tidy in memory; without it nothing is changed |
+| `-Gain=3` | the option Smallest Gain for this run: neat graphs stay as they are, and a Blueprint without a tidied graph is not saved |
 | `-Deep` | with `-Apply`: compile before and after and compare the bytecode as text. Best with the box options off, because [new boxes alone can change the text](LIMITS.md#by-design) |
 | `-Save` | with `-Apply`: save the Blueprints that passed |
-| `-Report=C:/out.csv` | one line per graph: size, score, overlaps, hidden wires, logic |
+| `-Report=C:/out.csv` | one line per graph: size, score, overlaps, hidden wires, logic, and what was done |
 
 The exit code is 1 when a check failed.
 

@@ -12,6 +12,10 @@ Beta 1 and 2 have all of these. Please do not use them.
 - Pictures were empty, and pictures of very big graphs left out nodes.
 - Old layouts were not kept for graphs whose name ends with a space.
 
+### New since the first run
+
+- An option and `-Gain=` on the command line: a graph that is neat already keeps its layout.
+
 ### What it can do
 
 - Layout engine: rows, value nodes, titled boxes, columns, lanes for wires, score.

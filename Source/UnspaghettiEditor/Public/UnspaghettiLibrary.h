@@ -19,6 +19,8 @@ struct FUnspaghettiReport
 
 	/** The graph was changed and the logic check passed. False for a check without changes, and when a tidy was taken back. */
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") bool bTidied = false;
+	/** The graph is neat enough already and keeps its layout, see the option Smallest Gain. */
+	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") bool bLeftAlone = false;
 	/** Nodes, pins, values and connections are the same as before. */
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") bool bLogicSame = true;
 	UPROPERTY(BlueprintReadOnly, Category = "Unspaghetti") FString Graph;

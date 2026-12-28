@@ -161,4 +161,6 @@ Metrics measure(const Graph& g, const std::vector<Route>& routes, Wires style)
 	m.score = m.nodes ? int(std::floor(100 - bad + .5)) : 100;
 	return m;
 }
+
+bool worthIt(const Metrics& before, const Metrics& after, int gain) { return gain <= 0 || (after.hidden <= before.hidden && (after.overlaps < before.overlaps || after.score - before.score >= gain)); }
 }

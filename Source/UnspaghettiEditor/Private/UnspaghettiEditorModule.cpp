@@ -94,14 +94,14 @@ void Bind(const TSharedRef<FUICommandList>& List, UBlueprint* Of)
 {
 	const TWeakObjectPtr<UBlueprint> Blueprint(Of); const bool bOther = !Of;
 	const FUnspaghettiCommands& C = FUnspaghettiCommands::Get(); auto Graph = [Blueprint, bOther]() -> UEdGraph* { return bOther ? FLastGraph::Get().Find() : FocusedGraphOf(Blueprint.Get()); }; auto Ready = [Graph] { return Supports(Graph()); };
-	List->MapAction(C.TidyGraph, FExecuteAction::CreateLambda([Graph] { const FUnspaghettiReport R = Tidy(Graph()); Say(R.Message, R.bTidied); }), FCanExecuteAction::CreateLambda(Ready));
+	List->MapAction(C.TidyGraph, FExecuteAction::CreateLambda([Graph] { const FUnspaghettiReport R = Tidy(Graph()); Say(R.Message, R.bTidied || R.bLeftAlone); }), FCanExecuteAction::CreateLambda(Ready));
 	List->MapAction(C.TidySelection, FExecuteAction::CreateLambda([Graph] { TidySome(Graph(), false); }), FCanExecuteAction::CreateLambda(Ready));
 	List->MapAction(C.TidyEvent, FExecuteAction::CreateLambda([Graph] { TidySome(Graph(), true); }), FCanExecuteAction::CreateLambda(Ready));
 	if (!bOther) List->MapAction(C.TidyBlueprint, FExecuteAction::CreateLambda([Blueprint]
 	{
-		int32 Done = 0, Nodes = 0, Before = 0, After = 0; float Seconds = 0; FString Trouble; const TArray<FUnspaghettiReport> All = TidyAll(Blueprint.Get());
-		for (const FUnspaghettiReport& R : All) { if (!R.bTidied) { Trouble += TEXT("\n") + R.Message; continue; } ++Done; Nodes += R.Nodes; Before += R.HiddenWiresBefore; After += R.HiddenWiresAfter; Seconds += R.Seconds; }
-		Say(FString::Printf(TEXT("%d of %d graphs tidied, %d nodes in %.1f s. Hidden wires %d -> %d.%s"), Done, All.Num(), Nodes, Seconds, Before, After, *Trouble), Trouble.IsEmpty(), 10);
+		int32 Done = 0, Neat = 0, Nodes = 0, Before = 0, After = 0; float Seconds = 0; FString Trouble; const TArray<FUnspaghettiReport> All = TidyAll(Blueprint.Get());
+		for (const FUnspaghettiReport& R : All) { if (R.bLeftAlone) { ++Neat; continue; } if (!R.bTidied) { Trouble += TEXT("\n") + R.Message; continue; } ++Done; Nodes += R.Nodes; Before += R.HiddenWiresBefore; After += R.HiddenWiresAfter; Seconds += R.Seconds; }
+		Say(FString::Printf(TEXT("%d of %d graphs tidied, %d nodes in %.1f s. Hidden wires %d -> %d.%s%s"), Done, All.Num(), Nodes, Seconds, Before, After, Neat ? *FString::Printf(TEXT(" %d were neat already."), Neat) : TEXT(""), *Trouble), Trouble.IsEmpty(), 10);
 	}));
 	if (!bOther) List->MapAction(C.ToggleKeep, FExecuteAction::CreateLambda([] { UUnspaghettiSettings* S = GetMutableDefault<UUnspaghettiSettings>(); S->bTidyWhileIWork = !S->bTidyWhileIWork; S->SaveConfig(); }), FCanExecuteAction(), FIsActionChecked::CreateLambda([] { return GetDefault<UUnspaghettiSettings>()->bTidyWhileIWork; }));
 	List->MapAction(C.CheckGraph, FExecuteAction::CreateLambda([Graph] { Say(Check(Graph()).Message, true, 12); }), FCanExecuteAction::CreateLambda(Ready));

@@ -158,6 +158,9 @@ UNSPAGHETTICORE_API Knots knots(const Graph& g, const std::vector<Route>& routes
 /** What a person would trip over, for the positions the graph has now. */
 UNSPAGHETTICORE_API Metrics measure(const Graph& g, const std::vector<Route>& routes = std::vector<Route>(), Wires style = Wires::Leave);
 
+/** Whether a new layout is worth moving everything: overlaps are gone or the score is at least gain points higher, and no more wires are hidden. A gain of 0 always is. */
+UNSPAGHETTICORE_API bool worthIt(const Metrics& before, const Metrics& after, int gain);
+
 /** Copy of the graph with the result applied (positions and boxes), so that it can be measured or tidied again. */
 UNSPAGHETTICORE_API Graph applied(const Graph& g, const Result& r);
 
