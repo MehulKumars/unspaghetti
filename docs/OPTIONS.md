@@ -61,7 +61,9 @@ It waits as long as a mouse button is down, a menu is open or you are typing in 
 
 ## Command line
 
-`UnrealEditor-Cmd Project.uproject -run=Unspaghetti` and:
+`UnrealEditor-Cmd Project.uproject -run=Unspaghetti -unattended` and the switches below.
+
+`-unattended` is a switch of Unreal itself. Without it, UE 5.9 also starts Live Coding for a command and can then hang when it is done.
 
 | Switch | What it does |
 |---|---|
@@ -71,10 +73,10 @@ It waits as long as a mouse button is down, a menu is open or you are typing in 
 | `-Apply` | tidy in memory; without it nothing is changed |
 | `-Gain=3` | the option Smallest Gain for this run: neat graphs stay as they are, and a Blueprint without a tidied graph is not saved |
 | `-Deep` | with `-Apply`: compile before and after and [compare the programs](HOW_IT_WORKS.md#the-same-program) |
-| `-Save` | with `-Apply`: save the Blueprints that passed |
+| `-Save` | with `-Apply`: save the Blueprints that passed. With `-Deep`, a Blueprint that did not compile before the tidy cannot be compared, so it is not saved |
 | `-Report=C:/Reports/out.csv` | one line per graph: size, score, overlaps, hidden wires, logic, and what was done |
 
-The exit code is 1 when a check failed.
+The exit code is 1 when a check failed, or when Unreal itself reported an error, for example a Blueprint that does not compile.
 
 ## Python and editor Blueprints
 
