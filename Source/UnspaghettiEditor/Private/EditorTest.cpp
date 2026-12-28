@@ -28,6 +28,7 @@
 #include "K2Node_Event.h"
 #include "K2Node_InputKey.h"
 #include "K2Node_Knot.h"
+#include "K2Node_MathExpression.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Kismet/KismetStringLibrary.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -174,6 +175,19 @@ bool FUnspaghettiInputOrderTest::RunTest(const FString&)
 	auto Roll = [&Dice, Schema, Sum](const TCHAR* Pin) { Schema->TryCreateConnection(Dice.Call(UKismetMathLibrary::StaticClass(), TEXT("RandomFloat"))->GetReturnValuePin(), Sum->FindPinChecked(Pin)); };
 	Roll(TEXT("X")); TestFalse(TEXT("one random number"), ReadsTwoRandomNumbers(Dice.Graph)); Roll(TEXT("Y")); TestTrue(TEXT("two random numbers"), ReadsTwoRandomNumbers(Dice.Graph));
 	const FUnspaghettiReport No = SetPoints(Dice.Graph, true); TestTrue(TEXT("no points for two random numbers, and the reason"), No.bLeftAlone && !HasOurPoints(Dice.Graph) && No.Message.Contains(TEXT("random numbers"))); return true;
+}
+
+/** The inside of a Math Expression node belongs to its formula: it is no graph to tidy, and it gets no reroute points. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnspaghettiFormulaTest, "Unspaghetti.Editor.Formula", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FUnspaghettiFormulaTest::RunTest(const FString&)
+{
+	using namespace UnspaghettiEd;
+	FTestBlueprint Test(3); UEdGraph* Graph = Test.Graph; if (!TestNotNull(TEXT("event graph"), Graph)) return false;
+	FGraphNodeCreator<UK2Node_MathExpression> Maker(*Graph); UK2Node_MathExpression* Node = Maker.CreateNode(false); Maker.Finalize(); Node->OnRenameNode(TEXT("(a + b) * (a - b) / 2")); UEdGraph* Inside = Node->BoundGraph;
+	if (!TestNotNull(TEXT("the inside"), Inside)) return false;
+	TestTrue(TEXT("Unreal has built nodes from the formula"), Inside->Nodes.Num() > 3); TestTrue(TEXT("the event graph is on the list"), GraphsOf(Test.Blueprint).Contains(Graph)); TestFalse(TEXT("the inside is not"), GraphsOf(Test.Blueprint).Contains(Inside));
+	const FPlaces Was = PlacesOf(Inside); const FUnspaghettiReport In = SetPoints(Inside, true), Tidied = Tidy(Inside); TestTrue(TEXT("no points, and the reason"), !In.bTidied && In.Message.Contains(TEXT("formula"))); TestTrue(TEXT("no tidy, and the reason"), !Tidied.bTidied && Tidied.Message.Contains(TEXT("formula")));
+	TestTrue(TEXT("nothing has moved"), Same(PlacesOf(Inside), Was)); TestTrue(TEXT("the event graph is tidied all the same"), Tidy(Graph).bTidied); return true;
 }
 
 /** UE 5.9 logs an error whenever a change in a material function is undone, also when somebody cut one wire by hand. Its data is still there. */

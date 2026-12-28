@@ -2,6 +2,7 @@
 
 ## Next
 
+- **The inside of Math Expression nodes is left alone.** Unreal builds that graph from the formula and builds it anew by itself, so a layout did not last there, and reroute points left an error mark on the node.
 - **Reroute points no longer change the order of input events.** In an event graph with several keys or actions, Unreal could bind them in another order once reroute nodes stood in it. A graph with two or more of them now gets no reroute points, and neither does one with a step that reads two random numbers, because these could swap, and the message says why. The option **Keep Order** switches this off.
 - A [rule for AI agents](Agents/unspaghetti.md): Claude Code, Codex, Cursor and others tidy every Blueprint they edit without being asked.
 
