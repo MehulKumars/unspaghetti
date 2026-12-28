@@ -20,6 +20,8 @@
 #include "GraphKinds.h"
 #include "GraphReader.h"
 #include "HAL/FileManager.h"
+#include "ImageCore.h"
+#include "ImageUtils.h"
 #include "K2Node_CallFunction.h"
 #include "K2Node_Event.h"
 #include "Kismet/KismetStringLibrary.h"
@@ -129,7 +131,12 @@ bool FUnspaghettiCommandsTest::RunTest(const FString&)
 	TestTrue(TEXT("reroute points"), Do(C.PointsIn)); TestTrue(TEXT("reroute points move nothing"), Same(PlacesOf(Graph), Tidy2)); SameProgram(TEXT("reroute points")); if (HasOurPoints(Graph)) Do(C.PointsOut); TestFalse(TEXT("reroute points are out"), HasOurPoints(Graph));
 	const FString Picture = PictureFile(Graph), Text = FPaths::ChangeExtension(Picture, TEXT("txt")); IFileManager& Files = IFileManager::Get(); Files.Delete(*Picture); Files.Delete(*Text);
 	TestTrue(TEXT("export"), Do(C.ExportGraph)); TestTrue(TEXT("the export is there"), Files.FileSize(*Text) > 0); Files.Delete(*Text);
-	if (FApp::CanEverRender()) { TestTrue(TEXT("picture"), Do(C.SavePicture)); TestTrue(TEXT("the picture is there"), Files.FileSize(*Picture) > 0); Files.Delete(*Picture); }
+	if (FApp::CanEverRender())
+	{
+		// The background of a graph is a dark grey, 38 of 255. A colour that is corrected twice comes out at about 105, one that is not corrected at 5.
+		TestTrue(TEXT("picture"), Do(C.SavePicture)); FImage Image; if (TestTrue(TEXT("the picture is there"), FImageUtils::LoadImage(*Picture, Image))) { Image.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB); const int32 Grey = Image.AsBGRA8()[0].G; TestTrue(FString::Printf(TEXT("the picture has the colours of the editor, its corner is %d"), Grey), Grey > 20 && Grey < 60); }
+		Files.Delete(*Picture);
+	}
 	TestTrue(TEXT("outline"), Do(C.OpenOutline)); const TSharedPtr<SDockTab> Tab = FGlobalTabmanager::Get()->FindExistingLiveTab(FTabId(TEXT("UnspaghettiOutline"))); if (TestTrue(TEXT("the outline is open"), Tab.IsValid())) Tab->RequestCloseTab();
 	SameProgram(TEXT("everything")); return true;
 }
