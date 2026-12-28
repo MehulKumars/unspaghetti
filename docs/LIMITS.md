@@ -8,14 +8,29 @@ Last updated 28 December 2026, version 0.1.0.
 |---|---|
 | Layout engine | tested: rules on random graphs for every change, 759 real graphs measured |
 | Compiles for UE 5.5.4 and 5.9, Windows | yes, without warnings |
-| **Running inside the editor** | **not tested.** Buttons, drawing, undo, the logic check and the command line have only been compiled |
+| Running inside UE 5.5.4 | tested on copies of the 98 Blueprints of one project, then on the Blueprints themselves: tidy, undo, redo, old layouts, logic check, pictures, drawn lanes ([result](#one-real-project)) |
+| **Running inside UE 5.9** | **not tested**, only compiled |
+| Menu, buttons, shortcuts, outline, command line | **not tested.** The project was tidied with the Python functions |
 | UE 5.0 to 5.4 and 5.6 to 5.8 | not built |
 | Mac and Linux editors | not built; the engine alone is tested on Linux |
-| Real node sizes | all numbers below use estimated sizes |
+| Real node sizes | used in the editor; the numbers of the 759 graphs below use estimated sizes |
 | Materials, animation, Niagara, Sound Cues, MetaSounds | the layout is tested on random graphs; **not one real material or sound has been tidied yet** |
 | Tidying while you work | the layout is tested by adding nodes to random tidy graphs; how it feels in the editor is **not known** |
 
-Until the third line changes, use it on a copy of a project under version control.
+Use it on a project under version control.
+
+### One real project
+
+76 Blueprints, 126 graphs, 14,804 nodes, tidied and saved in UE 5.5.4. 22 more were neat already and left alone.
+
+| | Before | After, with lanes | After, without the plugin |
+|---|---|---|---|
+| Overlapping nodes | 1,442 | 0 | 0 |
+| Wires hidden behind nodes | 9,546 | 481 | 4,481 |
+
+Loaded again from disk by a freshly started editor, all 76 had the same nodes, pins, values, connections and hand-written comments. Their compiled code, compared by what runs after what: 10 byte for byte the same, 48 with the same steps in the same order, 18 with independent calculations in another order (see [by design](#by-design)). Whether a game plays the same can only be seen by playing it.
+
+This first run also found five bugs that no test outside the editor could show, one of them serious. They are in the [changelog](../CHANGELOG.md).
 
 ## Weak spots that are known and measured
 
@@ -36,6 +51,8 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 - **Lanes need the plugin.** They are drawn, not stored. A colleague without the plugin sees the new positions and boxes, but normal curves. If that matters, put in reroute points.
 - **Reroute points are real nodes.** On the 759 graphs it takes 9,528 of them for 5,704 wires. They are only put into Blueprints. Wires of delegates and of pins without a type get none.
 - **Reroute points can change an order that rarely matters.** Unreal follows connections in the order in which they were made. When one output feeds two values and both of them change something, for example two "Random Float in Range from Stream" on one stream, they can swap places. The same happens when you double-click a wire by hand. `-Deep` compares the bytecode and shows it.
+- **New boxes can change the order of independent calculations.** Before Unreal's compiler sorts the nodes, it takes out those without a connection and puts the last node of the list into each gap. Every comment box is such a node, also one drawn by hand. So blocks can end up in another place, and values that do not need each other can be worked out in another order. The result is the same, except for random numbers: two of them in a row can swap. Without boxes the compiled code of every Blueprint we tried was byte for byte the same. Switch off the three box options if you need that.
+- **`-Deep` is stricter than it should be.** It compares the bytecode as text, so it also refuses a Blueprint in which only blocks have moved. With boxes switched on that happens often. A comparison by what runs after what is the next step.
 - **It does not make a graph smaller.** Nothing is moved into functions, no node is copied or removed. A graph that does too much still does too much.
 - **Titles are simple.** They name the event and the first few steps. They do not explain intent.
 - **Some graphs are refused.** Behavior Trees and state machines, because position or arrangement means something there. PCG and Control Rig, because they store positions in a way of their own.
@@ -66,7 +83,7 @@ If you need PCG, or want to build nodes by keyboard, one of the others is the be
 
 ## What comes next
 
-1. Run it in the editor: tidy, undo, logic check, bytecode, lanes, old layouts. On copies first, then on a whole project.
+1. `-Deep` that follows the program instead of comparing text, and a tidy without new boxes when random numbers would swap.
 2. Real screenshots.
 3. UE 5.6, 5.7 and 5.8, then the older versions.
 4. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.

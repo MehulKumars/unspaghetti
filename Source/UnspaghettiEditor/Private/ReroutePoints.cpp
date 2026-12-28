@@ -3,6 +3,7 @@
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraphSchema_K2.h"
+#include "GraphKinds.h"
 #include "GraphReader.h"
 #include "K2Node_Knot.h"
 
@@ -53,7 +54,7 @@ void TakePointsOut(UEdGraph* Graph)
 {
 	TArray<UEdGraphNode*> Points; for (UEdGraphNode* Node : Graph->Nodes) if (IsOurPoint(Node)) Points.Add(Node);
 	if (!Points.Num()) return;
-	Graph->Modify();
+	Record(Graph);
 	for (UEdGraphNode* Node : TArray<UEdGraphNode*>(Graph->Nodes))
 	{
 		if (!Node || IsOurPoint(Node)) continue;
@@ -71,7 +72,7 @@ void OnlyPossible(const FGraphCopy& C, std::vector<unspaghetti::Route>& Lanes)
 int32 PutPointsIn(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Graph& Placed, const std::vector<unspaghetti::Route>& Lanes)
 {
 	const unspaghetti::Knots K = unspaghetti::knots(Placed, Lanes); TArray<UK2Node_Knot*> Made; if (K.points.empty()) return 0;
-	Graph->Modify();
+	Record(Graph);
 	for (const unspaghetti::Knot& P : K.points)
 	{
 		FGraphNodeCreator<UK2Node_Knot> Maker(*Graph); UK2Node_Knot* Point = Maker.CreateNode(false); Point->NodePosX = FMath::RoundToInt32(P.at.x) - HalfWidth; Point->NodePosY = FMath::RoundToInt32(P.at.y) - HalfHeight; Maker.Finalize();

@@ -37,6 +37,10 @@ void StorePosition(UEdGraphNode* Node);
 /** The document of a MetaSound as text, without what only says how its graph looks. Empty for every other graph. */
 FString SoundOf(const UEdGraph* Graph);
 
+/** Records the graph for the undo step that is open. Nodes made by scripts and AI tools often lack the mark that lets Unreal undo
+ *  what happens to them, and would stay behind on Ctrl+Z. They get it here, as Unreal gives it to every node that a person places. */
+void Record(UEdGraph* Graph);
+
 /** Names that stay the same when an editor builds its graph anew. */
 FString StableName(const UEdGraphNode* Node);
 FString StableName(const UEdGraph* Graph);

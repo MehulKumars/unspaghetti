@@ -17,6 +17,7 @@
 #include "ISettingsModule.h"
 #include "KeepTidy.h"
 #include "Kismet2/KismetEditorUtilities.h"
+#include "Misc/CoreDelegates.h"
 #include "Modules/ModuleManager.h"
 #include "Picture.h"
 #include "ReroutePoints.h"
@@ -141,7 +142,13 @@ public:
 		Wires = MakeShared<FWireFactory>(); FEdGraphUtilities::RegisterVisualPinConnectionFactory(Wires);
 		FGlobalTabmanager::Get()->RegisterNomadTabSpawner(OutlineTab, FOnSpawnTab::CreateLambda([](const FSpawnTabArgs&) { return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SUnspaghettiOutline)]; })).SetDisplayName(LOCTEXT("OutlineTab", "Unspaghetti Outline")).SetMenuType(ETabSpawnerMenuType::Hidden);
 		UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FUnspaghettiEditorModule::AddMenus));
-		// Shortcuts work wherever a Blueprint editor has the focus.
+		// The Blueprint editor module stops Unreal when it is loaded before the editor object exists, and in this phase it does not exist yet.
+		if (GEditor) AddShortcuts(); else ReadyHandle = FCoreDelegates::OnFEngineLoopInitComplete.AddRaw(this, &FUnspaghettiEditorModule::AddShortcuts);
+	}
+
+	/** Shortcuts work wherever a Blueprint editor has the focus. */
+	void AddShortcuts()
+	{
 		FAssetEditorExtender Extender = FAssetEditorExtender::CreateLambda([](const TSharedRef<FUICommandList> List, const TArray<UObject*> Objects) { for (UObject* O : Objects) if (UBlueprint* Blueprint = Cast<UBlueprint>(O)) { Bind(List, Blueprint); break; } return MakeShared<FExtender>(); });
 		ExtenderHandle = Extender.GetHandle(); FModuleManager::LoadModuleChecked<FBlueprintEditorModule>("Kismet").GetMenuExtensibilityManager()->GetExtenderDelegates().Add(MoveTemp(Extender));
 		FAssetEditorExtender Others = FAssetEditorExtender::CreateLambda([](const TSharedRef<FUICommandList> List, const TArray<UObject*> Objects) { for (const UObject* O : Objects) if (HasOtherGraph(O)) { Bind(List, nullptr); break; } return MakeShared<FExtender>(); });
@@ -151,7 +158,7 @@ public:
 	virtual void ShutdownModule() override
 	{
 		if (!Wires.IsValid()) return;
-		FKeepTidy::Get().Stop(); FLaneKeeper::Get().Stop(); FLastGraph::Get().Stop(); FEdGraphUtilities::UnregisterVisualPinConnectionFactory(Wires); Wires.Reset(); UToolMenus::UnRegisterStartupCallback(this); UToolMenus::UnregisterOwner(this);
+		FCoreDelegates::OnFEngineLoopInitComplete.Remove(ReadyHandle); FKeepTidy::Get().Stop(); FLaneKeeper::Get().Stop(); FLastGraph::Get().Stop(); FEdGraphUtilities::UnregisterVisualPinConnectionFactory(Wires); Wires.Reset(); UToolMenus::UnRegisterStartupCallback(this); UToolMenus::UnregisterOwner(this);
 		if (FSlateApplication::IsInitialized()) FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(OutlineTab);
 		if (FBlueprintEditorModule* Kismet = FModuleManager::GetModulePtr<FBlueprintEditorModule>("Kismet")) if (Kismet->GetMenuExtensibilityManager().IsValid()) Kismet->GetMenuExtensibilityManager()->GetExtenderDelegates().RemoveAll([this](const FAssetEditorExtender& E) { return E.GetHandle() == ExtenderHandle; });
 		if (const TSharedPtr<FExtensibilityManager> Shared = FAssetEditorToolkit::GetSharedMenuExtensibilityManager()) Shared->GetExtenderDelegates().RemoveAll([this](const FAssetEditorExtender& E) { return E.GetHandle() == OthersHandle; });
@@ -179,7 +186,7 @@ private:
 	}
 
 	TSharedPtr<FWireFactory> Wires;
-	FDelegateHandle ExtenderHandle, OthersHandle;
+	FDelegateHandle ExtenderHandle, OthersHandle, ReadyHandle;
 };
 }
 

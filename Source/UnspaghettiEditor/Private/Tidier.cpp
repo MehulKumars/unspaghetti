@@ -31,6 +31,7 @@ FString Str(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 FString LayoutFolder(const UEdGraph* Graph)
 {
 	FString Path = StableName(Graph); for (TCHAR& C : Path) if (!FChar::IsAlnum(C) && C != TEXT('_')) C = TEXT('.');
+	Path += TEXT('_');      // Windows drops a dot at the end of a folder name, and graph names may end with a space
 	return FPaths::ProjectSavedDir() / TEXT("Unspaghetti") / Path;
 }
 TArray<FString> OldLayouts(const UEdGraph* Graph) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(LayoutFolder(Graph) / TEXT("*.json")), true, false); Files.Sort(); return Files; }
@@ -135,7 +136,7 @@ void Redraw(UEdGraph* Graph, const UEdGraphNode* Node)
 /** Moves the nodes and draws the boxes. What is in its place already is not touched. bPart: most of the graph stays as it is, so only what changed is drawn anew. */
 bool Apply(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, const UUnspaghettiSettings& S, bool bPart)
 {
-	bool bChanged = false; auto Touch = [Graph, &bChanged](UEdGraphNode* Node) { if (!bChanged) Graph->Modify(); bChanged = true; if (Node) Node->Modify(); };
+	bool bChanged = false; auto Touch = [Graph, &bChanged](UEdGraphNode* Node) { if (!bChanged) Record(Graph); bChanged = true; if (Node) Node->Modify(); };
 	for (int32 I = 0; I < C.Nodes.Num(); ++I)
 	{
 		UEdGraphNode* Node = C.Nodes[I]; if (C.Core.nodes[I].comment) continue;
@@ -213,12 +214,15 @@ FUnspaghettiReport Check(UEdGraph* Graph)
 	return Report;
 }
 
+/** The state that the logic check compares with. It has to be taken before anything else is done with the graph, measuring included. */
+static FLogicPrint Fingerprint(UEdGraph* Graph, const UUnspaghettiSettings& S) { return S.bCheckLogic ? FLogicPrint::Take(Graph, OptionsFor(Graph, S).wires == unspaghetti::Wires::Points) : FLogicPrint(); }
+
 /** Puts a new layout into the graph: one undo step, checked, and taken back when anything but positions changed. bInAll: one graph of several
  *  in the same undo step, then the caller takes everything back. False: see the message. */
 enum class EPart : uint8 { Whole, Selection, Events };      // Selection: the copy holds nothing else, so points for the other wires have to be worked out anew
-static bool PutIn(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, const unspaghetti::Options& O, EPart Part, bool bInAll, FUnspaghettiReport& Report)
+static bool PutIn(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, const unspaghetti::Options& O, EPart Part, bool bInAll, const FLogicPrint& Before, FUnspaghettiReport& Report)
 {
-	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const bool bPoints = O.wires == unspaghetti::Wires::Points; const FLogicPrint Before = S.bCheckLogic ? FLogicPrint::Take(Graph, bPoints) : FLogicPrint();
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const bool bPoints = O.wires == unspaghetti::Wires::Points;
 	{
 		FScopedTransaction Transaction(Part == EPart::Whole ? LOCTEXT("Tidy", "Tidy Blueprint graph") : LOCTEXT("TidyPart", "Tidy part of a graph")); const bool bChanged = Apply(Graph, C, R, S, Part != EPart::Whole);
 		if (bPoints) { Report.ReroutePoints = Part == EPart::Selection ? RenewPoints(Graph, O) : RenewPoints(Graph, O, &C, &R); PointsChanged(Graph); } else if (!bChanged && !bInAll) Transaction.Cancel();
@@ -240,12 +244,12 @@ static FString Scores(const FUnspaghettiReport& R)
 static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Selected, bool bInAll)
 {
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
-	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName();
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName(); const FLogicPrint Before = Fingerprint(Graph, S);
 	const TSet<UEdGraphNode*> Only = Selected ? WithOwnBoxes(Graph, *Selected) : TSet<UEdGraphNode*>(); const FGraphCopy C = Copy(Graph, Selected ? &Only : nullptr); if (!C.Nodes.Num()) { Report.Message = TEXT("There is nothing to tidy."); return Report; }
 	unspaghetti::Options O = OptionsFor(Graph, S); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Selected) { const bool bWhole = IsWholeEvent(Only, C); O.part = bWhole && HasOthers(Graph, Only); O.eventBoxes &= bWhole; O.neverRunsBox = false; O.columns = 1; }
 	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (bPoints) OnlyPossible(C, R.routes); if (Selected) StandFree(Graph, C, R);
 	Compare(Report, C, R, O); if (S.bKeepOldLayouts) SaveLayout(Graph);
-	if (!PutIn(Graph, C, R, O, Selected ? EPart::Selection : EPart::Whole, bInAll, Report)) return Report;
+	if (!PutIn(Graph, C, R, O, Selected ? EPart::Selection : EPart::Whole, bInAll, Before, Report)) return Report;
 	Report.bTidied = true; Report.Seconds = float(FPlatformTime::Seconds() - Start);
 	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints);
 	return Report;
@@ -254,14 +258,14 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Se
 FUnspaghettiReport TidyEvents(UEdGraph* Graph, const TSet<UEdGraphNode*>& Nodes, const FWhileWorking* Working)
 {
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
-	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName();
+	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName(); const FLogicPrint Before = Fingerprint(Graph, S);
 	const FGraphCopy C = Copy(Graph); const std::vector<int> From = IndicesOf(C, Nodes); if (From.empty()) { Report.Message = TEXT("Select a node first."); return Report; }
 	unspaghetti::Options O = OptionsFor(Graph, S); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Working && !bPoints) O.wires = unspaghetti::Wires::Leave;      // nobody asks for the score, and lanes are worked out when they are drawn
 	unspaghetti::Result R = unspaghetti::tidyEvents(C.Core, From, O); if (bPoints) OnlyPossible(C, R.routes);
 	if (!R.again) { Report.Message = TEXT("Nothing to tidy: no event leads to these nodes, or a locked box holds them."); return Report; }
 	if (Working && R.again > Working->Largest) { Report.Message = FString::Printf(TEXT("%s: %d nodes are more than the options allow while you work."), *Report.Graph, R.again); return Report; }
 	if (!Working) Compare(Report, C, R, O); if (S.bKeepOldLayouts && (!Working || Working->bSave)) SaveLayout(Graph);
-	if (!PutIn(Graph, C, R, O, EPart::Events, false, Report)) return Report;
+	if (!PutIn(Graph, C, R, O, EPart::Events, false, Before, Report)) return Report;
 	Report.bTidied = true; Report.Nodes = R.again; Report.Seconds = float(FPlatformTime::Seconds() - Start);
 	Report.Message = FString::Printf(TEXT("%s: %d nodes tidied in %.2f s, the others only made room."), *Report.Graph, R.again, Report.Seconds); if (!Working) Report.Message += TEXT(" Whole graph: ") + Scores(Report);
 	return Report;
@@ -335,7 +339,7 @@ bool RestoreLayout(UEdGraph* Graph)
 	const FString File = LayoutFolder(Graph) / Files.Last(); FString Text; TSharedPtr<FJsonObject> Root; if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid()) return false;
 	const bool bHad = HasOurPoints(Graph), bPoints = Root->HasField(TEXT("points")); const FLogicPrint Before = FLogicPrint::Take(Graph, bHad || bPoints);
 	{
-		const FScopedTransaction Transaction(LOCTEXT("Restore", "Restore old layout")); Graph->Modify(); TakePointsOut(Graph); TMap<FString, UEdGraphNode*> ById; TArray<UEdGraphNode*> Ours;
+		const FScopedTransaction Transaction(LOCTEXT("Restore", "Restore old layout")); Record(Graph); TakePointsOut(Graph); TMap<FString, UEdGraphNode*> ById; TArray<UEdGraphNode*> Ours;
 		for (UEdGraphNode* Node : Graph->Nodes) if (Node) { if (IsOurBox(Node)) Ours.Add(Node); else ById.Add(StableName(Node), Node); }
 		for (UEdGraphNode* Node : Ours) { Node->Modify(); Graph->RemoveNode(Node); }
 		for (const TSharedPtr<FJsonValue>& V : Root->GetArrayField(TEXT("nodes")))

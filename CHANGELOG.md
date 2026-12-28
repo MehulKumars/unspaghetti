@@ -2,6 +2,18 @@
 
 ## 0.1.0 (not released)
 
+### Fixed after the first run inside the editor
+
+Beta 1 and 2 have all of these. Please do not use them.
+
+- **The editor closed at every start,** because the plugin asked for the Blueprint editor too early.
+- **A key without a value lost its step.** Measuring a node wrote the text "None" into empty key pins, and the compiler then left out the step that sets the key. The logic check did not see it, because its first fingerprint was taken after measuring. Now measuring puts everything back, the fingerprint is taken first, and it knows the values that Unreal fills in by itself.
+- Undo left nodes behind that a script or an AI tool had made. They were not marked for undo.
+- Pictures were empty, and pictures of very big graphs left out nodes.
+- Old layouts were not kept for graphs whose name ends with a space.
+
+### What it can do
+
 - Layout engine: rows, value nodes, titled boxes, columns, lanes for wires, score.
 - Editor plugin: tidy a graph, a selection, one event or a whole Blueprint; check; outline; lanes drawn without reroute nodes; follow the selection; old layouts can be put back.
 - Logic check around every tidy.

@@ -100,15 +100,15 @@ void StorePosition(UEdGraphNode* Node)
 	// The same as dragging the node in the material editor does. UObject::Modify skips the preview that a changed expression would build.
 	if (UMaterialGraphNode_Root* Root = Cast<UMaterialGraphNode_Root>(Node))
 	{
-		if (UMaterial* Material = Root->Material) { Material->UObject::Modify(); Material->EditorX = Root->NodePosX; Material->EditorY = Root->NodePosY; if (const UMaterialGraph* Graph = Cast<UMaterialGraph>(Root->GetGraph())) Graph->MaterialDirtyDelegate.ExecuteIfBound(); }
+		if (UMaterial* Material = Root->Material) { Material->SetFlags(RF_Transactional); Material->UObject::Modify(); Material->EditorX = Root->NodePosX; Material->EditorY = Root->NodePosY; if (const UMaterialGraph* Graph = Cast<UMaterialGraph>(Root->GetGraph())) Graph->MaterialDirtyDelegate.ExecuteIfBound(); }
 	}
 	else if (UMaterialGraphNode_Comment* Box = Cast<UMaterialGraphNode_Comment>(Node))
 	{
-		if (UMaterialExpressionComment* E = Box->MaterialExpressionComment) { E->UObject::Modify(); E->MaterialExpressionEditorX = Box->NodePosX; E->MaterialExpressionEditorY = Box->NodePosY; E->SizeX = Box->NodeWidth; E->SizeY = Box->NodeHeight; E->FontSize = Box->FontSize; Box->MaterialDirtyDelegate.ExecuteIfBound(); }
+		if (UMaterialExpressionComment* E = Box->MaterialExpressionComment) { E->SetFlags(RF_Transactional); E->UObject::Modify(); E->MaterialExpressionEditorX = Box->NodePosX; E->MaterialExpressionEditorY = Box->NodePosY; E->SizeX = Box->NodeWidth; E->SizeY = Box->NodeHeight; E->FontSize = Box->FontSize; Box->MaterialDirtyDelegate.ExecuteIfBound(); }
 	}
 	else if (UMaterialGraphNode* Material = Cast<UMaterialGraphNode>(Node))
 	{
-		if (UMaterialExpression* E = Material->MaterialExpression) { E->UObject::Modify(); E->MaterialExpressionEditorX = Material->NodePosX; E->MaterialExpressionEditorY = Material->NodePosY; Material->MaterialDirtyDelegate.ExecuteIfBound(); }
+		if (UMaterialExpression* E = Material->MaterialExpression) { E->SetFlags(RF_Transactional); E->UObject::Modify(); E->MaterialExpressionEditorX = Material->NodePosX; E->MaterialExpressionEditorY = Material->NodePosY; Material->MaterialDirtyDelegate.ExecuteIfBound(); }
 	}
 }
 
@@ -146,6 +146,12 @@ FString StableName(const UEdGraph* Graph)
 	if (UAssetEditorSubsystem* Editors = GEditor ? GEditor->GetEditorSubsystem<UAssetEditorSubsystem>() : nullptr) for (const UObject* Asset : Editors->GetAllEditedAssets()) if (Asset && Asset->GetName() == Material->OriginalMaterialFullName && IsKindOf(Asset, Material->MaterialFunction ? TEXT("MaterialFunction") : TEXT("Material"))) { ++Found; Name = Asset->GetPathName(); }
 	if (Found != 1) Name = Graph->GetPathName();
 	return Name + (Material->SubgraphExpression ? TEXT(".") + Material->SubgraphExpression->GetName() : FString());
+}
+
+void Record(UEdGraph* Graph)
+{
+	Graph->SetFlags(RF_Transactional); for (UEdGraphNode* Node : Graph->Nodes) if (Node) Node->SetFlags(RF_Transactional);
+	Graph->Modify();
 }
 
 FLastGraph& FLastGraph::Get() { static FLastGraph L; return L; }
