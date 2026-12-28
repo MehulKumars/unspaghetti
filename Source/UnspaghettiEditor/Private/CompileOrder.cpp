@@ -185,6 +185,17 @@ FBoxPlace PlaceForBoxes(const UEdGraph* Graph, int32 Count)
 	UE_LOG(LogUnspaghettiOrder, Verbose, TEXT("%s: %d boxes at %d of %d, %d of %d nodes in another place, %d input events%s"), *Graph->GetPathName(), Count, Best.At, Slots - 1, Best.bInputsSame ? Fewest : Fewest - (1 << 24), Without.Num(), Inputs.Num(), Best.bInputsSame ? TEXT("") : TEXT(" in another order")); return Best;
 }
 
+bool PointsMoveInputs(const UEdGraph* Graph)
+{
+	const UBlueprint* Blueprint = Graph ? FBlueprintEditorUtils::FindBlueprintForGraph(Graph) : nullptr; if (!Blueprint) return false;
+	// Everything that ends up in the one list of the event graphs: collapsed graphs too, and macros that are used there.
+	TArray<const UEdGraph*> Together; for (const UEdGraph* G : Blueprint->UbergraphPages) WithInner(G, Together);
+	for (int32 I = 0; I < Together.Num(); ++I) for (const UEdGraphNode* N : TArray<UEdGraphNode*>(Together[I]->Nodes)) if (const UK2Node_MacroInstance* Macro = Cast<UK2Node_MacroInstance>(N)) WithInner(Macro->GetMacroGraph(), Together);
+	if (!Together.Contains(Graph)) return false;
+	int32 Bound = 0; for (const UEdGraph* G : Together) for (const UEdGraphNode* N : G->Nodes) if (IsInputEvent(N)) for (const UEdGraphPin* P : N->Pins) Bound += IsExec(P) && P->LinkedTo.Num() > 0;      // pressed and released are two events
+	return Bound > 1;
+}
+
 bool ReadsTwoRandomNumbers(const UEdGraph* Graph)
 {
 	const UBlueprint* Blueprint = Graph ? FBlueprintEditorUtils::FindBlueprintForGraph(Graph) : nullptr; if (!Blueprint) return false;

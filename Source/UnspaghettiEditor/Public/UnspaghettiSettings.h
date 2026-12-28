@@ -129,7 +129,7 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Safety")
 	bool bCheckLogic = true;
 
-	/** No new boxes in a graph in which they would make two input events or two random numbers change places. Unreal's compiler closes the gap that a box leaves with another node. */
+	/** No new boxes in a graph in which they would make two input events or two random numbers change places, and no reroute points where they could do that. Unreal's compiler closes the gap that such a node leaves with another one. */
 	UPROPERTY(config, EditAnywhere, Category = "Safety")
 	bool bKeepOrder = true;
 
