@@ -20,7 +20,7 @@
 <sub>Drawn by the test tool in this repository from an <a href="Tests/Examples/make_example.py">invented example</a>. These are not screenshots of the editor.</sub>
 
 > [!WARNING]
-> **Beta.** It has tidied one real project in UE 5.5.4: 76 Blueprints with 14,804 nodes, checked again after loading them from disk. It compiles for 5.9 but has not run there yet. Keep your project under version control. [Exact state](docs/LIMITS.md)
+> **Beta.** It has tidied one real project in UE 5.5.4 (76 Blueprints, 14,804 nodes) and 518 Blueprints that ship with UE 5.9. All were checked for the same logic afterwards. Nobody but its makers has used it yet, so keep your project under version control. [Exact state](docs/LIMITS.md)
 
 ## What it does
 
