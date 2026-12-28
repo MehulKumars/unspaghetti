@@ -135,7 +135,7 @@ void Redraw(UEdGraph* Graph, const UEdGraphNode* Node)
 /** Moves the nodes and draws the boxes. What is in its place already is not touched. bPart: most of the graph stays as it is, so only what changed is drawn anew. */
 bool Apply(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Result& R, const UUnspaghettiSettings& S, bool bPart)
 {
-	bool bChanged = false; auto Touch = [Graph, &bChanged](UEdGraphNode* Node) { if (!bChanged) Graph->Modify(); bChanged = true; if (Node) Node->Modify(); };
+	bool bChanged = false; auto Touch = [Graph, &bChanged](UEdGraphNode* Node) { if (!bChanged) Record(Graph); bChanged = true; if (Node) Node->Modify(); };
 	for (int32 I = 0; I < C.Nodes.Num(); ++I)
 	{
 		UEdGraphNode* Node = C.Nodes[I]; if (C.Core.nodes[I].comment) continue;
@@ -338,7 +338,7 @@ bool RestoreLayout(UEdGraph* Graph)
 	const FString File = LayoutFolder(Graph) / Files.Last(); FString Text; TSharedPtr<FJsonObject> Root; if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid()) return false;
 	const bool bHad = HasOurPoints(Graph), bPoints = Root->HasField(TEXT("points")); const FLogicPrint Before = FLogicPrint::Take(Graph, bHad || bPoints);
 	{
-		const FScopedTransaction Transaction(LOCTEXT("Restore", "Restore old layout")); Graph->Modify(); TakePointsOut(Graph); TMap<FString, UEdGraphNode*> ById; TArray<UEdGraphNode*> Ours;
+		const FScopedTransaction Transaction(LOCTEXT("Restore", "Restore old layout")); Record(Graph); TakePointsOut(Graph); TMap<FString, UEdGraphNode*> ById; TArray<UEdGraphNode*> Ours;
 		for (UEdGraphNode* Node : Graph->Nodes) if (Node) { if (IsOurBox(Node)) Ours.Add(Node); else ById.Add(StableName(Node), Node); }
 		for (UEdGraphNode* Node : Ours) { Node->Modify(); Graph->RemoveNode(Node); }
 		for (const TSharedPtr<FJsonValue>& V : Root->GetArrayField(TEXT("nodes")))
