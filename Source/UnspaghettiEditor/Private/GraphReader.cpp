@@ -22,6 +22,7 @@
 #include "SGraphNode.h"
 #include "SGraphPin.h"
 #include "UnspaghettiSettings.h"
+#include "Untouched.h"
 
 namespace UnspaghettiEd
 {
@@ -97,7 +98,7 @@ void Locate(const TSharedRef<SWidget>& In, const FGeometry& At, const TSet<TShar
 bool Measure(UEdGraphNode* Node, FNodeSize& Out)
 {
 	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized() || !FSlateApplication::Get().GetRenderer()) return false;
-	const TSharedPtr<SGraphNode> Widget = FNodeFactory::CreateNodeWidget(Node); if (!Widget.IsValid()) return false;
+	const FUntouched Guard(Node); const TSharedPtr<SGraphNode> Widget = FNodeFactory::CreateNodeWidget(Node); if (!Widget.IsValid()) return false;
 	Widget->SlatePrepass(1.0f); const FVector2D Size(Widget->GetDesiredSize()); if (Size.X < 4 || Size.Y < 4) return false;
 	TSet<TSharedRef<SWidget>> Pins; Widget->GetPins(Pins); TMap<TSharedRef<SWidget>, FGeometry> Found; if (Pins.Num()) Locate(Widget.ToSharedRef(), FGeometry::MakeRoot(Size, FSlateLayoutTransform()), Pins, Found);
 	Out.Width = float(Size.X); Out.Height = float(Size.Y); Out.Pins.Reset(Found.Num());
