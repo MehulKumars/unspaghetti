@@ -81,7 +81,7 @@ The logic cannot change by design: only positions, comment boxes and, if you wan
 | Pins | id, name, direction, type, value, hidden or shown |
 | Connections | every wire, in its order. With reroute points: every wire from its first to its last pin, straight through the points |
 
-If anything differs, the tidy is undone and the message names the node. With `-Deep` on the command line, or `get_program` in Python, the Blueprint is also compiled before and after and the bytecode is compared as text.
+If anything differs, the tidy is undone and the message names the node. With `-Deep` on the command line, or `get_program` in Python, the Blueprint is also compiled before and after and the bytecode is compared as text. New comment boxes alone can change that text, [here is why](LIMITS.md#by-design).
 
 **Why positions do not matter to a Blueprint:** the compiler follows wires. In a few other graph types, such as Behavior Trees, children run in the order of their position. Those graphs are refused.
 

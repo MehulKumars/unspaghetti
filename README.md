@@ -20,7 +20,7 @@
 <sub>Drawn by the test tool in this repository from an <a href="Tests/Examples/make_example.py">invented example</a>. These are not screenshots of the editor.</sub>
 
 > [!WARNING]
-> **Beta, not yet tried inside the editor.** The layout engine is tested, and the plugin compiles for UE 5.5.4 and 5.9. Buttons, drawing and undo have not been tested in a running editor. Use it on a copy of your project. [Exact state](docs/LIMITS.md)
+> **Beta.** It has tidied one real project in UE 5.5.4: 76 Blueprints with 14,804 nodes, checked again after loading them from disk. It compiles for 5.9 but has not run there yet. Keep your project under version control. [Exact state](docs/LIMITS.md)
 
 ## What it does
 
@@ -47,7 +47,7 @@ flowchart LR
 ```
 
 - The layout from before every tidy is kept, so you can put it back days later.
-- `-Deep` on the command line compiles before and after and compares the bytecode.
+- `-Deep` on the command line compiles before and after and compares the bytecode. It is strict: [new boxes alone can make it refuse](docs/LIMITS.md#by-design).
 - Graphs in which a position has a meaning, such as Behavior Trees, are refused.
 
 ## Install

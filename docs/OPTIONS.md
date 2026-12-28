@@ -67,7 +67,7 @@ It waits as long as a mouse button is down, a menu is open or you are typing in 
 | `-Assets=/Game/A,/Game/B` | only these |
 | `-List=C:/names.txt` | only those in the file, one per line |
 | `-Apply` | tidy in memory; without it nothing is changed |
-| `-Deep` | with `-Apply`: compile before and after and compare the bytecode |
+| `-Deep` | with `-Apply`: compile before and after and compare the bytecode as text. Best with the box options off, because [new boxes alone can change the text](LIMITS.md#by-design) |
 | `-Save` | with `-Apply`: save the Blueprints that passed |
 | `-Report=C:/out.csv` | one line per graph: size, score, overlaps, hidden wires, logic |
 
