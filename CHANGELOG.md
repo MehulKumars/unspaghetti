@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- A [rule for AI agents](Agents/unspaghetti.md): Claude Code, Codex, Cursor and others tidy every Blueprint they edit without being asked.
+
 ## 0.1.0 beta 3, 28 December 2026
 
 ### Fixed since beta 2
