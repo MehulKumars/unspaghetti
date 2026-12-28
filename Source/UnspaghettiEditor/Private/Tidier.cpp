@@ -222,6 +222,14 @@ int32 RenewPoints(UEdGraph* Graph, const unspaghetti::Options& O, const FGraphCo
 /** After points came or went. Unreal does the same after a double-click on a wire: the Blueprint wants to be compiled. */
 void PointsChanged(UEdGraph* Graph) { Graph->NotifyGraphChanged(); if (UBlueprint* Blueprint = FBlueprintEditorUtils::FindBlueprintForGraph(Graph)) FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint); }
 
+/** What the graph looks like now. Before a tidy that is Unreal's own curves. A graph that has its layout already is measured with the lanes that are drawn in it, or a check would call it worse than the tidy did. */
+unspaghetti::Metrics MeasureNow(const FGraphCopy& C, const unspaghetti::Result& R, const unspaghetti::Options& O, const unspaghetti::Metrics& After)
+{
+	bool bHas = O.wires == unspaghetti::Wires::Straight || O.wires == unspaghetti::Wires::Curves;
+	for (size_t I = 0; I < C.Core.nodes.size() && bHas; ++I) { const unspaghetti::Node& N = C.Core.nodes[I]; bHas = N.comment || (FMath::Abs(N.x - R.pos[I].x) < 1 && FMath::Abs(N.y - R.pos[I].y) < 1); }
+	return bHas ? After : unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points);
+}
+
 FString IdleText(const FGraphCopy& C, int32 Count) { return !Count ? FString() : C.Core.flow ? FString::Printf(TEXT(" %d nodes lead to no output."), Count) : FString::Printf(TEXT(" %d nodes never run."), Count); }
 }
 
@@ -236,7 +244,7 @@ FUnspaghettiReport Check(UEdGraph* Graph)
 {
 	FUnspaghettiReport Report; if (!Graph || !Supports(Graph)) { Report.Message = Obstacle(Graph); return Report; }
 	const double Start = FPlatformTime::Seconds(); const FGraphCopy C = Copy(Graph); const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); unspaghetti::Options O = OptionsFor(Graph, S); unspaghetti::Result R; const TCHAR* const NoBoxes = Solve(Graph, C, S, O, R, [&C](const unspaghetti::Options& Now) { return unspaghetti::tidy(C.Core, Now); }); if (O.wires == unspaghetti::Wires::Points) OnlyPossible(C, R.routes);
-	Fill(Report, unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires)); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
+	const unspaghetti::Metrics After = unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires); Fill(Report, MeasureNow(C, R, O, After), After); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
 	Report.Graph = Graph->GetName(); Report.Seconds = float(FPlatformTime::Seconds() - Start);
 	Report.Message = FString::Printf(TEXT("%s: score %d of 100, %d after a tidy. %d nodes, %d overlapping, %d of %d wires hidden behind nodes.%s"), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, Report.Nodes, Report.OverlapsBefore, Report.HiddenWiresBefore, Report.Wires, *IdleText(C, Report.NeverRuns)); Report.Message += NoBoxes;
 	return Report;
@@ -263,7 +271,7 @@ static bool PutIn(UEdGraph* Graph, const FGraphCopy& C, const unspaghetti::Resul
 /** Fills in the numbers of a report. False: the new layout is not worth moving everything. */
 static bool Compare(FUnspaghettiReport& Report, const FGraphCopy& C, const unspaghetti::Result& R, const unspaghetti::Options& O, int32 Gain = 0)
 {
-	const unspaghetti::Metrics Before = unspaghetti::measure(C.Core, C.Points, unspaghetti::Wires::Points), After = unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires);
+	const unspaghetti::Metrics After = unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires), Before = MeasureNow(C, R, O, After);
 	Fill(Report, Before, After); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
 	return unspaghetti::worthIt(Before, After, Gain);
 }

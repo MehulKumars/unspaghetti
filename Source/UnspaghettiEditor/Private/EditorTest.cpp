@@ -160,7 +160,7 @@ bool FUnspaghettiOtherGraphsTest::RunTest(const FString&)
 			const FUnspaghettiReport Now = Check(Graph); const FPlaces Was = PlacesOf(Graph); const TSharedRef<FUICommandList> Keys = static_cast<FAssetEditorToolkit*>(Open)->GetToolkitCommands();
 			TestTrue(Is(TEXT("Ctrl+Alt+T is known")), Keys->ProcessCommandBindings(EKeys::T, FModifierKeysState(false, false, true, false, true, false, false, false, false), false));
 			const FPlaces Tidy1 = PlacesOf(Graph); const FUnspaghettiReport Then = Check(Graph); AddInfo(FString::Printf(TEXT("%s: %d nodes, score %d -> %d, overlaps %d -> %d, hidden wires %d -> %d"), *Name, Now.Nodes, Now.ScoreBefore, Then.ScoreBefore, Now.OverlapsBefore, Then.OverlapsBefore, Now.HiddenWiresBefore, Then.HiddenWiresBefore));
-			TestEqual(Is(TEXT("nodes on top of each other")), Then.OverlapsBefore, 0); TestEqual(Is(TEXT("nodes")), Tidy1.Num(), Was.Num()); TestEqual(Is(TEXT("wires")), Then.Wires, Now.Wires); TestTrue(Is(TEXT("the score is hardly worse")), Then.ScoreBefore + 5 >= Now.ScoreBefore);
+			TestEqual(Is(TEXT("nodes on top of each other")), Then.OverlapsBefore, 0); TestEqual(Is(TEXT("nodes")), Tidy1.Num(), Was.Num()); TestEqual(Is(TEXT("wires")), Then.Wires, Now.Wires); TestTrue(Is(TEXT("the score is hardly worse")), Then.ScoreBefore + 5 >= Now.ScoreBefore); TestEqual(Is(TEXT("the score that was promised")), Then.ScoreBefore, Now.ScoreAfter);
 			if (!Same(Was, Tidy1))
 			{
 				// A frame in between, as when somebody presses the keys: an undo builds the nodes on the screen anew, and a MetaSound can only be moved by them.
