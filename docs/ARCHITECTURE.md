@@ -172,7 +172,7 @@ flowchart LR
 | `Private/Tidier.cpp` | applies a result, undo, old layouts |
 | `Private/KeepTidy.cpp` | notices new wires and has their event tidied, if that is switched on |
 | `Private/ReroutePoints.cpp` | puts reroute nodes in and takes them out; everything else looks straight through them |
-| `Private/RandomOrder.cpp` | finds steps that read two random numbers: no new boxes there |
+| `Private/CompileOrder.cpp` | finds the place in the list of nodes at which new boxes change nothing for the compiler |
 | `Private/LogicCheck.cpp` | fingerprint of the logic, bytecode as text, what functions do |
 | `Private/WireLanes.cpp` | lanes in the background, drawing, hovering |
 | `Private/SUnspaghettiOutline.cpp` | the outline tab |

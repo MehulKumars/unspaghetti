@@ -129,9 +129,9 @@ public:
 	UPROPERTY(config, EditAnywhere, Category = "Safety")
 	bool bCheckLogic = true;
 
-	/** No new boxes in a graph in which one could make two random numbers change places. Unreal's compiler works out independent values in an order that boxes can change. */
+	/** No new boxes in a graph in which they would make two input events or two random numbers change places. Unreal's compiler closes the gap that a box leaves with another node. */
 	UPROPERTY(config, EditAnywhere, Category = "Safety")
-	bool bKeepRandomOrder = true;
+	bool bKeepOrder = true;
 
 	/** Keep the layout from before every tidy in Saved/Unspaghetti, so it can be put back days later. */
 	UPROPERTY(config, EditAnywhere, Category = "Safety")
