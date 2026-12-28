@@ -89,6 +89,7 @@ struct Options
 	bool keepComments = true;          // refit the hand-made boxes; false leaves them where they are
 	Wires wires = Wires::Straight;
 	bool allWiresStraight = false;     // Straight: also wires that hide behind nothing
+	bool plainWires = false;           // graphs without an execution line: the editor draws the wires itself, so the nodes have to stand where its curves stay in sight
 	double laneGap = 14;
 	bool part = false;                 // the graph is a part of a bigger one: a single event gets its box too
 };

@@ -207,7 +207,7 @@ unspaghetti::Options OptionsFor(const UEdGraph* Graph, const UUnspaghettiSetting
 	unspaghetti::Options O = ToOptions(S); if (!Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) O.neverRunsBox = false; if (!DrawsLanes(Graph)) O.wires = unspaghetti::Wires::Leave;
 	// A graph that has points already gets new ones: somebody without the plugin may count on them.
 	if (KindOf(Graph) != EGraphKind::Blueprint) { if (O.wires == unspaghetti::Wires::Points) O.wires = unspaghetti::Wires::Leave; } else if (HasOurPoints(Graph)) O.wires = unspaghetti::Wires::Points;
-	return O;
+	O.plainWires = O.wires == unspaghetti::Wires::Leave; return O;
 }
 
 /** Reroute points for the positions the nodes have now. Known: the lanes, when they have been worked out already. */
