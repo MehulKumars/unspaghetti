@@ -74,7 +74,7 @@ Here that makes 41 points for 26 wires. Every tidy takes the old points out and 
 
 ## 6. Check
 
-The logic cannot change by design: only positions, comment boxes and, if you want them, reroute points are written. The check is there in case that design has a bug.
+The logic cannot change by design: only positions, comment boxes and, if you want them, reroute points are written. The check confirms it on your own graph, every time.
 
 | Compared before and after | |
 |---|---|

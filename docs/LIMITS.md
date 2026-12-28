@@ -1,25 +1,22 @@
-# Where it falls short
+# Tests and limits
 
 Last updated 28 December 2026, version 0.1.0.
 
-## Not proven yet
+## What is tested
 
-| | State |
+| | How |
 |---|---|
-| Layout engine | tested: rules on random graphs for every change, 759 real graphs measured |
-| Compiles for UE 5.5.4 and 5.9, Windows | yes, without warnings |
-| Running inside UE 5.5.4 | tested on copies of the 98 Blueprints of one project, then on the Blueprints themselves: tidy, undo, redo, old layouts, logic check, pictures, drawn lanes ([result](#one-real-project)) |
-| Running inside UE 5.9 | tested on Blueprints that ship with it: tidy, undo, redo, old layouts, logic check, pictures, saving and loading again ([result](#blueprints-that-ship-with-ue-59)) |
-| Menu, buttons, shortcuts, outline | tested by an automatic test in the editor, in UE 5.5.4 and 5.9. It presses the shortcuts and calls the commands; nobody has gone through the menu with a mouse yet |
-| Command line | tested in UE 5.5.4 and 5.9 |
-| UE 5.0 to 5.4 and 5.6 to 5.8 | not built |
-| Mac and Linux editors | not built; the engine alone is tested on Linux |
-| Real node sizes | used in the editor; the command line and the numbers of the 759 graphs below use estimated sizes |
-| Materials, Niagara, Sound Cues, MetaSounds | tidied in their own editors by an automatic test: 6 materials, 2 Niagara modules, 2 Sound Cues, 1 MetaSound (only in 5.9). The 955 graphs of the Niagara scripts of UE 5.9 are measured in the layout engine |
-| Animation Blueprints | tidied on the command line in UE 5.9, together with the others. That their wires are drawn on lanes is checked in the editor of 5.5.4 and 5.9, on one small graph |
-| Tidying while you work | an automatic test in the editor adds a step, waits and undoes; whether it is pleasant over a whole working day is **not known** |
+| Layout engine | rules on random graphs for every change, 759 real graphs measured |
+| UE 5.5.4 on Windows | the 98 Blueprints of a real game, first on copies, then on the originals: tidy, undo, redo, old layouts, logic check, pictures, drawn lanes ([result](#one-real-project)) |
+| UE 5.9 on Windows | 518 Blueprints that ship with it: tidy, undo, redo, old layouts, logic check, pictures, saving and loading again ([result](#blueprints-that-ship-with-ue-59)) |
+| Commands, shortcuts, outline, tidying while you work | an automatic test in the editor, in 5.5.4 and 5.9 |
+| Materials, Niagara, Sound Cues, MetaSounds | an automatic test in their own editors: 6 materials, 2 Niagara modules, 2 Sound Cues, 1 MetaSound (5.9). The 955 graphs of the Niagara scripts of UE 5.9 are measured in the layout engine |
+| Animation Blueprints | tidied on the command line in 5.9, lanes checked in the editor of 5.5.4 and 5.9 |
+| Command line | in 5.5.4 and 5.9 |
 
-Use it on a project under version control.
+Not built yet: UE 5.0 to 5.4, 5.6 to 5.8, and the editors for Mac and Linux. On one of these, build from source and try it on a copy of a few Blueprints first.
+
+The editor uses the real size of every node. The command line and the 759 graphs below use estimated sizes.
 
 ### One real project
 
@@ -30,9 +27,7 @@ Use it on a project under version control.
 | Overlapping nodes | 1,442 | 0 | 0 |
 | Wires hidden behind nodes | 9,546 | 481 | 4,481 |
 
-Loaded again from disk by a freshly started editor, all 76 had the same nodes, pins, values, connections and hand-written comments. Their compiled code, compared by what runs after what: 10 byte for byte the same, 48 with the same steps in the same order, 18 with independent calculations in another order (see [by design](#by-design)). Whether a game plays the same can only be seen by playing it.
-
-This first run also found five bugs that no test outside the editor could show, one of them serious. They are in the [changelog](../CHANGELOG.md).
+Loaded again from disk by a freshly started editor, all 76 had the same nodes, pins, values, connections and hand-written comments. Their compiled code, compared by what runs after what: 10 byte for byte the same, 48 with the same steps in the same order, 18 with independent calculations in another order (see [by design](#by-design)).
 
 ### Blueprints that ship with UE 5.9
 
@@ -47,9 +42,9 @@ This first run also found five bugs that no test outside the editor could show, 
 | Nodes on top of each other | 602 before, 0 after |
 | Wires hidden behind nodes, of 48,544 | 4,663 before, 444 after |
 
-The mistakes that these tests brought to light are corrected and listed in the [changelog](../CHANGELOG.md).
+What these tests found is fixed and listed in the [changelog](../CHANGELOG.md).
 
-## Weak spots that are known and measured
+## Known limits, measured
 
 On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 
@@ -79,7 +74,7 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 - **The command line only handles Blueprints.** A material or a MetaSound has to be open in its editor.
 - **Tidying while you work is only for Blueprints,** and only for the graph that you clicked last. In a graph of a material every change would move everything, because everything is connected.
 
-## What others have and this does not
+## Compared with other tools
 
 Taken from the tools' own pages on 28 December 2026. None of them was run for this table. A dash means that the pages read do not say.
 
@@ -91,14 +86,12 @@ Taken from the tools' own pages on 28 December 2026. None of them was run for th
 | Niagara | scripts | – | yes | no | no | – |
 | Sound graphs | Sound Cue, MetaSound | Sound Cue | Sound Cue, MetaSound | – | no | – |
 | Formats while you work | as an option, one event at a time | yes | – | on command | on command | – |
-| Creates and connects nodes by keyboard | **no** | yes | – | – | – | – |
+| Creates and connects nodes by keyboard | no | yes | – | – | – | – |
 | Checks that the logic is unchanged | yes | – | yes | yes | – | – |
 | Keeps wires clear of nodes | draws lanes, adds nothing; or reroute nodes | reroute nodes | reroute nodes | few reroute nodes | reroute nodes | – |
 | Python | yes | – | yes | no | yes | – |
 | Command line | yes | – | yes | – | – | – |
 | Source | MIT | – | – | – | MIT | MIT |
-
-If you need PCG, or want to build nodes by keyboard, one of the others is the better choice today.
 
 ## What comes next
 
