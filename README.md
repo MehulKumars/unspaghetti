@@ -97,7 +97,14 @@ Shortcuts can be changed in Editor Preferences > Keyboard Shortcuts. Spacing, bo
 
 ### Let your AI agent do it
 
-Close the editor, change the two paths and paste this into Claude Code, Codex, Cursor or any other agent that can run commands:
+**Every Blueprint it edits, without being asked.** An agent cannot see how a graph looks, so its nodes end up anywhere. Give it the rule [Agents/unspaghetti.md](Agents/unspaghetti.md): it thinks about the logic only, and calls the plugin when it is done with a Blueprint. The agent needs a tool that runs Python in the open editor, for example from an MCP server for Unreal.
+
+| Agent | Where the rule goes, in the folder of your `.uproject` |
+|---|---|
+| Claude Code | copy the file to `.claude/rules/unspaghetti.md` |
+| Codex, Cursor and others that read `AGENTS.md` | add the text of the file to `AGENTS.md` |
+
+**Blueprints that are messy already.** Close the editor, change the two paths and paste this into Claude Code, Codex, Cursor or any other agent that can run commands:
 
 ```
 Tidy my Blueprints with the Unspaghetti plugin.
