@@ -20,6 +20,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 - **Wires on lanes in animation graphs.** They had been left out while an animation is being watched, and Unreal watches the preview from the moment the editor opens. Now they are drawn, and still show the weight of every pose by their thickness and the dots that run along them.
 - Saved pictures look like the editor: before, the colours were too pale, new icons were white squares, and the zoom level was written in the corner.
 - Titles of boxes write functions the way the nodes do: "Set Scalar Parameter Value", not "SetScalarParameterValue".
+- The outline counts the nodes of a graph without its boxes, as the message after a tidy does.
 - The toolbar button no longer shows a neat graph that keeps its layout as a failure.
 - `-Report` names every Blueprint with its folder, because two can have the same name. Names of graphs are in quotes, because a function can have a comma in its name.
 - A check after a tidy shows the same score as the tidy. Before, it measured the graph without the lanes that are drawn in it.

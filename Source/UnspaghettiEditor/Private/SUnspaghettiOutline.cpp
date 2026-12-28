@@ -1,8 +1,10 @@
 #include "SUnspaghettiOutline.h"
 
+#include "EdGraphNode_Comment.h"
 #include "GraphEditor.h"
 #include "GraphReader.h"
 #include "Kismet2/KismetEditorUtilities.h"
+#include "ReroutePoints.h"
 #include "Styling/AppStyle.h"
 #include "UnspaghettiEditorModule.h"
 #include "UnspaghettiSettings.h"
@@ -53,7 +55,8 @@ EActiveTimerReturnType SUnspaghettiOutline::Refresh(double, float)
 			E->Colour = B.kind == 0 ? Set.StartColour : B.kind == 1 ? Set.EveryFrameColour : B.kind == 2 ? Set.InputColour : B.kind == 3 ? Set.EventColour : B.kind == 4 ? Set.CustomEventColour : B.kind == 5 ? Set.NeverRunsColour : Set.StepColour; All.Add(E);
 		}
 	}
-	Heading = FText::Format(LOCTEXT("Heading", "{0}: {1} nodes, {2} events and sections"), FText::FromString(Now->GetName()), Now->Nodes.Num(), All.Num()); Rebuild(); return EActiveTimerReturnType::Continue;
+	int32 Count = 0; for (const UEdGraphNode* N : Now->Nodes) Count += N && !N->IsA<UEdGraphNode_Comment>() && !UnspaghettiEd::IsOurPoint(N);      // as in the message after a tidy
+	Heading = FText::Format(LOCTEXT("Heading", "{0}: {1} nodes, {2} events and sections"), FText::FromString(Now->GetName()), Count, All.Num()); Rebuild(); return EActiveTimerReturnType::Continue;
 }
 
 void SUnspaghettiOutline::Rebuild() { Shown.Reset(); for (const TSharedPtr<FOutlineEntry>& E : All) if (Filter.IsEmpty() || E->Title.Contains(Filter)) Shown.Add(E); if (List.IsValid()) List->RequestListRefresh(); }
