@@ -5,7 +5,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "UnspaghettiSettings.generated.h"
 
-UENUM()
+UENUM(BlueprintType)
 enum class EUnspaghettiLanes : uint8
 {
 	/** The editor's own curves. */
