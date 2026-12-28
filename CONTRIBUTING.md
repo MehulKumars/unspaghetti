@@ -21,6 +21,12 @@ The plugin, for one Unreal version:
 RunUAT BuildPlugin -Plugin=C:\path\Unspaghetti.uplugin -Package=C:\out\Unspaghetti -TargetPlatforms=Win64
 ```
 
+The tests inside the editor. They open Blueprint editors with nodes made for the test, press the shortcuts and run every command of the menu. Use a project of your own with the plugin in its `Plugins` folder; nothing is saved:
+
+```
+UnrealEditor C:\path\Project.uproject -ExecCmds="Automation RunTests Unspaghetti; Quit" -unattended
+```
+
 The downloads, one zip per Unreal version, from the last commit:
 
 ```
