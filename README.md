@@ -105,7 +105,7 @@ Project: C:/MyProject/MyProject.uproject    Folder: /Game/Blueprints
 
 1. Make a save point first: commit the project, or copy its Content folder to a place outside the project.
 2. Run UnrealEditor-Cmd.exe from Engine/Binaries/Win64 of the Unreal version that the project uses:
-   UnrealEditor-Cmd.exe <project> -run=Unspaghetti -Path=<folder> -Apply -Deep -Save -Report=C:/Reports/unspaghetti.csv
+   UnrealEditor-Cmd.exe <project> -run=Unspaghetti -Path=<folder> -Apply -Deep -Save -unattended -Report=C:/Reports/unspaghetti.csv
    It moves nodes, compares every Blueprint and its compiled program with the state before,
    and saves only those that passed.
 3. Read the report and the log. Tell me the score, overlaps and hidden wires before and after,
@@ -124,8 +124,8 @@ for report in unreal.UnspaghettiLibrary.tidy_blueprint(bp):
 ```
 
 ```
-UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Report=C:/Reports/scores.csv
-UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Apply -Deep -Save
+UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -unattended -Report=C:/Reports/scores.csv
+UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -unattended -Apply -Deep -Save
 ```
 
 The first command only measures. The second tidies, compares the compiled programs and saves what passed. [All switches and functions](docs/OPTIONS.md#command-line)
