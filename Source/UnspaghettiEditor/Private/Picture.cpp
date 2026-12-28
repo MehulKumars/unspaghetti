@@ -21,8 +21,8 @@ namespace UnspaghettiEd
 namespace
 {
 /** Newer engines take a float vector here, older ones only a double vector. Whatever this engine has is used. */
-template <typename T> auto LookAt(T& Editor, const FVector2f& Corner, int) -> decltype(void(static_cast<void (T::*)(const FVector2f&, float, const FGuid&)>(&T::SetViewLocation))) { Editor.SetViewLocation(Corner, 1.0f); }
-template <typename T> void LookAt(T& Editor, const FVector2f& Corner, long) { Editor.SetViewLocation(FVector2D(Corner), 1.0f); }
+template <typename T> auto LookAt(T& Editor, const FVector2f& Corner, float Zoom, int) -> decltype(void(static_cast<void (T::*)(const FVector2f&, float, const FGuid&)>(&T::SetViewLocation))) { Editor.SetViewLocation(Corner, Zoom); }
+template <typename T> void LookAt(T& Editor, const FVector2f& Corner, float Zoom, long) { Editor.SetViewLocation(FVector2D(Corner), Zoom); }
 }
 
 FString PictureFile(const UEdGraph* Graph)
@@ -41,10 +41,12 @@ bool SavePicture(UEdGraph* Graph, const FString& File, float Scale)
 
 	const FUntouched Guard(Graph); const TSharedRef<SGraphEditor> Editor = SNew(SGraphEditor).GraphToEdit(Graph).IsEditable(true).ShowGraphStateOverlay(false);
 	SGraphPanel* Panel = Editor->GetGraphPanel(); if (!Panel) return false;
-	Panel->Update(); LookAt(*Editor, FVector2f(Box.Min), 0);      // a new panel is empty until it is told to look at its graph
+	// The panel compares nodes with its size in pixels. Drawn smaller from the outside, it takes many nodes for out of sight, so most of the way goes over its own zoom levels.
+	float Zoom = 0.1f; for (const float Level : {0.125f, 0.15f, 0.175f, 0.2f, 0.225f, 0.25f, 0.375f, 0.5f, 0.675f, 0.75f, 0.875f, 1.0f}) if (Level <= Scale * 1.2f) Zoom = Level;
+	Panel->Update(); LookAt(*Editor, FVector2f(Box.Min), Zoom, 0); Zoom = Panel->GetZoomAmount();      // a new panel is empty until it is told to look at its graph
 	FWidgetRenderer Painter(true, true); const TStrongObjectPtr<UTextureRenderTarget2D> Target(FWidgetRenderer::CreateTargetFor(FVector2D(Pixels), TF_Bilinear, true)); if (!Target.IsValid()) return false;
 	// The first rounds lay the nodes out, the last one has everything in place.
-	for (int32 I = 0; I < 4; ++I) { Painter.DrawWidget(Target.Get(), Editor, Scale, FVector2D(Pixels), 0.1f); FlushRenderingCommands(); }
+	for (int32 I = 0; I < 4; ++I) { Painter.DrawWidget(Target.Get(), Editor, Scale / Zoom, FVector2D(Pixels), 0.1f); FlushRenderingCommands(); }
 	TArray<FColor> Colours; FTextureRenderTargetResource* Resource = Target->GameThread_GetRenderTargetResource(); if (!Resource || !Resource->ReadPixels(Colours) || Colours.Num() != Pixels.X * Pixels.Y) return false;
 	for (FColor& P : Colours) P.A = 255;
 	IFileManager::Get().MakeDirectory(*FPaths::GetPath(File), true); return FImageUtils::SaveImageByExtension(*File, FImageView(Colours.GetData(), Pixels.X, Pixels.Y));
