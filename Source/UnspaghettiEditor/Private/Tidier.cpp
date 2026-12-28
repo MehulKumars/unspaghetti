@@ -190,7 +190,7 @@ template <typename TMake> const TCHAR* Solve(const UEdGraph* Graph, const FGraph
 	R = Make(O); if (!S.bKeepOrder || KindOf(Graph) != EGraphKind::Blueprint) return TEXT("");
 	int32 Count = CountOurs(Graph); for (const unspaghetti::Node& N : C.Core.nodes) Count -= N.ours; for (const unspaghetti::Box& B : R.boxes) Count += B.comment < 0 || C.Core.nodes[B.comment].ours; if (!Count) return TEXT("");
 	const FBoxPlace Place = PlaceForBoxes(Graph, Count); if (Place.bSame || (Place.bInputsSame && !ReadsTwoRandomNumbers(Graph))) return TEXT("");
-	O.eventBoxes = O.sectionBoxes = O.neverRunsBox = false; R = Make(O); return Place.bInputsSame ? TEXT(" No new boxes: a step reads two random numbers, and a box could swap them.") : TEXT(" No new boxes: they would change which of two inputs in the same frame comes first.");
+	O.eventBoxes = O.sectionBoxes = O.neverRunsBox = false; R = Make(O); return Place.bInputsSame ? TEXT(" No new boxes: a step reads two random numbers, and a box could swap them.") : TEXT(" No new boxes: they would change the order in which input events are bound.");
 }
 
 /** Options for this graph. New boxes are only drawn in Blueprints: materials, Niagara and sounds keep their comments in objects of their own. */

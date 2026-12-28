@@ -91,7 +91,7 @@ With `-Deep` on the command line, or `get_program` and `compare_program` in Pyth
 
 1. Steps and temporary values get their number when they are met, so it does not matter where a block lies.
 2. Neighbouring calculations that do not need each other may change places. Everything else keeps its order: actions, values that are stored, random numbers, and functions that are called pure but change something. To know which calculation is which when several look the same, each one is told apart by where its values come from and what they are used for.
-3. Input events have to be bound in the same order. When two inputs come in the same frame, that order decides which one is handled first.
+3. Input events have to be bound in the same order. That order decides which one is handled first when several events answer the same key, for example "any key" and the key itself, when several Enhanced Input actions come in the same frame, and for axes. Two different keys are always handled in the order in which they were pressed.
 
 | Answer | Meaning |
 |---|---|

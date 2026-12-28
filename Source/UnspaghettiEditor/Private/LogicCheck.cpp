@@ -72,7 +72,7 @@ FString Disassemble(UBlueprint* Blueprint)
 	Functions.Sort([](const UFunction& A, const UFunction& B) { return A.GetName() < B.GetName(); });
 	FStringOutputDevice Out; Out.SetAutoEmitLineTerminator(true); FKismetBytecodeDisassembler Reader(Out);
 	for (UFunction* F : Functions) { Out.Logf(TEXT("== %s, %d bytes"), *F->GetName(), F->Script.Num()); if (F->Script.Num()) Reader.DisassembleStructure(F); }
-	// Two inputs of the same frame are handled in the order in which they were bound.
+	// The order in which inputs are bound can decide which one is handled first (CompileOrder.cpp).
 	Out.Logf(TEXT("== inputs in this order, 0 bytes"));
 	if (const UBlueprintGeneratedClass* Made = Cast<UBlueprintGeneratedClass>(Class)) for (const UDynamicBlueprintBinding* Binding : Made->DynamicBindingObjects) if (Binding && Binding->IsA<UInputDelegateBinding>())
 		for (TFieldIterator<FArrayProperty> It(Binding->GetClass()); It; ++It)

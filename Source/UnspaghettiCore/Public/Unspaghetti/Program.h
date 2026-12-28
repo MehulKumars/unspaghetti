@@ -32,7 +32,7 @@ enum class Does : uint8_t
 using WhatDoes = std::function<Does(const std::string&)>;
 
 /** Both listings: "== name, 123 bytes" before every function, then what FKismetBytecodeDisassembler prints. "== inputs in this order, 0 bytes" stands before the events
- *  that are bound to keys and actions, one in a line. Their order counts: it decides which of two inputs is handled first when both come in the same frame. */
+ *  that are bound to keys and actions, one in a line. Their order counts when several of them answer the same key, for the actions of Enhanced Input that come in the same frame, and for axes. */
 UNSPAGHETTICORE_API ProgramCheck comparePrograms(const std::string& before, const std::string& after, const WhatDoes& does);
 
 /** The same question for a function made of Blueprint nodes: it only calculates when it writes to nothing but its own variables and calls nothing that acts. */
