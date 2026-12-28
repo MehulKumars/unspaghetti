@@ -44,6 +44,7 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 
 - **A second tidy can move nodes.** In 1 of the 759 graphs, 41 of its 791 nodes: a hand-made box round events of different kinds had to let go of some of them, and only the second tidy knows that.
 - **30 of 221 hand-made boxes** no longer hold all of their nodes, because the nodes ended up in different places.
+- **A long comment between two close rows can lose a part of its text** behind the node below it. In 1,978 graphs that ship with UE 5.9 this happens to 93 of 1,958 hand-made boxes; before the tidy it was 26.
 - **Very large graphs take a moment.** 1,322 nodes: about 1 second. A random graph with 1,842 nodes and 2,783 wires: 2.7 seconds, and 595 of its wires stayed hidden.
 
 ## By design

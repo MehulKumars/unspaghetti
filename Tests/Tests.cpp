@@ -1,4 +1,5 @@
 // Random graphs, and everything the README promises checked on each of them.
+#include "GraphFile.h"
 #include "Unspaghetti/Core.h"
 #include <chrono>
 #include <cmath>
@@ -191,6 +192,12 @@ int main(int c, char** v)
 		const Graph h = applied(g, tidy(g, o)); const Result r = tidyEvents(h, {k}, o); int moved = 0; for (size_t q = 0; q < g.nodes.size(); ++q) moved += !g.nodes[q].comment && (std::fabs(r.pos[q].x - h.nodes[q].x) > .5 || std::fabs(r.pos[q].y - h.nodes[q].y) > .5); CHECK(moved == 0, "%d nodes of a tidy graph moved", moved);
 	}
 	{ const Graph m = messFlow(9, 900); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(m); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(m), b = measure(applied(m, r), r.routes, Wires::Straight); std::printf("flow: %d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score); }
+	for (int i = 0; i < 40; ++i)      // a long comment round one small node: its text needs more room than the node, on the right or above, also with a neighbour in the row
+	{
+		seedNow = uint32_t(500001 + i); Graph g; auto put = [&](double x, double w) { Node n; n.x = x; n.w = w; n.h = 90; n.gist = "Step"; return g.addNode(n); }; int from = -1; const int at = 1 + i % 4;
+		for (int k = 0; k < 5; ++k) { const int q = put(k * 700.0, 120 + 10 * (i % 9)); if (!k) g.nodes[size_t(q)].event = true; else g.addWire(from, g.addPin(q, false, true, 44)); from = g.addPin(q, true, true, 44); }
+		Node c; c.comment = true; c.x = at * 700 - 20; c.y = -60; c.w = 600; c.h = 200; c.title = std::string(size_t(20 + i), 'x'); g.addNode(c); check(g, Options()); const Graph h = applied(g, tidy(g)); CHECK(coveredTexts(h) == 0, "%d letters round step %d", 20 + i, at);
+	}
 	{
 		Metrics a, b; a.score = 80; b.score = 82; CHECK(worthIt(a, b, 0) && worthIt(a, b, 2) && !worthIt(a, b, 3), "points"); a.overlaps = 1; CHECK(worthIt(a, b, 3), "an overlap is gone"); b.hidden = 1; CHECK(!worthIt(a, b, 1) && worthIt(a, b, 0), "a wire more is hidden");
 		const Graph g = mess(5, 60), h = applied(g, tidy(g)), again = applied(h, tidy(h)); CHECK(worthIt(measure(g), measure(h), 3), "a mess is worth it"); CHECK(!worthIt(measure(h), measure(again), 1), "a tidy graph is not");

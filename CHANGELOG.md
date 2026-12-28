@@ -14,6 +14,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 
 ### New since the first run
 
+- Long comments round small nodes stay readable: their box gets wider or higher. Before, a node covered the second line of the text.
 - New boxes are put where the compiler does not notice them. In 9 of 230 Blueprints of Epic's templates they had changed the order in which input events are bound.
 - A graph in which a new box could still make two random numbers or two input events change places gets no new boxes.
 - `-Deep` follows the program instead of comparing text, so a Blueprint in which only blocks have moved is no longer refused. In Python: `compare_program`.

@@ -217,10 +217,10 @@ Result tidy(const Graph& g, const Options& o)
 		std::vector<int> own; for (int h : heads) if (has(c, h)) own.push_back(h);
 		if (!own.empty()) heads = own;
 		if (heads.empty()) { notes.push_back(c); continue; }
-		const TextSize ts = textSize(text(c)); Rect good; size_t most = 0; std::set<int> goodIn; double goodFont = 0;
+		const TextSize ts = textSize(text(c)); Rect good; size_t most = 0; std::set<int> goodIn; double goodFont = 0; bool covered = false;      // covered: a node hides a part of the text
 		std::vector<char> isIn(n, 0);
-		for (int look = 0; look < 2 && !most; ++look)
-			for (size_t from = 0; from < std::min<size_t>(3, heads.size()) && most < heads.size() - from; ++from)
+		for (int look = 0; look < 2 && (!most || covered); ++look)
+			for (size_t from = 0; from < std::min<size_t>(3, heads.size()) && most < heads.size() - from + covered; ++from)
 			{
 				std::fill(isIn.begin(), isIn.end(), char(0)); Rect body; bool any = false;
 				for (size_t to = from; to < heads.size(); ++to)
@@ -229,12 +229,29 @@ Result tidy(const Graph& g, const Options& o)
 					Rect full = body; const double pad = look ? 6 : 14; double top = 0;
 					for (size_t q = 0; q < kids.size(); ++q) { bool all = true; for (int k : kids[q].second) all = all && isIn[size_t(k)]; if (all) { Rect z = B[size_t(kids[q].first)].r; if (z.y0 < full.y0) top = 6; grow(full, z); } }
 					double font = look ? 12 : std::min(std::max(12.0, N(c).font), std::max(12.0, (full.w() + 2 * pad - 20) / (.74 * std::max(4, ts.longest)))); font = std::floor(std::min(font, 24.0));
-					Rect r{full.x0 - pad, full.y0 - barHeight(font, ts.lines) - 4 - top, full.x1 + pad, full.y1 + pad};
-					bool dirty = S.any(r, [&](int j) { return !isIn[size_t(id[size_t(j)])]; });
-					const Rect bar{r.x0, r.y0, r.x1, r.y0 + barHeight(font, ts.lines)};
-					for (size_t q = 0; q < B.size() && !dirty; ++q) dirty = cuts(r, B[q].r) || touch(bar, Rect{B[q].r.x0, B[q].r.y0, B[q].r.x1, B[q].r.y0 + barHeight(B[q].font)});
-					if (dirty) { if (to - from > 24) break; continue; }
-					if (to - from + 1 > most) { most = to - from + 1; good = r; goodFont = font; goodIn.clear(); for (size_t e = from; e <= to; ++e) for (int k : hang[size_t(heads[e])]) goodIn.insert(k); }
+					auto other = [&](int j) { return !isIn[size_t(id[size_t(j)])]; };
+					auto box = [&](double w, int lines) { return Rect{full.x0 - pad, full.y0 - barHeight(font, lines) - 4 - top, full.x0 - pad + w, full.y1 + pad}; };
+					auto clean = [&](const Rect& r, int lines)
+					{
+						if (S.any(r, other)) return false;
+						const Rect bar{r.x0, r.y0, r.x1, r.y0 + barHeight(font, lines)};
+						for (const Box& b : B) if (cuts(r, b.r) || touch(bar, Rect{b.r.x0, b.r.y0, b.r.x1, b.r.y0 + barHeight(b.font, textLines(b.title, b.r.w(), b.font))})) return false;
+						return true;
+					};
+					// A text that does not fit is broken into more lines. A wider box is tried first, as far as there is room on the right, then a higher one.
+					const double narrow = full.w() + 2 * pad; Rect r = box(narrow, ts.lines); const int broken = textLines(text(c), narrow, font); bool hides = broken > ts.lines, found = false;
+					if (hides)
+					{
+						double wide = std::min(ts.longest * .74 * font + 21, std::max(narrow, 640.0)); const double x = r.x0;
+						S.any(Rect{r.x0, r.y0, x + wide + 40, r.y1}, [&](int j) { if (other(j)) wide = std::min(wide, S.all()[size_t(j)].x0 - 40 - x); return false; });
+						for (const Box& b : B) if (b.r.y0 < r.y1 && r.y0 < b.r.y1 && b.r.x1 > x + narrow) wide = std::min(wide, (b.r.x0 > x + narrow ? b.r.x0 : b.r.x1) - 8 - x);
+						const int lines = textLines(text(c), wide, font);
+						if (wide > narrow && lines <= 4 && clean(box(wide, lines), lines)) { r = box(wide, lines); found = true; }
+						else if (broken <= 4 && clean(box(narrow, broken), broken)) { r = box(narrow, broken); found = true; }
+						hides = !found;
+					}
+					if (!found && !clean(r, ts.lines)) { if (to - from > 24) break; continue; }
+					if (to - from + 1 > most || (to - from + 1 == most && covered && !hides)) { most = to - from + 1; good = r; goodFont = font; covered = hides; goodIn.clear(); for (size_t e = from; e <= to; ++e) for (int k : hang[size_t(heads[e])]) goodIn.insert(k); }
 				}
 			}
 		if (!most) { notes.push_back(c); continue; }
