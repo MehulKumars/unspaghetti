@@ -47,7 +47,7 @@ flowchart LR
 ```
 
 - The layout from before every tidy is kept, so you can put it back days later.
-- `-Deep` on the command line compiles before and after and compares the bytecode. It is strict: [new boxes alone can make it refuse](docs/LIMITS.md#by-design).
+- `-Deep` on the command line compiles before and after and [compares the two programs](docs/HOW_IT_WORKS.md#the-same-program), step by step.
 - Graphs in which a position has a meaning, such as Behavior Trees, are refused.
 
 ## Install
@@ -103,7 +103,7 @@ UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Repor
 UnrealEditor-Cmd Project.uproject -run=Unspaghetti -Path=/Game/Blueprints -Apply -Deep -Save
 ```
 
-The first command only measures. The second tidies, compares the bytecode and saves what passed. [All switches and functions](docs/OPTIONS.md#command-line)
+The first command only measures. The second tidies, compares the compiled programs and saves what passed. [All switches and functions](docs/OPTIONS.md#command-line)
 
 ## How it is built
 

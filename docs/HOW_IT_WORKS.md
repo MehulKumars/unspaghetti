@@ -81,9 +81,25 @@ The logic cannot change by design: only positions, comment boxes and, if you wan
 | Pins | id, name, direction, type, value, hidden or shown |
 | Connections | every wire, in its order. With reroute points: every wire from its first to its last pin, straight through the points |
 
-If anything differs, the tidy is undone and the message names the node. With `-Deep` on the command line, or `get_program` in Python, the Blueprint is also compiled before and after and the bytecode is compared as text. New comment boxes alone can change that text, [here is why](LIMITS.md#by-design).
+If anything differs, the tidy is undone and the message names the node.
 
 **Why positions do not matter to a Blueprint:** the compiler follows wires. In a few other graph types, such as Behavior Trees, children run in the order of their position. Those graphs are refused.
+
+### The same program?
+
+With `-Deep` on the command line, or `get_program` and `compare_program` in Python, the Blueprint is also compiled before and after. Comparing the bytecode as text would be too strict: [a new comment box alone](LIMITS.md#by-design) can make the compiler put a block in another place. So the two programs are followed step by step, from every event and over every jump:
+
+1. Steps and temporary values get their number when they are met, so it does not matter where a block lies.
+2. Neighbouring calculations that do not need each other may change places. Everything else keeps its order: actions, values that are stored, random numbers, and functions that are called pure but change something.
+
+| Answer | Meaning |
+|---|---|
+| identical | byte for byte, apart from numbers that change with every compile |
+| the same steps in the same order | only the blocks lie elsewhere |
+| the same steps, calculations in another order | only calculations that do not need each other |
+| DIFFERENT in ... | the first step that is not the same, before and after |
+
+To test the check itself, faults are planted in random programs with every change of this repository: other values, jumps, sources and events, swapped actions, swapped random numbers. All of them have to be found.
 
 ## One event at a time
 

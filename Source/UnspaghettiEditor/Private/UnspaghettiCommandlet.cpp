@@ -35,7 +35,7 @@ int32 UUnspaghettiCommandlet::Main(const FString& Params)
 			const FUnspaghettiReport R = bApply ? UnspaghettiEd::Tidy(Graph) : UnspaghettiEd::Check(Graph); ++Graphs; bNew |= R.bTidied; bGood &= R.bLogicSame && (R.bTidied || R.bLeftAlone || !bApply); UE_LOG(LogUnspaghettiRun, Display, TEXT("%s / %s"), *Blueprint->GetName(), *R.Message);
 			Csv += FString::Printf(TEXT("%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.3f,%s,%s\n"), *Blueprint->GetName(), *Graph->GetName(), R.Nodes, R.Wires, R.ScoreBefore, R.ScoreAfter, R.OverlapsBefore, R.OverlapsAfter, R.HiddenWiresBefore, R.HiddenWiresAfter, R.NeverRuns, R.Seconds, R.bLogicSame ? TEXT("same") : TEXT("DIFFERENT"), !bApply ? TEXT("checked") : R.bTidied ? TEXT("tidied") : R.bLeftAlone ? TEXT("left as it is") : TEXT("failed"));
 		}
-		if (bApply && bDeep) { const FString After = UnspaghettiEd::Disassemble(Blueprint); const bool bSame = After == Program; UE_LOG(LogUnspaghettiRun, Display, TEXT("%s / bytecode %s (%d characters)"), *Blueprint->GetName(), bSame ? TEXT("identical") : TEXT("DIFFERENT"), After.Len()); bGood &= bSame; }
+		if (bApply && bDeep) { const UnspaghettiEd::FProgramCheck C = UnspaghettiEd::ComparePrograms(Blueprint, Program, UnspaghettiEd::Disassemble(Blueprint)); UE_LOG(LogUnspaghettiRun, Display, TEXT("%s / compiled program: %s"), *Blueprint->GetName(), *C.Text); bGood &= C.bSame; }
 		if (!bGood) { ++Bad; UE_LOG(LogUnspaghettiRun, Warning, TEXT("%s is not saved"), *Name); } else if (bNew && bSave) Packages.Add(Blueprint->GetOutermost());
 	}
 	if (Packages.Num()) UEditorLoadingAndSavingUtils::SavePackages(Packages, true);

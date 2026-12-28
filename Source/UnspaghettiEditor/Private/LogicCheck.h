@@ -22,6 +22,10 @@ struct FLogicPrint
 	FString Compare(const FLogicPrint& Other) const;
 };
 
-/** Bytecode of a compiled Blueprint as text. */
+/** Compiles the Blueprint and returns its bytecode as text. */
 FString Disassemble(UBlueprint* Blueprint);
+
+/** Whether two texts of Disassemble() are the same program, and in words what is different or in what way they are the same. */
+struct FProgramCheck { bool bSame = false; FString Text; };
+FProgramCheck ComparePrograms(const UBlueprint* Blueprint, const FString& Before, const FString& After);
 }

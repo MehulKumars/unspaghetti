@@ -1,12 +1,15 @@
 // unspaghetti_tool <file> [wires=leave|curves|straight|points] [all] [boxes=off] [columns=<n>] [quiet] [again] [event=<node>] [svg=<folder>] [save=<file>]    measures every graph of a file before and after a tidy.
+// unspaghetti_tool program <before> <after>    compares two listings made with get_program(), as if no function acted by itself.
 // event: only the event of that node is tidied. save: writes the tidy graphs into a file of the same format.
 #include "GraphFile.h"
+#include "Unspaghetti/Program.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 
 using namespace unspaghetti;
 static void svg(const std::string& path, const Graph& g, const std::vector<Route>& routes, Wires style)
@@ -40,8 +43,17 @@ static void svg(const std::string& path, const Graph& g, const std::vector<Route
 	f << "</svg>\n";
 }
 
+static int program(const char* before, const char* after)
+{
+	auto text = [](const char* path) { std::ifstream f(path, std::ios::binary); return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()); };
+	const auto t = std::chrono::steady_clock::now(); const ProgramCheck r = comparePrograms(text(before), text(after), [](const std::string& f) { return f.find("Random") != std::string::npos ? Does::Random : Does::Calculate; }); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
+	const char* say[] = {"identical", "the same steps, blocks lie elsewhere", "the same steps, independent calculations in another order", "DIFFERENT"}; std::printf("%s (%.0f ms)\n", say[int(r.same)], ms); if (r.same != Sameness::Different) return 0;
+	std::printf("in %s\nbefore: %s\nafter: %s\n", r.function.c_str(), r.before.c_str(), r.after.c_str()); return 1;
+}
+
 int main(int c, char** v)
 {
+	if (c == 4 && !std::strcmp(v[1], "program")) return program(v[2], v[3]);
 	if (c < 2) { std::printf("unspaghetti_tool <file> [wires=leave|curves|straight|points] [all] [boxes=off] [columns=<n>] [quiet] [again] [event=<node>] [svg=<folder>] [save=<file>]\n"); return 2; }
 	Options o; bool quiet = false, again = false; int unstable = 0, moved = 0, event = -1, boxes = 0, otherBoxes = 0; std::string folder, save;
 	for (int i = 2; i < c; ++i) { const std::string a = v[i]; if (a == "wires=leave") o.wires = Wires::Leave; else if (a == "wires=curves") o.wires = Wires::Curves; else if (a == "wires=points") o.wires = Wires::Points; else if (a == "all") o.allWiresStraight = true; else if (a == "quiet") quiet = true; else if (a == "again") again = true; else if (a.rfind("svg=", 0) == 0) folder = a.substr(4); else if (a.rfind("save=", 0) == 0) save = a.substr(5); else if (a.rfind("event=", 0) == 0) event = std::atoi(a.c_str() + 6); else if (a == "boxes=off") o.eventBoxes = o.sectionBoxes = o.neverRunsBox = false; else if (a.rfind("columns=", 0) == 0) o.columns = std::atoi(a.c_str() + 8); }
