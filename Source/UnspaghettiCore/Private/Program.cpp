@@ -39,28 +39,31 @@ struct Statement
 	std::vector<std::string> writes, reads;
 };
 
-struct Function { std::string name; std::vector<Statement> steps; long entry = -1; };       // entry: where in the event graph this event starts
+struct Function { std::string name; std::vector<Statement> steps; long entry = -1; std::vector<std::string> inputs; };       // entry: where in the event graph this event starts
+const char* const Inputs = "inputs in this order";       // not a function: the events that are bound to keys and actions
 using Program = std::vector<Function>;
 
 bool isTemporary(const std::string& n) { return starts(n, 0, "CallFunc_") || starts(n, 0, "K2Node_") || starts(n, 0, "Temp_"); }
 std::string plain(const std::string& n) { size_t e = n.size(); while (e && isDigit(n[e - 1])) --e; return e && e < n.size() && n[e - 1] == '_' ? n.substr(0, e - 1) : n; }
 
-/** Functions made for key events get a new number with every compile. In the text they are called by their rank. */
+/** Functions made for input events get a new number with every compile. In the text they are called by their rank among those with the same name. */
 std::string steady(const std::string& text)
 {
-	struct Place { size_t from, to; long number; }; std::vector<Place> places; std::set<long> numbers;
-	for (size_t p = text.find("InpActEvt_"); p != std::string::npos; p = text.find("InpActEvt_", p + 1))
+	struct Place { size_t from, to; long number; const std::set<long>* all; }; std::vector<Place> places; std::map<std::string, std::set<long>> numbers;
+	for (size_t p = text.find("Inp"); p != std::string::npos; p = text.find("Inp", p + 1))
 	{
-		size_t end = p; while (end < text.size() && isWord(text[end])) ++end;
+		size_t end = p, word = p; while (word < text.size() && text[word] != '_' && isWord(text[word])) ++word;
+		if ((p && isWord(text[p - 1])) || word < p + 6 || text.compare(word - 3, 4, "Evt_") != 0) continue;       // InpActEvt_, InpAxisEvt_, InpTchEvt_ ...
+		while (end < text.size() && isWord(text[end])) ++end;
 		const size_t node = text.find("K2Node_", p); if (node == std::string::npos || node >= end) continue;
 		for (size_t q = text.find("Event_", node); q != std::string::npos && q < end; q = text.find("Event_", q + 1)) if (isDigit(text[q + 6]))
 		{
 			size_t e = q + 6; while (e < end && isDigit(text[e])) ++e;
-			if (places.empty() || places.back().from != q + 6) places.push_back({q + 6, e, std::strtol(text.c_str() + q + 6, nullptr, 10)}); numbers.insert(places.back().number); break;
+			std::set<long>& same = numbers[text.substr(p, q + 6 - p)]; const long number = std::strtol(text.c_str() + q + 6, nullptr, 10); same.insert(number); places.push_back({q + 6, e, number, &same}); break;
 		}
 	}
 	std::string out; out.reserve(text.size()); size_t done = 0;
-	for (const Place& p : places) { out.append(text, done, p.from - done); out += "r" + std::to_string(std::distance(numbers.begin(), numbers.find(p.number))); done = p.to; }
+	for (const Place& p : places) { out.append(text, done, p.from - done); out += "r" + std::to_string(std::distance(p.all->begin(), p.all->find(p.number))); done = p.to; }
 	out.append(text, done, std::string::npos); return out;
 }
 
@@ -112,6 +115,7 @@ size_t targetOf(const std::vector<Line>& L)
 {
 	const std::string head = L.empty() ? std::string() : say(L[0]); size_t to = 0;
 	if (starts(head, 0, "Let (") || starts(head, 0, "Let Obj ") || starts(head, 0, "Let WeakObjPtr ") || starts(head, 0, "LetBool ") || starts(head, 0, "LetDelegate ")) { if (L.size() > 2 && say(L[1]) == "Variable:") to = 2; }
+	else if (starts(head, 0, "BindDelegate ")) { if (L.size() > 2 && say(L[1]) == "Delegate:") to = 2; }
 	else if (head == "set array" || head == "set set" || head == "set map") to = 1;
 	return to < L.size() && to && isLocal(say(L[to])) ? to : 0;
 }
@@ -162,6 +166,7 @@ Program read(const std::string& text, const WhatDoes& does)
 		if (l.find_first_not_of(" \t") == std::string::npos) continue;
 		if (starts(l, 0, "== ") && l.size() > 6 && l.compare(l.size() - 6, 6, " bytes") == 0) { close(); waiting.clear(); p.emplace_back(); aliases.emplace_back(); p.back().name = l.substr(3, l.rfind(", ") - 3); continue; }
 		if (p.empty()) continue;
+		if (p.back().name == Inputs) { p.back().inputs.push_back(l); continue; }
 		if (starts(l, 0, "Label_0x")) { close(); p.back().steps.emplace_back(); now = &p.back().steps.back(); now->at = std::strtol(l.c_str() + 8, nullptr, 16); continue; }
 		if (!now) continue;
 		const std::string c = callOf(l); if (!c.empty()) now->calls.push_back(c);
@@ -230,7 +235,7 @@ void loosen(Program& p)
 using Names = std::unordered_map<std::string, size_t>;
 std::vector<std::string> follow(const Program& p, const Function& f, Names& names, const Names* frame)
 {
-	std::vector<std::string> out; const std::vector<Statement>& S = f.steps; if (S.empty()) return out;
+	std::vector<std::string> out; const std::vector<Statement>& S = f.steps; if (S.empty()) return f.inputs;
 	std::unordered_map<long, size_t> at; for (size_t i = 0; i < S.size(); ++i) at.emplace(S[i].at, i);
 	struct Start { std::string name; long at; }; std::vector<Start> todo; std::unordered_map<size_t, size_t> seen;
 	auto write = [&](const Statement& s, std::vector<long>& to)
@@ -281,7 +286,8 @@ std::vector<std::string> follow(const Program& p, const Function& f, Names& name
 
 bool sameSteps(const Program& a, const Program& b, ProgramCheck& r)
 {
-	auto sorted = [](const Program& p) { std::vector<const Function*> l; for (const Function& f : p) l.push_back(&f); std::sort(l.begin(), l.end(), [](const Function* x, const Function* y) { return isEventGraph(*x) != isEventGraph(*y) ? isEventGraph(*x) : x->name < y->name; }); return l; };
+	auto lists = [](const Program& p) { return std::any_of(p.begin(), p.end(), [](const Function& f) { return f.name == Inputs; }); }; const bool inputs = lists(a) && lists(b);       // older listings do not have them
+	auto sorted = [inputs](const Program& p) { std::vector<const Function*> l; for (const Function& f : p) if (inputs || f.name != Inputs) l.push_back(&f); std::sort(l.begin(), l.end(), [](const Function* x, const Function* y) { return isEventGraph(*x) != isEventGraph(*y) ? isEventGraph(*x) : x->name < y->name; }); return l; };
 	const auto A = sorted(a), B = sorted(b); Names fa, fb;
 	for (size_t i = 0; i < std::max(A.size(), B.size()); ++i)
 	{

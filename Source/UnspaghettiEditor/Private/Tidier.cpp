@@ -254,7 +254,7 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Se
 {
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
 	const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); const double Start = FPlatformTime::Seconds(); Report.Graph = Graph->GetName(); const FLogicPrint Before = Fingerprint(Graph, S);
-	const TSet<UEdGraphNode*> Only = Selected ? WithOwnBoxes(Graph, *Selected) : TSet<UEdGraphNode*>(); const FGraphCopy C = Copy(Graph, Selected ? &Only : nullptr); if (!C.Nodes.Num()) { Report.Message = TEXT("There is nothing to tidy."); return Report; }
+	const TSet<UEdGraphNode*> Only = Selected ? WithOwnBoxes(Graph, *Selected) : TSet<UEdGraphNode*>(); const FGraphCopy C = Copy(Graph, Selected ? &Only : nullptr); if (!C.Nodes.Num()) { Report.bLeftAlone = true; Report.Message = TEXT("There is nothing to tidy."); return Report; }
 	const bool bBoxes = !KeepsRandomOrder(Graph, S); unspaghetti::Options O = OptionsFor(Graph, S, bBoxes); const bool bPoints = O.wires == unspaghetti::Wires::Points; if (Selected) { const bool bWhole = IsWholeEvent(Only, C); O.part = bWhole && HasOthers(Graph, Only); O.eventBoxes &= bWhole; O.neverRunsBox = false; O.columns = 1; }
 	unspaghetti::Result R = unspaghetti::tidy(C.Core, O); if (bPoints) OnlyPossible(C, R.routes); if (Selected) StandFree(Graph, C, R);
 	if (!Compare(Report, C, R, O, Selected ? 0 : S.SmallestGain))

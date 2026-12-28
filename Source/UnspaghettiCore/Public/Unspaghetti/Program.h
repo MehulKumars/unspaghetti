@@ -31,7 +31,8 @@ enum class Does : uint8_t
 /** Asked for every function: "Class::Function", "self::Function" for one of the Blueprint itself, "::Function" when only the name is known. */
 using WhatDoes = std::function<Does(const std::string&)>;
 
-/** Both listings: "== name, 123 bytes" before every function, then what FKismetBytecodeDisassembler prints. */
+/** Both listings: "== name, 123 bytes" before every function, then what FKismetBytecodeDisassembler prints. "== inputs in this order, 0 bytes" stands before the events
+ *  that are bound to keys and actions, one in a line. Their order counts: it decides which of two inputs is handled first when both come in the same frame. */
 UNSPAGHETTICORE_API ProgramCheck comparePrograms(const std::string& before, const std::string& after, const WhatDoes& does);
 
 /** The same question for a function made of Blueprint nodes: it only calculates when it writes to nothing but its own variables and calls nothing that acts. */

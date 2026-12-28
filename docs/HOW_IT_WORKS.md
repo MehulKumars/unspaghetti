@@ -91,6 +91,7 @@ With `-Deep` on the command line, or `get_program` and `compare_program` in Pyth
 
 1. Steps and temporary values get their number when they are met, so it does not matter where a block lies.
 2. Neighbouring calculations that do not need each other may change places. Everything else keeps its order: actions, values that are stored, random numbers, and functions that are called pure but change something.
+3. Input events have to be bound in the same order. When two inputs come in the same frame, that order decides which one is handled first.
 
 | Answer | Meaning |
 |---|---|
@@ -98,6 +99,7 @@ With `-Deep` on the command line, or `get_program` and `compare_program` in Pyth
 | the same steps in the same order | only the blocks lie elsewhere |
 | the same steps, calculations in another order | only calculations that do not need each other |
 | DIFFERENT in ... | the first step that is not the same, before and after |
+| NOT COMPARED | the Blueprint does not compile, before or after |
 
 To test the check itself, faults are planted in random programs with every change of this repository: other values, jumps, sources and events, swapped actions, swapped random numbers. All of them have to be found.
 
