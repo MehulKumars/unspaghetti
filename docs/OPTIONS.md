@@ -55,7 +55,7 @@ It waits as long as a mouse button is down, a menu is open or you are typing in 
 |---|---|---|
 | Smallest Gain | 0 | a whole graph keeps its layout when a tidy would raise its score by fewer points than this, unless nodes lie on top of each other; 0 = always tidy. 3 is a good value for a whole project |
 | Check Logic | on | compare before and after, undo if anything differs |
-| Keep Random Order | on | no new boxes in a graph in which one could make [two random numbers change places](LIMITS.md#by-design) |
+| Keep Order | on | no new boxes in a graph in which they would make [input events or two random numbers change places](LIMITS.md#by-design) |
 | Keep Old Layouts | on | keep the layout from before every tidy in `Saved/Unspaghetti` |
 | Old Layouts Per Graph | 20 | the oldest ones are removed |
 
