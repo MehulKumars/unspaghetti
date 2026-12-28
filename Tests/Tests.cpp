@@ -205,6 +205,20 @@ int main(int c, char** v)
 		Node c; c.comment = true; c.x = at * 700 - 20; c.y = -60; c.w = 600; c.h = 200; c.title = std::string(size_t(20 + i), 'x'); g.addNode(c); check(g, Options()); const Graph h = applied(g, tidy(g)); CHECK(coveredTexts(h) == 0, "%d letters round step %d", 20 + i, at);
 	}
 	{
+		// One value for the first and the last of three events, and between them a wide one: the wire has to go all the way round it.
+		int hidden = 0; for (int steps = 8; steps < 20; ++steps)
+		{
+			seedNow = uint32_t(700001 + steps); Graph g; auto put = [&](double w, double h) { Node n; n.x = 40.0 * double(g.nodes.size()); n.w = w; n.h = h; n.gist = "Step"; return g.addNode(n); }; const int value = put(220, 60), read = g.addPin(value, true, false, 18);
+			for (int e = 0; e < 3; ++e)
+			{
+				const int start = put(160, 60); g.nodes[size_t(start)].event = true; g.nodes[size_t(start)].title = "Event number " + std::to_string(e); int from = g.addPin(start, true, true, 44); const int list = e == 1 ? put(140, 130) : -1; if (list >= 0) { g.nodes[size_t(list)].splitter = true; g.addWire(from, g.addPin(list, false, true, 44)); }
+				for (int row = 0; row < (e == 1 ? 3 : 1); ++row) { if (list >= 0) from = g.addPin(list, true, true, 44 + 26 * row); for (int k = 0; k < (e == 1 ? steps : 4); ++k) { const int q = put(150 + 37 * (g.nodes.size() * 7 % 11), 160); g.addWire(from, g.addPin(q, false, true, 44)); from = g.addPin(q, true, true, 44); if (e != 1 && k == 2) g.addWire(read, g.addPin(q, false, false, 90)); } }
+			}
+			check(g, Options()); const Result r = tidy(g); hidden += measure(applied(g, r), r.routes, Wires::Straight).hidden;
+		}
+		CHECK(hidden == 0, "%d wires hide behind a wide event", hidden);
+	}
+	{
 		Metrics a, b; a.score = 80; b.score = 82; CHECK(worthIt(a, b, 0) && worthIt(a, b, 2) && !worthIt(a, b, 3), "points"); a.overlaps = 1; CHECK(worthIt(a, b, 3), "an overlap is gone"); b.hidden = 1; CHECK(!worthIt(a, b, 1) && worthIt(a, b, 0), "a wire more is hidden");
 		const Graph g = mess(5, 60), h = applied(g, tidy(g)), again = applied(h, tidy(h)); CHECK(worthIt(measure(g), measure(h), 3), "a mess is worth it"); CHECK(!worthIt(measure(h), measure(again), 1), "a tidy graph is not");
 	}

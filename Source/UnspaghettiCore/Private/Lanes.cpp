@@ -193,10 +193,11 @@ private:
 		for (const Try& a : t)
 		{
 			const Point p{a.x, a.y}; const double l = S.ray(p, 0, Clear), r = S.ray(p, 1, Clear); if (r - l < 8 || l >= a.x || r <= a.x) continue;
+			if (T.anyAt(Rect{a.x - Clear, a.y - Clear, a.x + Clear, a.y + Clear})) continue;      // no lane runs over a box title, so it must not take the place of one that can be used
+			bool twice = false; for (const Exit& q : out) twice |= std::fabs(q.y - a.y) < o.laneGap / 2 && q.lo == l && q.hi == r; if (twice) continue;      // two lanes at nearly the same height are one
 			int* n = nullptr; for (auto& q : seen) if (q.first.first == l && q.first.second == r) { n = &q.second; break; }
 			if (!n) { seen.push_back({{l, r}, 0}); n = &seen.back().second; }
 			if (++*n > perSpan) continue;
-			bool twice = false; for (const Exit& q : out) twice |= q.y == a.y && q.lo == l; if (twice) continue;
 			out.push_back(Exit{a.x, a.y, l, r}); if (out.size() >= most) break;
 		}
 		return out;
@@ -229,10 +230,12 @@ private:
 			gap = o.laneGap / (1 << turn); if (turn == 2 && !behind(wire, {})) break;
 			if (search(wire, a, b, big, points) || (turn && longWay(wire, a, b, points))) return true;
 		}
+		// Every corridor near its ends is closed, for example by one large event in between: round the outside then.
+		if (behind(wire, {})) for (int turn = 0; turn < 2; ++turn) { gap = o.laneGap / (1 << turn); if (search(wire, a, b, big, points, true)) return true; }
 		return false;
 	}
 
-	bool search(int wire, Point a, Point b, bool big, std::vector<Point>& points)
+	bool search(int wire, Point a, Point b, bool big, std::vector<Point>& points, bool everywhere = false)
 	{
 		const Wire& w = g.wires[size_t(wire)]; const int pin = w.from; const int na = rectOf[size_t(g.pins[size_t(w.from)].node)], nb = rectOf[size_t(g.pins[size_t(w.to)].node)];
 		near(pin, a, 1, big, na); near(w.to, b, -1, false, nb); open(exits[pin], a, 1, pin, -1, E1); open(exits[w.to], b, -1, pin, w.to, E2); const std::vector<Way>& old = trunks[pin];
@@ -258,6 +261,7 @@ private:
 			const double from = std::min(p.x, b.x), to = std::max(p.x, b.x); const size_t i0 = size_t(std::lower_bound(xs.begin(), xs.end(), p.x) - xs.begin()), i1 = size_t(std::lower_bound(xs.begin(), xs.end(), b.x) - xs.begin());
 			const size_t reach = 16; picks.clear(); auto around = [&](size_t i) { for (size_t k = i > reach ? i - reach : 0; k < std::min(xs.size(), i + reach); ++k) picks.push_back(k); };
 			around(i0); around(i1); if (to - from > 1) for (size_t k = std::min(i0, i1), e = std::max(i0, i1), st = std::max<size_t>(1, (e - k) / 32); k < e; k += st) picks.push_back(k);
+			if (everywhere) { double last = -1e9; for (size_t k = 0; k < xs.size(); ++k) if (xs[k] - last >= o.laneGap) { picks.push_back(k); last = xs[k]; } }
 			std::sort(picks.begin(), picks.end()); picks.erase(std::unique(picks.begin(), picks.end()), picks.end()); for (size_t k : picks) look(xs[k]);
 			look(p.x); look(b.x - 24);
 			for (const Exit& q : E2)
@@ -266,6 +270,7 @@ private:
 				for (const Column& c : columns) if (q.y > c.up && q.y < c.down && c.x > q.lo + 8 && c.x < q.hi - 8)
 				{
 					const Way t{cost(p.x, p.y, c.x, q.y, q.x), p.x, p.y, c.x, q.y, q.x, false}; if (n == 4 && top[3].cost <= t.cost) continue;
+					if (everywhere && W.anyAt(Rect{c.x - Clear, std::min(p.y, q.y), c.x + Clear, std::max(p.y, q.y)})) continue;
 					int i = n < 4 ? n++ : 3;
 					for (; i > 0 && top[i - 1].cost > t.cost; --i) top[i] = top[i - 1];
 					top[i] = t;

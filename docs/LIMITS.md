@@ -45,7 +45,7 @@ This first run also found five bugs that no test outside the editor could show, 
 | The 230 of the templates, saved and loaded again by a freshly started editor | the same nodes, pins, values, connections and hand-written comments in all 744 graphs |
 | The 100 largest, in the editor window: tidy, undo, redo, old layout back | right in all 100 |
 | Nodes on top of each other | 602 before, 0 after |
-| Wires hidden behind nodes, of 48,544 | 4,663 before, 480 after |
+| Wires hidden behind nodes, of 48,544 | 4,663 before, 444 after |
 
 The mistakes that these tests brought to light are corrected and listed in the [changelog](../CHANGELOG.md).
 
@@ -55,19 +55,19 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 
 | | Before | After | What is left |
 |---|---|---|---|
-| Wires hidden behind nodes | 12,876 | 378 | about 1 in 80, nearly all in very dense graphs |
-| Crossings | 116,585 | 31,181 | a value that many steps read still crosses a lot |
+| Wires hidden behind nodes | 12,876 | 297 | about 1 in 100, nearly all in very dense graphs |
+| Crossings | 116,585 | 28,077 | a value that many steps read still crosses a lot |
 | Overlapping nodes | 2,242 | 0 | only inside `[Lock]` boxes, which are left alone |
 
 - **A second tidy can move nodes.** In 1 of the 759 graphs, 41 of its 791 nodes: a hand-made box round events of different kinds had to let go of some of them, and only the second tidy knows that.
 - **30 of 221 hand-made boxes** no longer hold all of their nodes, because the nodes ended up in different places.
 - **A long comment between two close rows can lose a part of its text** behind the node below it. In 1,978 graphs that ship with UE 5.9 this happens to 93 of 1,958 hand-made boxes; before the tidy it was 26.
-- **Very large graphs take a moment.** 1,322 nodes: about 1 second. A random graph with 1,842 nodes and 2,783 wires: 2.7 seconds, and 595 of its wires stayed hidden.
+- **Very large graphs take a moment.** 1,322 nodes: 0.4 seconds. A random graph with 1,842 nodes and 2,783 wires: 2.3 seconds, and 341 of its wires stayed hidden.
 
 ## By design
 
 - **Lanes need the plugin.** They are drawn, not stored. A colleague without the plugin sees the new positions and boxes, but normal curves. If that matters, put in reroute points.
-- **Reroute points are real nodes.** On the 759 graphs it takes 9,528 of them for 5,704 wires. They are only put into Blueprints. Wires of delegates and of pins without a type get none.
+- **Reroute points are real nodes.** On the 759 graphs it takes 9,895 of them for 5,856 wires. They are only put into Blueprints. Wires of delegates and of pins without a type get none.
 - **Reroute points can change an order that rarely matters.** Unreal follows connections in the order in which they were made. When one output feeds two values and both of them change something, for example two "Random Float in Range from Stream" on one stream, they can swap places. The same happens when you double-click a wire by hand. `-Deep` compares the programs and shows it.
 - **In a few graphs, new boxes change the order of independent calculations.** Unreal's compiler puts all event graphs into one list of nodes, takes out what is not needed and closes each gap with the last node of the list. Every comment box is such a gap, also one drawn by hand. The plugin goes through the same steps for every place in the list and puts its boxes where they change nothing. Where no such place exists, blocks can end up elsewhere, and values that do not need each other can be worked out in another order. The result is the same, with two exceptions: two random numbers that are read by the same step, and [input events that can answer at the same time](HOW_IT_WORKS.md#the-same-program), can swap. A graph in which that could happen gets no new boxes, and the message says so.
 - **A tidy cannot know what your own C++ does.** A pure function written in C++ that changes something, or draws a random number without "Random" in its name, is not recognised.
