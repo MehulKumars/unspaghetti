@@ -133,6 +133,8 @@ Materials, animation graphs, Niagara scripts, Sound Cues and MetaSounds have no 
 5. **Your comment boxes are laid out first, each as one piece,** and then placed like a big node. So a box always keeps every node it held. A node inside two boxes belongs to the smaller one.
 6. **What leads to no result** goes to the end, and the message says how many nodes that are.
 
+Where the editor draws the wires itself, a wire does not follow its free strip. There the ends of long wires are pulled level more firmly, and four layouts from close to roomy are tried. The one with the best score is taken.
+
 | | Positions | Wires on lanes | New boxes |
 |---|---|---|---|
 | Blueprint | yes | yes | yes |

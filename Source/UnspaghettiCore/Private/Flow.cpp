@@ -13,6 +13,9 @@ namespace
 {
 constexpr double Side = 28, Strip = 14, Outer = 48, OuterHead = 128, BoxGap = 44;
 
+/** How firmly a long wire is kept level, and the room beside it and between the columns. Where Unreal draws the wires, a level wire with some room is all that keeps it in plain sight. */
+struct Room { double level = 2, beside = 14, wide = 1; };
+
 /** Something that stands in one column: a node, a finished box, or the place where a wire enters or leaves a box. */
 struct Item { double w = 0, h = 0; int id = -1; bool gate = false; };
 struct Edge { int from, to; double fy, ty; int pin; };       // items, heights inside them, the output pin the wire starts at
@@ -29,7 +32,7 @@ struct Piece
 class Columns
 {
 public:
-	Columns(const std::vector<Item>& items, const std::vector<Edge>& edges, const Options& options) : I(items), E(edges), o(options), n(items.size()) {}
+	Columns(const std::vector<Item>& items, const std::vector<Edge>& edges, const Options& options, const Room& space) : I(items), E(edges), o(options), room(space), n(items.size()) {}
 
 	std::vector<Point> run(double& w, double& h)
 	{
@@ -39,7 +42,7 @@ public:
 private:
 	struct Spot { int item; double w, h; int col; double y; int at; };                    // item -1 = strip for a long wire
 	struct Arc { int l, r; double ly, ry; double weight; };                               // left spot feeds right spot
-	const std::vector<Item>& I; const std::vector<Edge>& E; const Options& o; const size_t n;
+	const std::vector<Item>& I; const std::vector<Edge>& E; const Options& o; const Room room; const size_t n;
 	std::vector<char> back; std::vector<int> seq, col; std::vector<Spot> S; std::vector<Arc> A;
 	std::vector<std::vector<int>> colOf, toRight, toLeft;                                 // spots of a column; arcs of a spot
 	static size_t u(int i) { return size_t(i); }
@@ -103,8 +106,8 @@ private:
 		{
 			const int from = p.first.first; int far = col[u(from)]; for (const Edge* e : p.second) far = std::min(far, col[u(e->to)]);
 			std::vector<int> chain(size_t(col[u(from)] - far + 1), -1); chain[0] = from; int l = from; double ly = p.second[0]->fy;
-			for (int c = col[u(from)] - 1; c > far; --c) { const int d = spot(-1, 0, Strip, c); arc(l, d, ly, Strip / 2, l == from ? 2 : 8); chain[size_t(col[u(from)] - c)] = d; l = d; ly = Strip / 2; }
-			for (const Edge* e : p.second) { const int k = chain[size_t(col[u(from)] - col[u(e->to)] - 1)]; arc(k, e->to, k == from ? e->fy : Strip / 2, e->ty, k == from ? 1 : 2); }
+			for (int c = col[u(from)] - 1; c > far; --c) { const int d = spot(-1, 0, Strip, c); arc(l, d, ly, Strip / 2, l == from ? room.level : 8); chain[size_t(col[u(from)] - c)] = d; l = d; ly = Strip / 2; }
+			for (const Edge* e : p.second) { const int k = chain[size_t(col[u(from)] - col[u(e->to)] - 1)]; arc(k, e->to, k == from ? e->fy : Strip / 2, e->ty, k == from ? 1 : room.level); }
 		}
 		int most = 0; for (const Spot& s : S) most = std::max(most, s.col);
 		colOf.assign(size_t(most) + 1, std::vector<int>());
@@ -177,7 +180,7 @@ private:
 	{
 		const Item* p = S[u(a)].item >= 0 ? &I[u(S[u(a)].item)] : nullptr; const Item* q = S[u(b)].item >= 0 ? &I[u(S[u(b)].item)] : nullptr; const bool thin = !p || p->gate, thinB = !q || q->gate;
 		if (thin && thinB) return 2;
-		return thin || thinB ? 14 : std::max(12.0, o.helperGapY) + (o.grid > 1 ? o.grid : 0);
+		return thin || thinB ? room.beside : std::max(12.0, o.helperGapY) + (o.grid > 1 ? o.grid : 0);
 	}
 
 	/** Level wires first: every spot goes to the middle of the heights its wires ask for, as far as the order allows. */
@@ -218,7 +221,7 @@ private:
 			{
 				// Room for the upright parts of the wires between the two columns.
 				std::set<std::pair<int, int>> bent; for (int s : colOf[c]) for (int a : toRight[u(s)]) if (std::fabs(S[u(s)].y + A[u(a)].ly - S[u(A[u(a)].r)].y - A[u(a)].ry) > 9) bent.insert({s, int(A[u(a)].ly)});
-				const bool edge = wide[c] <= 0 || wide[c - 1] <= 0; x -= std::max(edge ? 20.0 : o.gapX, std::min(420.0, 28 + o.laneGap * double(bent.size())));
+				const bool edge = wide[c] <= 0 || wide[c - 1] <= 0; x -= std::max(edge ? 20.0 : o.gapX * room.wide, std::min(420.0, 28 + o.laneGap * double(bent.size())));
 			}
 			right[c] = x; x -= wide[c];
 		}
@@ -230,7 +233,7 @@ private:
 class Flow
 {
 public:
-	Flow(const Graph& graph, const Options& options) : g(graph), o(options), n(graph.nodes.size()) {}
+	Flow(const Graph& graph, const Options& options, const Room& space = Room()) : g(graph), o(options), room(space), n(graph.nodes.size()) {}
 
 	Result run()
 	{
@@ -239,7 +242,7 @@ public:
 	}
 
 private:
-	const Graph& g; const Options& o; const size_t n; Result R;
+	const Graph& g; const Options& o; const Room room; const size_t n; Result R;
 	std::vector<char> use; std::vector<int> up; std::vector<std::vector<int>> kids; std::vector<Piece> piece; std::vector<char> frozen;
 	const Node& N(int i) const { return g.nodes[size_t(i)]; }
 	int nodeOf(int pin) const { return g.pins[size_t(pin)].node; }
@@ -302,7 +305,7 @@ private:
 		{
 			const std::vector<int>& m = groups[r]; std::unordered_map<int, int> local; std::vector<Item> it; for (int i : m) { local[i] = int(it.size()); it.push_back(items[size_t(i)]); }
 			std::vector<Edge> ed; for (const Edge& e : edges) if (root(e.from) == r) { Edge q = e; q.from = local[e.from]; q.to = local[e.to]; ed.push_back(q); }
-			Part p; const std::vector<Point> at_ = Columns(it, ed, o).run(p.w, p.h); p.dead = false; bool any = false, live = false;
+			Part p; const std::vector<Point> at_ = Columns(it, ed, o, room).run(p.w, p.h); p.dead = false; bool any = false, live = false;
 			for (size_t i = 0; i < m.size(); ++i)
 			{
 				if (it[i].gate) continue;
@@ -393,5 +396,17 @@ private:
 };
 }
 
-Result tidyFlow(const Graph& g, const Options& o) { return Flow(g, o).run(); }
+Result tidyFlow(const Graph& g, const Options& o)
+{
+	if (!o.plainWires) return Flow(g, o).run();
+	// No lanes: the curves go where the nodes send them. A few layouts, from close to roomy, and the one with the best score. The one the graph has already stays.
+	Result best; long long most = -1;
+	for (const Room& r : {Room{8, 14, 1}, Room{8, 50, 1}, Room{8, 50, 1.5}, Room{8, 80, 2}})
+	{
+		Result now = Flow(g, o, r).run(); bool has = true; for (size_t i = 0; i < g.nodes.size() && has; ++i) has = g.nodes[i].comment || (std::fabs(now.pos[i].x - g.nodes[i].x) < .5 && std::fabs(now.pos[i].y - g.nodes[i].y) < .5);
+		if (has) return now;
+		const Metrics m = measure(applied(g, now)); const long long good = m.score * 1000000LL + 999999 - std::min(999999, m.hidden); if (good > most) { most = good; best = std::move(now); }
+	}
+	return best;
+}
 }

@@ -182,7 +182,7 @@ int main(int c, char** v)
 		if (i % 5 == 0) { o.eventBoxes = i % 2 == 0; o.sectionBoxes = !o.eventBoxes; o.neverRunsBox = i % 4 == 0; o.grid = i % 3 ? 16 : 1; o.wrap = i % 4 ? 3000 : 0; o.columns = i % 4; o.allWiresStraight = i % 2 != 0; check(g, o); }
 	}
 	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(300001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 7 ? 16 : 1; check(wideList(seedNow), o); }
-	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(100001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 7 ? 16 : 1; o.neverRunsBox = i % 4 != 0; check(messFlow(seedNow, 2 + i % 80), o); }
+	for (int i = 0; i < rounds; ++i) { seedNow = uint32_t(100001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 7 ? 16 : 1; o.neverRunsBox = i % 4 != 0; o.plainWires = o.wires == Wires::Leave && i % 8; check(messFlow(seedNow, 2 + i % 80), o); }
 	for (int i = 0; i < rounds; ++i)
 	{
 		seedNow = uint32_t(200001 + i); Options o; o.wires = Wires(i % 4); o.grid = i % 5 ? 16 : 1; const Graph g = i % 3 ? mess(seedNow, 3 + i % 90) : messFlow(seedNow, 2 + i % 80); const int k = int((uint32_t(i) * 7919u) % g.nodes.size()); checkEvent(g, k, o);
@@ -190,6 +190,12 @@ int main(int c, char** v)
 		bool plain = true; for (const Node& n : g.nodes) plain = plain && !(n.comment && !n.ours); if (!plain || g.flow) continue;
 		checkWork(g, o, seedNow);
 		const Graph h = applied(g, tidy(g, o)); const Result r = tidyEvents(h, {k}, o); int moved = 0; for (size_t q = 0; q < g.nodes.size(); ++q) moved += !g.nodes[q].comment && (std::fabs(r.pos[q].x - h.nodes[q].x) > .5 || std::fabs(r.pos[q].y - h.nodes[q].y) > .5); CHECK(moved == 0, "%d nodes of a tidy graph moved", moved);
+	}
+	{
+		// Where the editor draws the wires, the layout has to keep them in sight: fewer hide than without that aim, and it is still the same with a second tidy.
+		int before = 0, plain = 0, seen = 0; Options o; o.wires = Wires::Leave; Options p = o; p.plainWires = true;
+		for (int i = 0; i < 60; ++i) { seedNow = uint32_t(600001 + i); const Graph g = messFlow(seedNow, 10 + i); before += measure(g).hidden; plain += measure(applied(g, tidy(g, o))).hidden; seen += measure(applied(g, tidy(g, p))).hidden; }
+		std::printf("curves of the editor: hidden wires %d -> %d, with room for them %d\n", before, plain, seen); CHECK(seen * 10 < plain * 9, "%d of %d", seen, plain);
 	}
 	{ const Graph m = messFlow(9, 900); const auto t = std::chrono::steady_clock::now(); const Result r = tidy(m); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); const Metrics a = measure(m), b = measure(applied(m, r), r.routes, Wires::Straight); std::printf("flow: %d nodes and %d wires in %.0f ms: hidden wires %d -> %d, crossings %d -> %d, overlaps %d -> %d, score %d -> %d\n", a.nodes, a.wires, ms, a.hidden, b.hidden, a.crossings, b.crossings, a.overlaps, b.overlaps, a.score, b.score); }
 	for (int i = 0; i < 40; ++i)      // a long comment round one small node: its text needs more room than the node, on the right or above, also with a neighbour in the row
