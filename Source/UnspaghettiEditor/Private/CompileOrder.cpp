@@ -31,7 +31,8 @@ bool HasInput(const UEdGraphNode* Node) { return Node->Pins.ContainsByPredicate(
 /** The graph behind a macro or a collapsed node. */
 const UEdGraph* Inside(const UEdGraphNode* Node) { if (const UK2Node_MacroInstance* M = Cast<UK2Node_MacroInstance>(Node)) return M->GetMacroGraph(); const UK2Node_Composite* C = Cast<UK2Node_Composite>(Node); return C ? C->BoundGraph.Get() : nullptr; }
 
-/** An event for a key, a button or an action. They are bound in the order of the list, and called in that order when they come in the same frame. */
+/** An event for a key, a button or an action. They are bound in the order of the list. Unreal calls them in that order when several answer the same key, when
+ *  several actions of Enhanced Input come in the same frame, and for axes. Two different keys are always handled in the order in which they were pressed. */
 bool IsInputEvent(const UEdGraphNode* Node) { return Node && Node->GetClass()->GetName().Contains(TEXT("Input")) && HasExec(Node) && !Node->Pins.ContainsByPredicate([](const UEdGraphPin* P) { return IsExec(P) && P->Direction == EGPD_Input; }); }
 
 /** The list of nodes as the compiler builds it. */
