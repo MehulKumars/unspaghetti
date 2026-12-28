@@ -4,10 +4,10 @@
 <p align="center">
 <a href="https://github.com/MehulKumars/unspaghetti/actions/workflows/core.yml"><img src="https://github.com/MehulKumars/unspaghetti/actions/workflows/core.yml/badge.svg" alt="Engine tests"></a>
 <img src="https://img.shields.io/badge/Unreal_Engine-5.5_%7C_5.9-313131?logo=unrealengine" alt="Unreal Engine 5.5 and 5.9">
-<img src="https://img.shields.io/badge/state-beta-e0a030" alt="State: beta">
+<img src="https://img.shields.io/badge/release-0.1.0_beta_3-3a6ea5" alt="Release 0.1.0 beta 3">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3c8c5a" alt="MIT license"></a>
 </p>
-<p align="center"><a href="#install">Install</a> · <a href="#use">Use</a> · <a href="docs/EXAMPLES.md">Examples</a> · <a href="docs/HOW_IT_WORKS.md">How it works</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/OPTIONS.md">Options</a> · <a href="docs/LIMITS.md">Where it falls short</a></p>
+<p align="center"><a href="#install">Install</a> · <a href="#use">Use</a> · <a href="docs/EXAMPLES.md">Examples</a> · <a href="docs/HOW_IT_WORKS.md">How it works</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/OPTIONS.md">Options</a> · <a href="docs/LIMITS.md">Tests and limits</a></p>
 
 **Before:** 25 nodes placed in a grid, the way scripts and AI tools do it. 26 of 28 wires run behind nodes.
 
@@ -19,8 +19,10 @@
 
 <sub>Pictures from UE 5.9, made with the plugin's own "Save a picture". The door is invented, and you can <a href="docs/EXAMPLES.md#a-door">paste it into your own project</a>. More: <a href="docs/EXAMPLES.md">a player character with 90 nodes, a material, nodes added later</a>.</sub>
 
-> [!WARNING]
-> **Beta.** It has tidied one real project in UE 5.5.4 (76 Blueprints, 14,804 nodes) and 518 Blueprints that ship with UE 5.9. All were checked for the same logic afterwards. Nobody but its makers has used it yet, so keep your project under version control. [Exact state](docs/LIMITS.md)
+**Tested on 594 Blueprints:** 76 from a real game in UE 5.5 and 518 that ship with UE 5.9. After the tidy, every node, value and connection was the same in all of them. [The results](docs/LIMITS.md)
+
+> [!TIP]
+> Commit or copy your Blueprints before the first big tidy. Then you, or your AI agent, can compare them with the originals afterwards.
 
 ## What it does
 
@@ -58,9 +60,9 @@ flowchart LR
 2. Unpack it into the `Plugins` folder of your project (make one if there is none), so that you get `YourProject/Plugins/Unspaghetti/Unspaghetti.uplugin`.
 3. Start Unreal. It works in Blueprint-only and in C++ projects.
 
-Beta 1 and 2 close the editor at every start. Please use beta 3 or later. Until it is on the page, build it yourself:
+**Any other UE 5 version, or your own build**
 
-**Any other version, or your own build**
+The downloads are built and tested for 5.5 and 5.9. For another version, build the plugin from source and try it on a copy of a few Blueprints first.
 
 Copy this repository to `YourProject/Plugins/Unspaghetti`. A C++ project builds it when you open it. For a Blueprint-only project build it once, with Visual Studio and its C++ workload installed:
 
@@ -128,9 +130,15 @@ The engine alone, one thread, laptop with a Ryzen 7 250, 759 graphs of a private
 
 About 2 seconds for all of them, 0.4 seconds for the largest (1,322 nodes). Laying out one event again, as it happens while you work, takes 0.2 ms on average and 7 ms at most. `unspaghetti_tool` measures any graph you export from the menu.
 
-## Where it falls short
+## What it supports
 
-Only UE 5.5 and 5.9 on Windows are tested, there is no PCG or Control Rig, and some wires stay hidden in very dense graphs. The [full list](docs/LIMITS.md) includes what other tools have and this one does not, and what comes next.
+| | |
+|---|---|
+| **Engine** | UE 5.5 and 5.9 on Windows, ready to install |
+| **Graphs** | Blueprints, materials, animation graphs, Niagara scripts, Sound Cues, MetaSounds |
+| **Not yet** | PCG, Control Rig |
+
+All test results, the known limits and a comparison with other tools: [Tests and limits](docs/LIMITS.md)
 
 ## Help
 
