@@ -382,5 +382,6 @@ bool UUnspaghettiLibrary::ExportGraph(UEdGraph* Graph, const FString& File, bool
 TArray<UEdGraph*> UUnspaghettiLibrary::GetGraphs(UBlueprint* Blueprint) { return UnspaghettiEd::GraphsOf(Blueprint); }
 UEdGraph* UUnspaghettiLibrary::GetOpenGraph() { return UnspaghettiEd::FLastGraph::Get().Find(); }
 FString UUnspaghettiLibrary::GetProgram(UBlueprint* Blueprint) { return UnspaghettiEd::Disassemble(Blueprint); }
+FString UUnspaghettiLibrary::CompareProgram(UBlueprint* Blueprint, const FString& Before) { return UnspaghettiEd::ComparePrograms(Blueprint, Before, UnspaghettiEd::Disassemble(Blueprint)).Text; }
 
 #undef LOCTEXT_NAMESPACE

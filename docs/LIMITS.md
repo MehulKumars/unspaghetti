@@ -50,9 +50,9 @@ On 759 graphs of one private project (25,262 nodes, 30,804 wires):
 
 - **Lanes need the plugin.** They are drawn, not stored. A colleague without the plugin sees the new positions and boxes, but normal curves. If that matters, put in reroute points.
 - **Reroute points are real nodes.** On the 759 graphs it takes 9,528 of them for 5,704 wires. They are only put into Blueprints. Wires of delegates and of pins without a type get none.
-- **Reroute points can change an order that rarely matters.** Unreal follows connections in the order in which they were made. When one output feeds two values and both of them change something, for example two "Random Float in Range from Stream" on one stream, they can swap places. The same happens when you double-click a wire by hand. `-Deep` compares the bytecode and shows it.
+- **Reroute points can change an order that rarely matters.** Unreal follows connections in the order in which they were made. When one output feeds two values and both of them change something, for example two "Random Float in Range from Stream" on one stream, they can swap places. The same happens when you double-click a wire by hand. `-Deep` compares the programs and shows it.
 - **New boxes can change the order of independent calculations.** Before Unreal's compiler sorts the nodes, it takes out those without a connection and puts the last node of the list into each gap. Every comment box is such a node, also one drawn by hand. So blocks can end up in another place, and values that do not need each other can be worked out in another order. The result is the same, except for random numbers: two of them in a row can swap. Without boxes the compiled code of every Blueprint we tried was byte for byte the same. Switch off the three box options if you need that.
-- **`-Deep` is stricter than it should be.** It compares the bytecode as text, so it also refuses a Blueprint in which only blocks have moved. With boxes switched on that happens often. A comparison by what runs after what is the next step.
+- **`-Deep` is a check of its own, not part of every tidy,** because compiling a big Blueprint takes seconds.
 - **It does not make a graph smaller.** Nothing is moved into functions, no node is copied or removed. A graph that does too much still does too much.
 - **Titles are simple.** They name the event and the first few steps. They do not explain intent.
 - **Some graphs are refused.** Behavior Trees and state machines, because position or arrangement means something there. PCG and Control Rig, because they store positions in a way of their own.
@@ -83,7 +83,7 @@ If you need PCG, or want to build nodes by keyboard, one of the others is the be
 
 ## What comes next
 
-1. `-Deep` that follows the program instead of comparing text, and a tidy without new boxes when random numbers would swap.
+1. A tidy without new boxes when random numbers would swap.
 2. Real screenshots.
 3. UE 5.6, 5.7 and 5.8, then the older versions.
 4. Fewer crossings for values that many steps read: an option for small copies of plain reads next to each reader.

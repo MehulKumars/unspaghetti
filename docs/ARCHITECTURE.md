@@ -141,7 +141,7 @@ flowchart LR
     apply -->|yes| tidy["tidy in memory"] --> logic{"logic same?"}
     logic -->|no| skip["never saved<br/>exit code 1"] --> report
     logic -->|yes| deep{"-Deep?"}
-    deep -->|yes| code{"bytecode same?"}
+    deep -->|yes| code{"same program?"}
     code -->|no| skip
     code -->|yes| save
     deep -->|no| save["-Save writes it"]
@@ -160,6 +160,7 @@ flowchart LR
 | `Private/Flow.cpp` | `tidy()` for graphs without an execution line: materials, animation, Niagara, sound |
 | `Private/Lanes.cpp` | `route()`: ways for wires |
 | `Private/Points.cpp` | `knots()`: a lane as reroute points, shared between the wires of one pin |
+| `Private/Program.cpp` | `comparePrograms()`: two compiled Blueprints, compared by what runs after what |
 | `Private/Measure.cpp` | `measure()`: the editor's curve, overlaps, hidden wires, crossings, score |
 | `Private/Internal.h` | small helpers shared by those seven |
 | **UnspaghettiEditor** | |
@@ -171,7 +172,7 @@ flowchart LR
 | `Private/Tidier.cpp` | applies a result, undo, old layouts |
 | `Private/KeepTidy.cpp` | notices new wires and has their event tidied, if that is switched on |
 | `Private/ReroutePoints.cpp` | puts reroute nodes in and takes them out; everything else looks straight through them |
-| `Private/LogicCheck.cpp` | fingerprint of the logic, bytecode as text |
+| `Private/LogicCheck.cpp` | fingerprint of the logic, bytecode as text, what functions do |
 | `Private/WireLanes.cpp` | lanes in the background, drawing, hovering |
 | `Private/SUnspaghettiOutline.cpp` | the outline tab |
 | `Private/Picture.cpp` | whole graph into a PNG |

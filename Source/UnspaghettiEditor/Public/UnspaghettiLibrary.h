@@ -71,6 +71,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static TArray<UEdGraph*> GetGraphs(UBlueprint* Blueprint);
 	/** The graph that was clicked last, in whatever editor. The graph of an open material or Niagara script can only be reached this way. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static UEdGraph* GetOpenGraph();
-	/** Compiles the Blueprint and returns its bytecode as text: the same text before and after a tidy means the same program. */
+	/** Compiles the Blueprint and returns its bytecode as text. */
 	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FString GetProgram(UBlueprint* Blueprint);
+	/** Compiles the Blueprint and compares it with an earlier text of GetProgram by what runs after what. Says in what way it is the same, or starts with DIFFERENT and says where. */
+	UFUNCTION(BlueprintCallable, Category = "Unspaghetti") static FString CompareProgram(UBlueprint* Blueprint, const FString& Before);
 };

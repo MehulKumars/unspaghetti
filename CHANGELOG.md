@@ -14,6 +14,7 @@ Beta 1 and 2 have all of these. Please do not use them.
 
 ### New since the first run
 
+- `-Deep` follows the program instead of comparing text, so a Blueprint in which only blocks have moved is no longer refused. In Python: `compare_program`.
 - An option and `-Gain=` on the command line: a graph that is neat already keeps its layout.
 
 ### What it can do

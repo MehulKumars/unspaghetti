@@ -69,7 +69,7 @@ It waits as long as a mouse button is down, a menu is open or you are typing in 
 | `-List=C:/names.txt` | only those in the file, one per line |
 | `-Apply` | tidy in memory; without it nothing is changed |
 | `-Gain=3` | the option Smallest Gain for this run: neat graphs stay as they are, and a Blueprint without a tidied graph is not saved |
-| `-Deep` | with `-Apply`: compile before and after and compare the bytecode as text. Best with the box options off, because [new boxes alone can change the text](LIMITS.md#by-design) |
+| `-Deep` | with `-Apply`: compile before and after and [compare the programs](HOW_IT_WORKS.md#the-same-program) |
 | `-Save` | with `-Apply`: save the Blueprints that passed |
 | `-Report=C:/out.csv` | one line per graph: size, score, overlaps, hidden wires, logic, and what was done |
 
@@ -92,5 +92,6 @@ The exit code is 1 when a check failed.
 | `get_graphs(blueprint)` | the graphs that can be tidied |
 | `get_open_graph()` | the graph that was clicked last, in any editor: the only way to reach the graph of an open material or Niagara script |
 | `get_program(blueprint)` | compiles and returns the bytecode as text |
+| `compare_program(blueprint, before)` | compiles, compares with an earlier text of `get_program` and says in what way it is the same; a text that starts with `DIFFERENT` says where it is not |
 | `save_picture(graph, file, scale)` | the whole graph as PNG or JPG |
 | `export_graph(graph, file, with_names)` | sizes, positions and connections as text, for a bug report |

@@ -10,13 +10,17 @@
 #include "Misc/SecureHash.h"
 #include "ReroutePoints.h"
 #include "ScriptDisassembler.h"
+#include "UObject/UObjectIterator.h"
 #include "UObject/UnrealType.h"
+#include "Unspaghetti/Program.h"
 #if __has_include("Misc/StringOutputDevice.h")      // up to 5.5 this class lives in UnrealString.h
 #include "Misc/StringOutputDevice.h"
 #endif
 
 namespace UnspaghettiEd
 {
+using EDoes = unspaghetti::Does;
+
 static FString HashOf(const FString& T) { return FMD5::HashAnsiString(*FString::FromInt(T.Len())) + FMD5::HashBytes(reinterpret_cast<const uint8*>(*T), uint64(T.Len()) * sizeof(TCHAR)); }
 
 FLogicPrint FLogicPrint::Take(const UEdGraph* Graph, bool bThroughPoints)
@@ -68,5 +72,57 @@ FString Disassemble(UBlueprint* Blueprint)
 	FStringOutputDevice Out; Out.SetAutoEmitLineTerminator(true); FKismetBytecodeDisassembler Reader(Out);
 	for (UFunction* F : Functions) { Out.Logf(TEXT("== %s, %d bytes"), *F->GetName(), F->Script.Num()); if (F->Script.Num()) Reader.DisassembleStructure(F); }
 	return MoveTemp(Out);
+}
+
+/** Knows what functions do. "Pure" is a box that anybody can tick, so a function made of nodes is read as well. */
+class FFunctions
+{
+public:
+	explicit FFunctions(const UClass* In) : Self(In) {}
+
+	EDoes Ask(const std::string& Name)
+	{
+		const FString Text(UTF8_TO_TCHAR(Name.c_str())); FString Class, Function; if (!Text.Split(TEXT("::"), &Class, &Function)) return EDoes::Act;
+		if (Class == TEXT("self")) return Self ? Ask(Self->FindFunctionByName(*Function)) : EDoes::Act;
+		if (const EDoes* Found = Names.Find(Text)) return *Found;
+		// Only the name is known, or the class without its path: then the worst function of that name counts.
+		const FName Wanted(*Function); bool bAny = false, bAct = false, bRandom = false;
+		for (TObjectIterator<UFunction> It; It && !bAct; ++It)
+		{
+			const UClass* Owner = It->GetFName() == Wanted ? It->GetOwnerClass() : nullptr; if (!Owner || Owner->HasAnyClassFlags(CLASS_NewerVersionExists) || FKismetEditorUtilities::IsClassABlueprintSkeleton(Owner) || (!Class.IsEmpty() && Owner->GetName() != Class)) continue;
+			const EDoes One = Ask(*It); bAny = true; bAct = One == EDoes::Act; bRandom |= One == EDoes::Random;
+		}
+		return Names.Add(Text, !bAny || bAct ? EDoes::Act : bRandom ? EDoes::Random : EDoes::Calculate);
+	}
+
+	EDoes Ask(UFunction* F)
+	{
+		if (!F || !F->HasAnyFunctionFlags(FUNC_BlueprintPure)) return EDoes::Act;
+		if (F->HasAnyFunctionFlags(FUNC_Native) || !F->Script.Num()) return F->GetName().Contains(TEXT("Random")) ? EDoes::Random : EDoes::Calculate;
+		if (const EDoes* Found = Known.Find(F)) return *Found;
+		Known.Add(F, EDoes::Act);      // while it is being read: nobody knows what a function does that calls itself
+		const TGuardValue<const UClass*> Inside(Self, F->GetOwnerClass());
+		FStringOutputDevice Out; Out.SetAutoEmitLineTerminator(true); Out.Logf(TEXT("== %s, %d bytes"), *F->GetName(), F->Script.Num()); FKismetBytecodeDisassembler(Out).DisassembleStructure(F);
+		const EDoes Does = unspaghetti::whatDoes(TCHAR_TO_UTF8(*Out), [this](const std::string& Name) { return Ask(Name); }); return Known.Add(F, Does);
+	}
+
+private:
+	const UClass* Self;
+	TMap<FString, EDoes> Names;
+	TMap<const UFunction*, EDoes> Known;
+};
+
+FProgramCheck ComparePrograms(const UBlueprint* Blueprint, const FString& Before, const FString& After)
+{
+	if (!Blueprint || Before.IsEmpty() || After.IsEmpty()) return {false, TEXT("DIFFERENT: there is no program to compare")};
+	FFunctions Functions(Blueprint->GeneratedClass); const unspaghetti::ProgramCheck C = unspaghetti::comparePrograms(TCHAR_TO_UTF8(*Before), TCHAR_TO_UTF8(*After), [&Functions](const std::string& Name) { return Functions.Ask(Name); });
+	auto Short = [](const std::string& T) { FString S(UTF8_TO_TCHAR(T.c_str())); S.ReplaceInline(TEXT("\n"), TEXT(" ")); while (S.ReplaceInline(TEXT("  "), TEXT(" "))) {} return S.TrimStartAndEnd().Left(400); };
+	switch (C.same)
+	{
+	case unspaghetti::Sameness::Text: return {true, TEXT("identical")};
+	case unspaghetti::Sameness::Steps: return {true, TEXT("the same steps in the same order")};
+	case unspaghetti::Sameness::Values: return {true, TEXT("the same steps, calculations that do not need each other in another order")};
+	default: return {false, FString::Printf(TEXT("DIFFERENT in %s: \"%s\" became \"%s\""), UTF8_TO_TCHAR(C.function.c_str()), *Short(C.before), *Short(C.after))};
+	}
 }
 }
