@@ -201,12 +201,22 @@ template <typename TMake> const TCHAR* Solve(const UEdGraph* Graph, const FGraph
 	O.eventBoxes = O.sectionBoxes = O.neverRunsBox = false; R = Make(O); return Place.bInputsSame ? TEXT(" No new boxes: a step reads two random numbers, and a box could swap them.") : TEXT(" No new boxes: they would change the order in which input events are bound.");
 }
 
+/** Why this graph gets no points: they could change an order that matters. Null when it can have them. A graph that has points already keeps them. */
+const TCHAR* NoPointsHere(const UEdGraph* Graph, const UUnspaghettiSettings& S)
+{
+	if (!S.bKeepOrder || KindOf(Graph) != EGraphKind::Blueprint || HasOurPoints(Graph)) return nullptr;
+	if (PointsMoveInputs(Graph)) return TEXT(" No reroute points: they could change the order in which input events are bound.");
+	return ReadsTwoRandomNumbers(Graph) ? TEXT(" No reroute points: a step reads two random numbers, and they could swap.") : nullptr;
+}
+const TCHAR* PointsNote(const UEdGraph* Graph, const UUnspaghettiSettings& S) { const TCHAR* Why = S.Lanes == EUnspaghettiLanes::Points ? NoPointsHere(Graph, S) : nullptr; return Why ? Why : TEXT(""); }
+
 /** Options for this graph. New boxes are only drawn in Blueprints: materials, Niagara and sounds keep their comments in objects of their own. */
 unspaghetti::Options OptionsFor(const UEdGraph* Graph, const UUnspaghettiSettings& S)
 {
 	unspaghetti::Options O = ToOptions(S); if (!Graph->GetSchema()->IsA<UEdGraphSchema_K2>()) O.neverRunsBox = false; if (!DrawsLanes(Graph)) O.wires = unspaghetti::Wires::Leave;
 	// A graph that has points already gets new ones: somebody without the plugin may count on them.
 	if (KindOf(Graph) != EGraphKind::Blueprint) { if (O.wires == unspaghetti::Wires::Points) O.wires = unspaghetti::Wires::Leave; } else if (HasOurPoints(Graph)) O.wires = unspaghetti::Wires::Points;
+	else if (O.wires == unspaghetti::Wires::Points && NoPointsHere(Graph, S)) O.wires = unspaghetti::Wires::Leave;
 	O.plainWires = O.wires == unspaghetti::Wires::Leave; return O;
 }
 
@@ -246,7 +256,7 @@ FUnspaghettiReport Check(UEdGraph* Graph)
 	const double Start = FPlatformTime::Seconds(); const FGraphCopy C = Copy(Graph); const UUnspaghettiSettings& S = *GetDefault<UUnspaghettiSettings>(); unspaghetti::Options O = OptionsFor(Graph, S); unspaghetti::Result R; const TCHAR* const NoBoxes = Solve(Graph, C, S, O, R, [&C](const unspaghetti::Options& Now) { return unspaghetti::tidy(C.Core, Now); }); if (O.wires == unspaghetti::Wires::Points) OnlyPossible(C, R.routes);
 	const unspaghetti::Metrics After = unspaghetti::measure(unspaghetti::applied(C.Core, R), R.routes, O.wires); Fill(Report, MeasureNow(C, R, O, After), After); for (char D : R.neverRuns) Report.NeverRuns += D != 0;
 	Report.Graph = Graph->GetName(); Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: score %d of 100, %d after a tidy. %d nodes, %d overlapping, %d of %d wires hidden behind nodes.%s"), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, Report.Nodes, Report.OverlapsBefore, Report.HiddenWiresBefore, Report.Wires, *IdleText(C, Report.NeverRuns)); Report.Message += NoBoxes;
+	Report.Message = FString::Printf(TEXT("%s: score %d of 100, %d after a tidy. %d nodes, %d overlapping, %d of %d wires hidden behind nodes.%s"), *Report.Graph, Report.ScoreBefore, Report.ScoreAfter, Report.Nodes, Report.OverlapsBefore, Report.HiddenWiresBefore, Report.Wires, *IdleText(C, Report.NeverRuns)); Report.Message += NoBoxes; Report.Message += PointsNote(Graph, S);
 	return Report;
 }
 
@@ -296,7 +306,7 @@ static FUnspaghettiReport TidyOne(UEdGraph* Graph, const TSet<UEdGraphNode*>* Se
 	const bool bKept = !S.bKeepOldLayouts || SaveLayout(Graph);
 	if (!PutIn(Graph, C, R, O, Selected ? EPart::Selection : EPart::Whole, bInAll, Before, Report)) return Report;
 	Report.bTidied = true; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints); Report.Message += NoBoxes; if (!bKept) Report.Message += NotKept;
+	Report.Message = FString::Printf(TEXT("%s: %d nodes in %.2f s. %s%s"), *Report.Graph, Report.Nodes, Report.Seconds, *Scores(Report), C.Core.flow ? *IdleText(C, Report.NeverRuns) : TEXT("")); if (Report.ReroutePoints) Report.Message += FString::Printf(TEXT(" %d reroute points."), Report.ReroutePoints); Report.Message += NoBoxes; Report.Message += PointsNote(Graph, S); if (!bKept) Report.Message += NotKept;
 	return Report;
 }
 
@@ -312,7 +322,7 @@ FUnspaghettiReport TidyEvents(UEdGraph* Graph, const TSet<UEdGraphNode*>& Nodes,
 	if (!Working) Compare(Report, C, R, O); const bool bKept = !S.bKeepOldLayouts || (Working && !Working->bSave) || SaveLayout(Graph);
 	if (!PutIn(Graph, C, R, O, EPart::Events, false, Before, Report)) return Report;
 	Report.bTidied = true; Report.Nodes = R.again; Report.Seconds = float(FPlatformTime::Seconds() - Start);
-	Report.Message = FString::Printf(TEXT("%s: %d nodes tidied in %.2f s, the others only made room."), *Report.Graph, R.again, Report.Seconds); if (!Working) Report.Message += TEXT(" Whole graph: ") + Scores(Report) + NoBoxes; if (!bKept) Report.Message += NotKept;
+	Report.Message = FString::Printf(TEXT("%s: %d nodes tidied in %.2f s, the others only made room."), *Report.Graph, R.again, Report.Seconds); if (!Working) Report.Message += TEXT(" Whole graph: ") + Scores(Report) + NoBoxes + PointsNote(Graph, S); if (!bKept) Report.Message += NotKept;
 	return Report;
 }
 
@@ -321,6 +331,7 @@ FUnspaghettiReport SetPoints(UEdGraph* Graph, bool bIn)
 	FUnspaghettiReport Report; Report.Message = Obstacle(Graph); if (!Report.Message.IsEmpty()) return Report;
 	Report.Graph = Graph->GetName(); if (KindOf(Graph) != EGraphKind::Blueprint) { Report.Message = TEXT("Reroute points are only put into Blueprints."); return Report; }
 	if (!bIn && !HasOurPoints(Graph)) { Report.Message = TEXT("There are no reroute points of Unspaghetti in this graph."); return Report; }
+	if (const TCHAR* Why = bIn ? NoPointsHere(Graph, *GetDefault<UUnspaghettiSettings>()) : nullptr) { Report.bLeftAlone = true; Report.Message = Report.Graph + TEXT(":") + Why; return Report; }
 	const double Start = FPlatformTime::Seconds(); unspaghetti::Options O = ToOptions(*GetDefault<UUnspaghettiSettings>()); O.wires = unspaghetti::Wires::Points; const FLogicPrint Before = FLogicPrint::Take(Graph, true);
 	{
 		const FScopedTransaction Transaction(bIn ? LOCTEXT("PointsIn", "Put in reroute points") : LOCTEXT("PointsOut", "Take out reroute points"));

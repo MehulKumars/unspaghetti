@@ -19,6 +19,12 @@ struct FBoxPlace
 /** The best place for this many boxes, all next to each other. The boxes that this plugin has drawn there before are taken as gone. */
 FBoxPlace PlaceForBoxes(const UEdGraph* Graph, int32 Count);
 
+/**
+ * Whether reroute points in this graph could make input events change places. The compiler first puts an event for every key at the end of its list and takes the
+ * reroute nodes out after that. So their gaps can be closed with these events, the last one first, wherever the points stand. Whether it comes to that depends on what every other node turns into, so two events are enough to say yes.
+ */
+bool PointsMoveInputs(const UEdGraph* Graph);
+
 /** Whether a step reads two random numbers, here or in a graph that is compiled together with it. They could change places when the list is not the same. */
 bool ReadsTwoRandomNumbers(const UEdGraph* Graph);
 }

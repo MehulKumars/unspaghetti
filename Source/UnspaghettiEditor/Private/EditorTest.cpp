@@ -5,6 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "BlueprintEditor.h"
+#include "CompileOrder.h"
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
 #include "Editor.h"
@@ -12,6 +13,7 @@
 #include "EdGraphSchema_K2.h"
 #include "Engine/Blueprint.h"
 #include "Engine/BlueprintGeneratedClass.h"
+#include "Engine/InputKeyDelegateBinding.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Commands/UICommandList.h"
 #include "Framework/Docking/TabManager.h"
@@ -24,6 +26,9 @@
 #include "ImageUtils.h"
 #include "K2Node_CallFunction.h"
 #include "K2Node_Event.h"
+#include "K2Node_InputKey.h"
+#include "K2Node_Knot.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "Kismet/KismetStringLibrary.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet2/BlueprintEditorUtils.h"
@@ -139,6 +144,36 @@ bool FUnspaghettiCommandsTest::RunTest(const FString&)
 	}
 	TestTrue(TEXT("outline"), Do(C.OpenOutline)); const TSharedPtr<SDockTab> Tab = FGlobalTabmanager::Get()->FindExistingLiveTab(FTabId(TEXT("UnspaghettiOutline"))); if (TestTrue(TEXT("the outline is open"), Tab.IsValid())) Tab->RequestCloseTab();
 	SameProgram(TEXT("everything")); return true;
+}
+
+/** Two keys in one graph: reroute points would change the order in which Unreal binds them, so there are none, and the message says why. One key alone has no order. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnspaghettiInputOrderTest, "Unspaghetti.Editor.InputOrder", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FUnspaghettiInputOrderTest::RunTest(const FString&)
+{
+	using namespace UnspaghettiEd;
+	FTestBlueprint Test(6); UEdGraph* Graph = Test.Graph; if (!TestNotNull(TEXT("event graph"), Graph)) return false;
+	UUnspaghettiSettings* S = GetMutableDefault<UUnspaghettiSettings>(); const TGuardValue<bool> Keep(S->bKeepOrder, true); const TGuardValue<EUnspaghettiLanes> Lanes(S->Lanes, EUnspaghettiLanes::Points);
+	auto Key = [&Test, Graph](const FKey& Which) { FGraphNodeCreator<UK2Node_InputKey> Maker(*Graph); UK2Node_InputKey* N = Maker.CreateNode(false); N->InputKey = Which; Maker.Finalize(); Test.AddStep(N->GetPressedPin()); };
+	auto Bound = [&Test] { FString Keys; FKismetEditorUtilities::CompileBlueprint(Test.Blueprint); if (const UBlueprintGeneratedClass* Class = Cast<UBlueprintGeneratedClass>(Test.Blueprint->GeneratedClass)) for (const UDynamicBlueprintBinding* B : Class->DynamicBindingObjects) if (const UInputKeyDelegateBinding* K = Cast<UInputKeyDelegateBinding>(B)) for (const FBlueprintInputKeyDelegateBinding& D : K->InputKeyDelegateBindings) Keys += D.InputChord.Key.ToString() + TEXT(" "); return Keys; };
+	Key(EKeys::F); TestFalse(TEXT("one key has no order"), PointsMoveInputs(Graph));
+	Key(EKeys::G); Key(EKeys::H); TestTrue(TEXT("three keys have one"), PointsMoveInputs(Graph)); const FString Before = Bound(); TestEqual(TEXT("three keys are bound"), Before.Len(), 6);
+	const FUnspaghettiReport In = SetPoints(Graph, true); TestTrue(TEXT("no points on demand"), In.bLeftAlone && !HasOurPoints(Graph)); TestTrue(TEXT("and the reason"), In.Message.Contains(TEXT("input events")));
+	const FUnspaghettiReport Tidied = Tidy(Graph); TestTrue(TEXT("it is tidied all the same"), Tidied.bTidied); TestFalse(TEXT("no points from a tidy"), HasOurPoints(Graph)); TestTrue(TEXT("and the reason again"), Tidied.Message.Contains(TEXT("input events"))); TestEqual(TEXT("the keys are bound in the same order"), Bound(), Before);
+	// The reason for all this: what one reroute node does that somebody puts in by hand.
+	for (UEdGraphNode* N : TArray<UEdGraphNode*>(Graph->Nodes)) if (UK2Node_InputKey* First = Cast<UK2Node_InputKey>(N); First && First->InputKey == EKeys::F)
+	{
+		UEdGraphPin* From = First->GetPressedPin(); UEdGraphPin* To = From->LinkedTo[0]; FGraphNodeCreator<UK2Node_Knot> Maker(*Graph); UK2Node_Knot* Knot = Maker.CreateNode(false); Maker.Finalize();
+		From->BreakLinkTo(To); Graph->GetSchema()->TryCreateConnection(From, Knot->GetInputPin()); Graph->GetSchema()->TryCreateConnection(Knot->GetOutputPin(), To); const FString Now = Bound(); TestEqual(TEXT("three keys are still bound"), Now.Len(), Before.Len());
+		AddInfo(FString::Printf(TEXT("keys bound as %s, with one reroute node as %s"), *Before, *Now)); break;
+	}
+	const UEdGraph* Function = FBlueprintEditorUtils::CreateNewGraph(Test.Blueprint, TEXT("Other"), UEdGraph::StaticClass(), UEdGraphSchema_K2::StaticClass()); FBlueprintEditorUtils::AddFunctionGraph<UClass>(Test.Blueprint, const_cast<UEdGraph*>(Function), true, nullptr);
+	TestFalse(TEXT("a function is a list of its own"), PointsMoveInputs(Function));
+	// Two random numbers in one step. One alone cannot swap with anything.
+	FTestBlueprint Dice(3); const UEdGraphSchema* Schema = Dice.Graph->GetSchema(); UK2Node_CallFunction* Sum = Dice.Call(UKismetMathLibrary::StaticClass(), TEXT("MakeVector2D")); UK2Node_CallFunction* Text = Dice.Call(UKismetStringLibrary::StaticClass(), TEXT("Conv_Vector2dToString"));
+	Schema->TryCreateConnection(Sum->GetReturnValuePin(), Text->FindPinChecked(TEXT("InVec"))); UEdGraphPin* Into = Dice.Last->FindPinChecked(TEXT("InString")); Into->BreakAllPinLinks(); Schema->TryCreateConnection(Text->GetReturnValuePin(), Into);
+	auto Roll = [&Dice, Schema, Sum](const TCHAR* Pin) { Schema->TryCreateConnection(Dice.Call(UKismetMathLibrary::StaticClass(), TEXT("RandomFloat"))->GetReturnValuePin(), Sum->FindPinChecked(Pin)); };
+	Roll(TEXT("X")); TestFalse(TEXT("one random number"), ReadsTwoRandomNumbers(Dice.Graph)); Roll(TEXT("Y")); TestTrue(TEXT("two random numbers"), ReadsTwoRandomNumbers(Dice.Graph));
+	const FUnspaghettiReport No = SetPoints(Dice.Graph, true); TestTrue(TEXT("no points for two random numbers, and the reason"), No.bLeftAlone && !HasOurPoints(Dice.Graph) && No.Message.Contains(TEXT("random numbers"))); return true;
 }
 
 /** UE 5.9 logs an error whenever a change in a material function is undone, also when somebody cut one wire by hand. Its data is still there. */
