@@ -40,6 +40,7 @@
 #include "UnspaghettiCommands.h"
 #include "UnspaghettiSettings.h"
 #include "UObject/UObjectIterator.h"
+#include "WireLanes.h"
 
 namespace UnspaghettiEd
 {
@@ -146,6 +147,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FUnspaghettiOtherGraphsTest, FTestWithou
 bool FUnspaghettiOtherGraphsTest::RunTest(const FString&)
 {
 	using namespace UnspaghettiEd;
+	TestTrue(TEXT("lanes are switched on, also outside Blueprints"), GetDefault<UUnspaghettiSettings>()->AreLanesDrawn() && GetDefault<UUnspaghettiSettings>()->bLanesInOtherGraphs);
 	UAssetEditorSubsystem* Editors = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>(); TSet<EGraphKind> Kinds; TSet<const UEdGraph*> Seen;
 	for (const TCHAR* Path : {TEXT("/Engine/EngineSky/M_Sky_Panning_Clouds2"), TEXT("/Engine/MapTemplates/Sky/M_Procedural_Sky_MASTER02"), TEXT("/Engine/OpenWorldTemplate/LandscapeMaterial/M_ProcGrid"), TEXT("/Engine/Functions/Engine_MaterialFunctions01/Texturing/WorldAlignedTexture"), TEXT("/Engine/Functions/Engine_MaterialFunctions01/Texturing/ParallaxOcclusionMapping"),
 		TEXT("/Engine/Functions/Engine_MaterialFunctions02/Texturing/FlipBook"), TEXT("/Engine/EditorSounds/GamePreview/StartPlayInEditor_Cue"), TEXT("/Engine/EditorSounds/Notifications/CompileSuccess_Cue"), TEXT("/Niagara/Modules/Solvers/SolveForcesAndVelocity"), TEXT("/Niagara/Modules/Spawn/Location/CurlNoiseLocation"), TEXT("/Metasound/DefaultAssets/Sources/MSS_PlayRandom_Loop")})
@@ -158,6 +160,8 @@ bool FUnspaghettiOtherGraphsTest::RunTest(const FString&)
 		if (TestNotNull(Is(TEXT("its graph is open")), Graph))
 		{
 			Seen.Add(Graph); Kinds.Add(KindOf(Graph)); FSlateApplication::Get().Tick(); FSlateApplication::Get().SetKeyboardFocus(StaticCastSharedRef<SWidget>(View->GetGraphPanel()->AsShared())); TestTrue(Is(TEXT("the graph that was clicked last")), FLastGraph::Get().Find() == Graph);
+			// Unreal asks its own editors for the wires too. Being asked at all is not a matter of course.
+			FWireFactory::LastDrawn = nullptr; FSlateApplication::Get().Tick(); TestEqual(Is(TEXT("wires on lanes")), FWireFactory::LastDrawn.Get() == Graph, DrawsLanes(Graph));
 			const FUnspaghettiReport Now = Check(Graph); const FPlaces Was = PlacesOf(Graph); const TSharedRef<FUICommandList> Keys = static_cast<FAssetEditorToolkit*>(Open)->GetToolkitCommands();
 			TestTrue(Is(TEXT("Ctrl+Alt+T is known")), Keys->ProcessCommandBindings(EKeys::T, FModifierKeysState(false, false, true, false, true, false, false, false, false), false));
 			const FPlaces Tidy1 = PlacesOf(Graph); const FUnspaghettiReport Then = Check(Graph); AddInfo(FString::Printf(TEXT("%s: %d nodes, score %d -> %d, overlaps %d -> %d, hidden wires %d -> %d"), *Name, Now.Nodes, Now.ScoreBefore, Then.ScoreBefore, Now.OverlapsBefore, Then.OverlapsBefore, Now.HiddenWiresBefore, Then.HiddenWiresBefore));

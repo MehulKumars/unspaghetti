@@ -46,5 +46,7 @@ private:
 struct FWireFactory : public FGraphPanelPinConnectionFactory
 {
 	virtual FConnectionDrawingPolicy* CreateConnectionPolicy(const UEdGraphSchema* Schema, int32 BackLayer, int32 FrontLayer, float Zoom, const FSlateRect& Clip, FSlateWindowElementList& Elements, UEdGraph* Graph) const override;
+	/** The last graph this was allowed to draw. For the tests. */
+	static TWeakObjectPtr<UEdGraph> LastDrawn;
 };
 }

@@ -7,7 +7,6 @@
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraphNode_Comment.h"
 #include "EdGraphSchema_K2.h"
-#include "EdGraphUtilities.h"
 #include "Engine/Blueprint.h"
 #include "Framework/Docking/TabManager.h"
 #include "Framework/Notifications/NotificationManager.h"
@@ -28,6 +27,7 @@
 #include "ToolMenus.h"
 #include "UnspaghettiCommands.h"
 #include "UnspaghettiSettings.h"
+#include "UnspaghettiWires.h"
 #include "Widgets/Docking/SDockTab.h"
 #include "Widgets/Notifications/SNotificationList.h"
 #include "WireLanes.h"
@@ -137,9 +137,7 @@ public:
 	{
 		if (IsRunningCommandlet() || !GIsEditor) return;
 		FUnspaghettiCommands::Register(); FLastGraph::Get().Start(); FKeepTidy::Get().Start();
-		// The first factory that answers wins. Plugins start before the engine loads its animation, material and sound editors, so this one is asked
-		// before theirs and can build the lanes on top of what they draw. That is why the module has to stay in the Default loading phase.
-		Wires = MakeShared<FWireFactory>(); FEdGraphUtilities::RegisterVisualPinConnectionFactory(Wires);
+		SetWireFactory(MakeShared<FWireFactory>()); bStarted = true;
 		FGlobalTabmanager::Get()->RegisterNomadTabSpawner(OutlineTab, FOnSpawnTab::CreateLambda([](const FSpawnTabArgs&) { return SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SUnspaghettiOutline)]; })).SetDisplayName(LOCTEXT("OutlineTab", "Unspaghetti Outline")).SetMenuType(ETabSpawnerMenuType::Hidden);
 		UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FUnspaghettiEditorModule::AddMenus));
 		// The Blueprint editor module stops Unreal when it is loaded before the editor object exists, and in this phase it does not exist yet.
@@ -157,8 +155,8 @@ public:
 
 	virtual void ShutdownModule() override
 	{
-		if (!Wires.IsValid()) return;
-		FCoreDelegates::OnFEngineLoopInitComplete.Remove(ReadyHandle); FKeepTidy::Get().Stop(); FLaneKeeper::Get().Stop(); FLastGraph::Get().Stop(); FEdGraphUtilities::UnregisterVisualPinConnectionFactory(Wires); Wires.Reset(); UToolMenus::UnRegisterStartupCallback(this); UToolMenus::UnregisterOwner(this);
+		if (!bStarted) return;
+		FCoreDelegates::OnFEngineLoopInitComplete.Remove(ReadyHandle); FKeepTidy::Get().Stop(); FLaneKeeper::Get().Stop(); FLastGraph::Get().Stop(); SetWireFactory(nullptr); UToolMenus::UnRegisterStartupCallback(this); UToolMenus::UnregisterOwner(this);
 		if (FSlateApplication::IsInitialized()) FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(OutlineTab);
 		if (FBlueprintEditorModule* Kismet = FModuleManager::GetModulePtr<FBlueprintEditorModule>("Kismet")) if (Kismet->GetMenuExtensibilityManager().IsValid()) Kismet->GetMenuExtensibilityManager()->GetExtenderDelegates().RemoveAll([this](const FAssetEditorExtender& E) { return E.GetHandle() == ExtenderHandle; });
 		if (const TSharedPtr<FExtensibilityManager> Shared = FAssetEditorToolkit::GetSharedMenuExtensibilityManager()) Shared->GetExtenderDelegates().RemoveAll([this](const FAssetEditorExtender& E) { return E.GetHandle() == OthersHandle; });
@@ -185,7 +183,7 @@ private:
 		}));
 	}
 
-	TSharedPtr<FWireFactory> Wires;
+	bool bStarted = false;
 	FDelegateHandle ExtenderHandle, OthersHandle, ReadyHandle;
 };
 }

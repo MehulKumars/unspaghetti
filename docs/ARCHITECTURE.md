@@ -1,6 +1,6 @@
 # Architecture
 
-Two modules. One knows Unreal, the other knows layout. They meet in a single plain data structure.
+Two modules. One knows Unreal, the other knows layout. They meet in a single plain data structure. (A third one of thirty lines only [holds a place in a list](#how-lanes-are-drawn).)
 
 ![Editor on top, the editor module in the middle, the layout engine below](architecture.svg)
 
@@ -111,6 +111,8 @@ stateDiagram-v2
 ```
 
 In a material or an animation graph the plugin first asks the engine for the object that would have drawn the wires without it. Colours, thickness and arrows still come from there, only wires with a lane are drawn differently.
+
+Unreal keeps a list of those who may draw wires and takes the first one that answers. Its own sound editor, and in UE 5.9 its material editor too, enter themselves before ordinary plugins are loaded. So `UnspaghettiWires` starts earlier than the rest, takes the first place, and passes every question on to `WireLanes`.
 
 While new lanes are being worked out the old ones stay on screen. A wire whose node has moved away from its lane is drawn as the editor's normal curve until the new lane is ready.
 
