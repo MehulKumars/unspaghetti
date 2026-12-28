@@ -9,13 +9,15 @@ Last updated 28 December 2026, version 0.1.0.
 | Layout engine | tested: rules on random graphs for every change, 759 real graphs measured |
 | Compiles for UE 5.5.4 and 5.9, Windows | yes, without warnings |
 | Running inside UE 5.5.4 | tested on copies of the 98 Blueprints of one project, then on the Blueprints themselves: tidy, undo, redo, old layouts, logic check, pictures, drawn lanes ([result](#one-real-project)) |
-| **Running inside UE 5.9** | **not tested**, only compiled |
-| Menu, buttons, shortcuts, outline, command line | **not tested.** The project was tidied with the Python functions |
+| Running inside UE 5.9 | tested on Blueprints that ship with it: tidy, undo, redo, old layouts, logic check, pictures, saving and loading again ([result](#blueprints-that-ship-with-ue-59)) |
+| Menu, buttons, shortcuts, outline | tested by an automatic test in the editor, in UE 5.5.4 and 5.9. It presses the shortcuts and calls the commands; nobody has gone through the menu with a mouse yet |
+| Command line | tested in UE 5.5.4 and 5.9 |
 | UE 5.0 to 5.4 and 5.6 to 5.8 | not built |
 | Mac and Linux editors | not built; the engine alone is tested on Linux |
-| Real node sizes | used in the editor; the numbers of the 759 graphs below use estimated sizes |
-| Materials, animation, Niagara, Sound Cues, MetaSounds | the layout is tested on random graphs; **not one real material or sound has been tidied yet** |
-| Tidying while you work | the layout is tested by adding nodes to random tidy graphs; how it feels in the editor is **not known** |
+| Real node sizes | used in the editor; the command line and the numbers of the 759 graphs below use estimated sizes |
+| Materials, Niagara, Sound Cues, MetaSounds | tidied in their own editors by an automatic test: 6 materials, 2 Niagara modules, 2 Sound Cues, 1 MetaSound (only in 5.9). The 955 graphs of the Niagara scripts of UE 5.9 are measured in the layout engine |
+| Animation Blueprints | tidied on the command line in UE 5.9, together with the others |
+| Tidying while you work | an automatic test in the editor adds a step, waits and undoes; whether it is pleasant over a whole working day is **not known** |
 
 Use it on a project under version control.
 
@@ -31,6 +33,21 @@ Use it on a project under version control.
 Loaded again from disk by a freshly started editor, all 76 had the same nodes, pins, values, connections and hand-written comments. Their compiled code, compared by what runs after what: 10 byte for byte the same, 48 with the same steps in the same order, 18 with independent calculations in another order (see [by design](#by-design)). Whether a game plays the same can only be seen by playing it.
 
 This first run also found five bugs that no test outside the editor could show, one of them serious. They are in the [changelog](../CHANGELOG.md).
+
+### Blueprints that ship with UE 5.9
+
+518 Blueprints with 1,978 graphs, from Epic's templates and from the engine. No game was opened in 5.9.
+
+| | Result |
+|---|---|
+| Logic check, every node, pin, value and connection | the same in all 1,978 graphs |
+| Compiled code, compared by what runs after what | 442 Blueprints byte for byte the same, 47 with the same steps in the same order, 29 with independent calculations in another order |
+| The 230 of the templates, saved and loaded again by a freshly started editor | the same nodes, pins, values, connections and hand-written comments in all 744 graphs |
+| The 100 largest, in the editor window: tidy, undo, redo, old layout back | right in all 100 |
+| Nodes on top of each other | 602 before, 0 after |
+| Wires hidden behind nodes, of 48,544 | 4,663 before, 480 after |
+
+The mistakes that these tests brought to light are corrected and listed in the [changelog](../CHANGELOG.md).
 
 ## Weak spots that are known and measured
 
