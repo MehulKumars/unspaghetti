@@ -51,7 +51,7 @@ Only the event with the new nodes was laid out again. Everything else keeps its 
 ![One box per event, three boxes inside the Tick](images/player-after.png)
 
 - The Tick runs three jobs from a Sequence. Each has a box of its own, named after its first steps.
-- Not everything becomes easy. The camera manager and the movement component are read by several events, so their blue wires run right across the picture. 32 crossings are left.
+- The camera manager and the movement component are read by several events, so their blue wires run right across the picture. Of 1,448 crossings, 32 are left.
 - Two old nodes are connected to no event. They were lost in the grid, now they stand in the red box.
 
 ## A material
@@ -76,4 +76,4 @@ The button sits in the toolbar of the Blueprint editor. The arrow beside it open
 
 ![The outline of the door](images/outline.png)
 
-More about how it decides: [HOW_IT_WORKS.md](HOW_IT_WORKS.md). What it cannot do: [LIMITS.md](LIMITS.md).
+More about how it decides: [HOW_IT_WORKS.md](HOW_IT_WORKS.md). Test results and limits: [LIMITS.md](LIMITS.md).
