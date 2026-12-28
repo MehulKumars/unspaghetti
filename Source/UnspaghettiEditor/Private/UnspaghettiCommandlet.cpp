@@ -26,6 +26,7 @@ int32 UUnspaghettiCommandlet::Main(const FString& Params)
 		TArray<FAssetData> Found; Registry.GetAssets(Filter, Found); for (const FAssetData& A : Found) Names.Add(A.GetObjectPathString()); Names.Sort();
 	}
 	FString Csv = TEXT("blueprint,graph,nodes,wires,score before,score after,overlaps before,overlaps after,hidden before,hidden after,never run,seconds,logic,result\n"); int32 Bad = 0, Graphs = 0; TArray<UPackage*> Packages;
+	auto InQuotes = [](const FString& Text) { return TEXT("\"") + Text.Replace(TEXT("\""), TEXT("\"\"")) + TEXT("\""); };      // a function can have a comma in its name
 	for (const FString& Name : Names)
 	{
 		UBlueprint* Blueprint = LoadObject<UBlueprint>(nullptr, *Name); if (!Blueprint) { UE_LOG(LogUnspaghettiRun, Warning, TEXT("%s could not be loaded"), *Name); continue; }
@@ -33,7 +34,7 @@ int32 UUnspaghettiCommandlet::Main(const FString& Params)
 		for (UEdGraph* Graph : UnspaghettiEd::GraphsOf(Blueprint))
 		{
 			const FUnspaghettiReport R = bApply ? UnspaghettiEd::Tidy(Graph) : UnspaghettiEd::Check(Graph); ++Graphs; bNew |= R.bTidied; bGood &= R.bLogicSame && (R.bTidied || R.bLeftAlone || !bApply); UE_LOG(LogUnspaghettiRun, Display, TEXT("%s / %s"), *Blueprint->GetName(), *R.Message);
-			Csv += FString::Printf(TEXT("%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.3f,%s,%s\n"), *Blueprint->GetName(), *Graph->GetName(), R.Nodes, R.Wires, R.ScoreBefore, R.ScoreAfter, R.OverlapsBefore, R.OverlapsAfter, R.HiddenWiresBefore, R.HiddenWiresAfter, R.NeverRuns, R.Seconds, R.bLogicSame ? TEXT("same") : TEXT("DIFFERENT"), !bApply ? TEXT("checked") : R.bTidied ? TEXT("tidied") : R.bLeftAlone ? TEXT("left as it is") : TEXT("failed"));
+			Csv += FString::Printf(TEXT("%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.3f,%s,%s\n"), *Blueprint->GetOutermost()->GetName(), *InQuotes(Graph->GetName()), R.Nodes, R.Wires, R.ScoreBefore, R.ScoreAfter, R.OverlapsBefore, R.OverlapsAfter, R.HiddenWiresBefore, R.HiddenWiresAfter, R.NeverRuns, R.Seconds, R.bLogicSame ? TEXT("same") : TEXT("DIFFERENT"), !bApply ? TEXT("checked") : R.bTidied ? TEXT("tidied") : R.bLeftAlone ? TEXT("left as it is") : TEXT("failed"));
 		}
 		if (bApply && bDeep) { const UnspaghettiEd::FProgramCheck C = UnspaghettiEd::ComparePrograms(Blueprint, Program, UnspaghettiEd::Disassemble(Blueprint)); UE_LOG(LogUnspaghettiRun, Display, TEXT("%s / compiled program: %s"), *Blueprint->GetName(), *C.Text); bGood &= C.bSame; }
 		if (!bGood) { ++Bad; UE_LOG(LogUnspaghettiRun, Warning, TEXT("%s is not saved"), *Name); } else if (bNew && bSave) Packages.Add(Blueprint->GetOutermost());
