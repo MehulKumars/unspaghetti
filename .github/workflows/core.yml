@@ -12,9 +12,20 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: python Tests/AgentRule/check.py
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --config Release --parallel
-      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: bash Scripts/check.sh
+        shell: bash
+
+  # main is locked until a job with this name passes, so do not rename it.
+  check:
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both systems passed
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.test.result }}
