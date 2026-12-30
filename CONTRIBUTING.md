@@ -7,13 +7,13 @@
 
 ## Build
 
-The engine alone, no Unreal needed:
+The engine alone, no Unreal needed. This builds it and runs every test that GitHub runs:
 
 ```
-cmake -S . -B build
-cmake --build build --config Release
-ctest --test-dir build -C Release
+bash Scripts/check.sh
 ```
+
+It also runs before every push once you have done `git config core.hooksPath .githooks`.
 
 The plugin, for one Unreal version:
 
